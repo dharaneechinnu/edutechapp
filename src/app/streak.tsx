@@ -3,8 +3,9 @@ import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Animated, Switch, View } from 'react-native';
 import { BackHeader, Button, Card, FadeIn, Row, Screen, Txt, type IconName } from '@/components/ui';
-import { streakDays, weekMinutes } from '@/data/content';
-import { useApp } from '@/store/AppStore';
+import { weekMinutes } from '@/data/content';
+import { useApp, useStreak } from '@/store/AppStore';
+import { useContent } from '@/store/ContentStore';
 import { brand, font } from '@/theme/tokens';
 
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -27,7 +28,8 @@ const MILESTONES: { days: number; label: string; icon: IconName }[] = [
 
 export default function Streak() {
   const { colors: c, isDark, state, update, toast } = useApp();
-  const days = streakDays(state.practisedToday);
+  const days = useStreak();
+  const { flag } = useContent();
   const flame = useState(() => new Animated.Value(0))[0];
   useEffect(() => {
     Animated.loop(
@@ -131,6 +133,7 @@ export default function Streak() {
         })}
       </Row>
 
+      {flag('streak_freeze') ? (
       <Card style={{ marginTop: 14, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: c.sel, alignItems: 'center', justifyContent: 'center' }}>
           <Feather name="shield" size={19} color={c.primaryText} />
@@ -150,6 +153,7 @@ export default function Streak() {
           accessibilityLabel="Streak freeze"
         />
       </Card>
+      ) : null}
     </Screen>
   );
 }

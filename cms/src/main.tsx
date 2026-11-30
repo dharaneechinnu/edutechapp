@@ -1,0 +1,59 @@
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { Layout } from './components/Layout'
+import { Guard, RequireAuth } from './components/RequireAuth'
+import { applyTheme } from './theme'
+import { ToastProvider } from './components/ui'
+import Activities from './pages/Activities'
+import Comments from './pages/Comments'
+import Courses from './pages/Courses'
+import Dashboard from './pages/Dashboard'
+import Flags from './pages/Flags'
+import Languages from './pages/Languages'
+import Learners from './pages/Learners'
+import Login from './pages/Login'
+import Notes from './pages/Notes'
+import Notifications from './pages/Notifications'
+import Reels from './pages/Reels'
+import Security from './pages/Security'
+import Team from './pages/Team'
+import Videos from './pages/Videos'
+import './styles.css'
+
+applyTheme()
+
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <ToastProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route
+            element={
+              <RequireAuth>
+                <Layout />
+              </RequireAuth>
+            }
+          >
+            <Route index element={<Dashboard />} />
+            <Route path="courses" element={<Courses />} />
+            <Route path="reels" element={<Reels />} />
+            <Route path="activities" element={<Activities />} />
+            <Route path="videos" element={<Videos />} />
+            <Route path="notes" element={<Notes />} />
+            <Route path="comments" element={<Comments />} />
+            <Route path="learners" element={<Guard area="learners"><Learners /></Guard>} />
+            <Route path="notifications" element={<Notifications />} />
+            <Route path="flags" element={<Guard area="settings"><Flags /></Guard>} />
+            <Route path="languages" element={<Guard area="settings"><Languages /></Guard>} />
+            <Route path="security" element={<Guard area="settings"><Security /></Guard>} />
+            <Route path="team" element={<Guard area="team"><Team /></Guard>} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </ToastProvider>
+  </StrictMode>,
+)

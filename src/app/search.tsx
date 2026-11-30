@@ -2,31 +2,31 @@ import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View, type ImageSourcePropType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chip, IconButton, Row, Txt, type IconName } from '@/components/ui';
-import { courses, exercises, notes, reels, videos } from '@/data/content';
-import { images } from '@/data/images';
+import { useContent } from '@/store/ContentStore';
 import { useApp } from '@/store/AppStore';
 import { font } from '@/theme/tokens';
 
-type Hit = { key: string; kind: string; title: string; sub: string; image?: number | object; icon: IconName; go: () => void };
+type Hit = { key: string; kind: string; title: string; sub: string; image?: ImageSourcePropType; icon: IconName; go: () => void };
 const POPULAR = ['Pointers', 'SQL', 'pandas', 'React', 'Big-O', 'LLM'];
 
 export default function Search() {
   const { colors: c } = useApp();
+  const { courses, exercises, notes, reels, videos, coverOf } = useContent();
   const insets = useSafeAreaInsets();
   const [q, setQ] = useState('');
 
   const all: Hit[] = useMemo(
     () => [
-      ...courses.map((x) => ({ key: `c${x.id}`, kind: 'Course', title: x.title, sub: `${x.lessons} lessons · ${x.tag}`, image: images.cover[x.id], icon: 'book' as IconName, go: () => router.push(`/course/${x.id}`) })),
-      ...videos.map((v) => ({ key: v.id, kind: 'Video', title: v.title, sub: v.duration, image: images.cover[v.course], icon: 'play' as IconName, go: () => router.push(`/player/${v.course}`) })),
+      ...courses.map((x) => ({ key: `c${x.id}`, kind: 'Course', title: x.title, sub: `${x.lessons} lessons · ${x.tag}`, image: coverOf(x.id), icon: 'book' as IconName, go: () => router.push(`/course/${x.id}`) })),
+      ...videos.map((v) => ({ key: v.id, kind: 'Video', title: v.title, sub: v.duration, image: coverOf(v.course), icon: 'play' as IconName, go: () => router.push({ pathname: '/player/[id]', params: { id: v.course, video: v.id } }) })),
       ...notes.map((n) => ({ key: n.id, kind: 'Note', title: n.title, sub: n.meta, icon: 'file-text' as IconName, go: () => router.push(`/note/${n.id}`) })),
-      ...reels.map((r) => ({ key: r.id, kind: 'Reel', title: r.title, sub: `${r.topic} · ${r.duration}`, image: images.cover[r.course], icon: 'film' as IconName, go: () => router.navigate(`/reels?start=${r.id}`) })),
+      ...reels.map((r) => ({ key: r.id, kind: 'Reel', title: r.title, sub: `${r.topic} · ${r.duration}`, image: coverOf(r.course), icon: 'film' as IconName, go: () => router.navigate(`/reels?start=${r.id}`) })),
       ...exercises.map((e) => ({ key: `e${e.id}`, kind: 'Practice', title: e.title, sub: e.meta, icon: 'zap' as IconName, go: () => router.push(`/exercise/${e.id}`) })),
     ],
-    [],
+    [courses, exercises, notes, reels, videos, coverOf],
   );
 
   const term = q.trim().toLowerCase();
@@ -67,7 +67,7 @@ export default function Search() {
             <View style={{ marginTop: 12, gap: 10 }}>
               {courses.map((x) => (
                 <Pressable key={x.id} onPress={() => router.push(`/course/${x.id}`)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <Image source={images.cover[x.id]} style={{ width: 52, height: 52, borderRadius: 14 }} contentFit="cover" />
+                  <Image source={coverOf(x.id)} style={{ width: 52, height: 52, borderRadius: 14 }} contentFit="cover" />
                   <View style={{ flex: 1 }}>
                     <Txt variant="title">{x.title}</Txt>
                     <Txt variant="caption" muted>{x.lessons} lessons · {x.level}</Txt>

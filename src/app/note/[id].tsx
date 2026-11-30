@@ -4,16 +4,19 @@ import React, { useState } from 'react';
 import { Animated, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackHeader, Button, IconButton, Row, Sheet, Txt } from '@/components/ui';
-import { noteById } from '@/data/content';
+import { useActions } from '@/store/actions';
+import { useContent } from '@/store/ContentStore';
 import { useApp } from '@/store/AppStore';
 import { brand, font } from '@/theme/tokens';
 
 const SIZES = [15, 17, 19];
 
 export default function NoteReader() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, lesson } = useLocalSearchParams<{ id: string; lesson?: string }>();
+  const { noteById, flag } = useContent();
   const note = noteById(id ?? 'd1');
-  const { colors: c, isDark, state, toggle, update, toast } = useApp();
+  const { colors: c, isDark, state, toast } = useApp();
+  const learn = useActions();
   const insets = useSafeAreaInsets();
   const [size, setSize] = useState(0);
   const [marker, setMarker] = useState(true);
@@ -36,7 +39,7 @@ export default function NoteReader() {
             <Row gap={8}>
               <IconButton icon="type" label={`Text size ${size + 1} of 3`} onPress={() => setSize((s) => (s + 1) % SIZES.length)} />
               <IconButton icon="edit-3" label={marker ? 'Hide highlights' : 'Show highlights'} bg={marker ? c.warm : undefined} color={marker ? c.orangeText : undefined} onPress={() => setMarker((m) => !m)} />
-              <IconButton icon="bookmark" label={saved ? 'Remove from My List' : 'Save note'} bg={saved ? brand.primary : undefined} color={saved ? '#FFFFFF' : undefined} onPress={() => toast(toggle('saved', `n:${note.id}`) ? 'Saved to My List' : 'Removed from My List')} />
+              <IconButton icon="bookmark" label={saved ? 'Remove from My List' : 'Save note'} bg={saved ? brand.primary : undefined} color={saved ? '#FFFFFF' : undefined} onPress={() => learn.toggleSave(`n:${note.id}`)} />
             </Row>
           }
         />
@@ -81,11 +84,13 @@ export default function NoteReader() {
           <Txt variant="bodyStrong" style={{ fontSize: fs, lineHeight: fs * 1.5 }}>{note.takeaway}</Txt>
         </View>
 
+        {flag('ask_ai') ? (
         <Pressable onPress={() => setAiOpen(true)} accessibilityRole="button" style={{ marginTop: 14, minHeight: 60, borderRadius: 18, backgroundColor: c.purpleSoft, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Feather name="cpu" size={20} color={c.purpleText} />
           <Txt variant="title" color={c.purpleText} style={{ flex: 1 }}>Still confused? Ask AI</Txt>
           <Feather name="chevron-right" size={18} color={c.purpleText} />
         </Pressable>
+        ) : null}
       </Animated.ScrollView>
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 14, backgroundColor: c.navBg, borderTopWidth: 1, borderTopColor: c.lineSoft }}>
@@ -95,7 +100,8 @@ export default function NoteReader() {
           variant={read ? 'outline' : 'primary'}
           onPress={() => {
             if (read) return router.back();
-            update((s) => ({ notesRead: { ...s.notesRead, [note.id]: true }, xp: s.xp + 10 }));
+            learn.markNoteRead(note.id);
+            learn.lessonDone(lesson);
             toast('Nice! +10 XP');
           }}
         />

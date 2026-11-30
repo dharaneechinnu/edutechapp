@@ -7,10 +7,12 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, FlatList, Pressable, Share, View, type ViewToken } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CommentsSheet } from '@/components/CommentsSheet';
 import { Sheet, Txt, type IconName } from '@/components/ui';
-import { courseById, reels, type Reel } from '@/data/content';
-import { images } from '@/data/images';
+import type { Reel } from '@/data/content';
+import { useActions } from '@/store/actions';
 import { useApp } from '@/store/AppStore';
+import { useContent } from '@/store/ContentStore';
 import { brand, font } from '@/theme/tokens';
 
 const toSeconds = (d: string) => {
@@ -27,6 +29,8 @@ export default function Reels() {
   const [mode, setMode] = useState<'all' | 'saved'>('all');
   const [active, setActive] = useState(0);
   const [quizFor, setQuizFor] = useState<Reel | null>(null);
+  const [commentsFor, setCommentsFor] = useState<Reel | null>(null);
+  const { reels, patchReel } = useContent();
   const listRef = useRef<FlatList<Reel>>(null);
 
   const list = mode === 'all' ? reels : reels.filter((r) => state.saved[`r:${r.id}`]);
@@ -39,11 +43,11 @@ export default function Reels() {
     const i = reels.findIndex((r) => r.id === params.start);
     if (i >= 0) setActive(i);
   }
+  const startIndex = params.start ? reels.findIndex((r) => r.id === params.start) : -1;
   useEffect(() => {
-    if (!params.start || !height) return;
-    const i = reels.findIndex((r) => r.id === params.start);
-    if (i >= 0) requestAnimationFrame(() => listRef.current?.scrollToOffset({ offset: i * height, animated: false }));
-  }, [params.start, height]);
+    if (startIndex < 0 || !height) return;
+    requestAnimationFrame(() => listRef.current?.scrollToOffset({ offset: startIndex * height, animated: false }));
+  }, [startIndex, height]);
 
   const onViewable = useCallback(({ viewableItems }: { viewableItems: ViewToken<Reel>[] }) => {
     const first = viewableItems[0];
@@ -66,7 +70,7 @@ export default function Reels() {
           onViewableItemsChanged={onViewable}
           viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
           renderItem={({ item, index }) => (
-            <ReelItem reel={item} height={height} playing={focused && index === active && !quizFor} topInset={insets.top} onQuiz={() => setQuizFor(item)} />
+            <ReelItem reel={item} height={height} playing={focused && index === active && !quizFor && !commentsFor} topInset={insets.top} onQuiz={() => setQuizFor(item)} onComments={() => setCommentsFor(item)} />
           )}
         />
       ) : null}
@@ -104,12 +108,24 @@ export default function Reels() {
       </View>
 
       <QuizSheet key={quizFor?.id ?? 'none'} reel={quizFor} onClose={() => setQuizFor(null)} />
+      {commentsFor ? (
+        <CommentsSheet
+          reelId={commentsFor.id}
+          visible
+          onClose={() => setCommentsFor(null)}
+          onCount={(n) => patchReel(commentsFor.id, { comments: n })}
+        />
+      ) : null}
     </View>
   );
 }
 
-function ReelItem({ reel, height, playing, topInset, onQuiz }: { reel: Reel; height: number; playing: boolean; topInset: number; onQuiz: () => void }) {
-  const { state, toggle, toast } = useApp();
+const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n));
+
+function ReelItem({ reel, height, playing, topInset, onQuiz, onComments }: { reel: Reel; height: number; playing: boolean; topInset: number; onQuiz: () => void; onComments: () => void }) {
+  const { state } = useApp();
+  const { courseById, coverOf, flag } = useContent();
+  const actionsApi = useActions();
   const course = courseById(reel.course);
   const [paused, setPaused] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -144,7 +160,7 @@ function ReelItem({ reel, height, playing, topInset, onQuiz }: { reel: Reel; hei
   }
 
   const like = useCallback(() => {
-    const on = toggle('liked', reel.id);
+    const on = actionsApi.toggleLike(reel.id);
     if (on) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       pulse.setValue(0);
@@ -153,7 +169,7 @@ function ReelItem({ reel, height, playing, topInset, onQuiz }: { reel: Reel; hei
         Animated.timing(pulse, { toValue: 0, duration: 300, delay: 250, useNativeDriver: true }),
       ]).start();
     }
-  }, [toggle, reel.id, pulse]);
+  }, [actionsApi, reel.id, pulse]);
 
   const lastTap = useRef(0);
   const onSurface = () => {
@@ -170,20 +186,26 @@ function ReelItem({ reel, height, playing, topInset, onQuiz }: { reel: Reel; hei
   };
 
   const share = () => {
-    Share.share({ message: `${reel.title} — a ${reel.duration} reel on Curiomate` }).catch(() => {});
+    Share.share({ message: `${reel.title} — a ${reel.duration} reel on Curiomate` })
+      .then((r) => {
+        if (r.action === Share.sharedAction) actionsApi.share(reel.id);
+      })
+      .catch(() => {});
   };
 
-  const actions: { icon: IconName; label: string; on?: boolean; onColor?: string; press: () => void }[] = [
-    { icon: 'heart', label: liked ? 'Liked' : 'Like', on: liked, onColor: '#F04438', press: like },
-    { icon: 'bookmark', label: saved ? 'Saved' : 'Save', on: saved, onColor: brand.orangeBright, press: () => toast(toggle('saved', `r:${reel.id}`) ? 'Saved to My List' : 'Removed from My List') },
-    { icon: 'check-square', label: 'Check', press: onQuiz },
-    { icon: 'share-2', label: 'Share', press: share },
+  const count = (n: number | undefined, word: string) => (n ? compact(n) : word);
+  const actions: { icon: IconName; label: string; a11y: string; on?: boolean; onColor?: string; press: () => void }[] = [
+    { icon: 'heart', label: count(reel.likes, liked ? 'Liked' : 'Like'), a11y: liked ? 'Unlike' : 'Like', on: liked, onColor: '#F04438', press: like },
+    ...(flag('reel_comments') ? [{ icon: 'message-circle' as IconName, label: count(reel.comments, 'Comment'), a11y: 'Comments', press: onComments }] : []),
+    { icon: 'bookmark', label: saved ? 'Saved' : 'Save', a11y: saved ? 'Remove from My List' : 'Save', on: saved, onColor: brand.orangeBright, press: () => actionsApi.toggleSave(`r:${reel.id}`) },
+    ...(reel.quiz ? [{ icon: 'check-square' as IconName, label: 'Check', a11y: 'Quick check', press: onQuiz }] : []),
+    { icon: 'share-2', label: count(reel.shares, 'Share'), a11y: 'Share', press: share },
   ];
 
   return (
     <View style={{ height, overflow: 'hidden' }}>
       <Pressable onPress={onSurface} style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel={paused ? 'Play reel' : 'Pause reel'}>
-        <Image source={images.cover[reel.course]} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" />
+        <Image source={coverOf(reel.course)} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" />
         <LinearGradient colors={['rgba(5,8,15,0.55)', 'rgba(5,8,15,0)', 'rgba(5,8,15,0.15)', 'rgba(5,8,15,0.92)']} locations={[0, 0.22, 0.5, 1]} style={{ position: 'absolute', width: '100%', height: '100%' }} />
         {paused ? (
           <View style={{ position: 'absolute', alignSelf: 'center', top: height / 2 - 36, width: 72, height: 72, borderRadius: 36, backgroundColor: 'rgba(11,18,32,0.55)', alignItems: 'center', justifyContent: 'center' }}>
@@ -202,7 +224,7 @@ function ReelItem({ reel, height, playing, topInset, onQuiz }: { reel: Reel; hei
       {/* Right rail */}
       <View style={{ position: 'absolute', right: 10, bottom: 120, gap: 16, alignItems: 'center' }}>
         {actions.map((a) => (
-          <Pressable key={a.icon} onPress={a.press} accessibilityRole="button" accessibilityLabel={a.label} accessibilityState={a.on !== undefined ? { selected: a.on } : undefined} style={{ alignItems: 'center', gap: 4, width: 56 }}>
+          <Pressable key={a.icon} onPress={a.press} accessibilityRole="button" accessibilityLabel={a.a11y} accessibilityState={a.on !== undefined ? { selected: a.on } : undefined} style={{ alignItems: 'center', gap: 4, width: 56 }}>
             <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: a.on ? a.onColor : 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
               <Feather name={a.icon} size={21} color="#FFFFFF" />
             </View>
@@ -214,7 +236,7 @@ function ReelItem({ reel, height, playing, topInset, onQuiz }: { reel: Reel; hei
       {/* Bottom info */}
       <View style={{ position: 'absolute', left: 16, right: 82, bottom: 22, gap: 10 }}>
         <Pressable onPress={() => router.push(`/course/${course.id}`)} accessibilityRole="button" accessibilityLabel={`Open course ${course.title}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'flex-start', paddingRight: 12, paddingLeft: 4, paddingVertical: 4, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.14)' }}>
-          <Image source={images.cover[course.id]} style={{ width: 38, height: 38, borderRadius: 12, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.7)' }} contentFit="cover" />
+          <Image source={coverOf(course.id)} style={{ width: 38, height: 38, borderRadius: 12, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.7)' }} contentFit="cover" />
           <View style={{ maxWidth: 180 }}>
             <Txt variant="caption" color="#FFFFFF" numberOfLines={1} style={{ fontFamily: font.bold, fontSize: 13 }}>{course.title}</Txt>
             <Txt variant="caption" color="rgba(255,255,255,0.75)" style={{ fontSize: 11 }}>Open course</Txt>
@@ -236,9 +258,10 @@ function ReelItem({ reel, height, playing, topInset, onQuiz }: { reel: Reel; hei
 }
 
 function QuizSheet({ reel, onClose }: { reel: Reel | null; onClose: () => void }) {
-  const { colors: c, update, toast } = useApp();
+  const { colors: c, toast } = useApp();
+  const { answerQuiz } = useActions();
   const [pick, setPick] = useState<number | null>(null);
-  if (!reel) return <Sheet visible={false} onClose={onClose} label="Quick check" />;
+  if (!reel?.quiz) return <Sheet visible={false} onClose={onClose} label="Quick check" />;
   const { q, options, answer, why } = reel.quiz;
   const answered = pick !== null;
   const right = pick === answer;
@@ -256,9 +279,9 @@ function QuizSheet({ reel, onClose }: { reel: Reel | null; onClose: () => void }
               disabled={answered}
               onPress={() => {
                 setPick(i);
+                answerQuiz(reel.id, i, i === answer);
                 if (i === answer) {
                   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-                  update((s) => ({ xp: s.xp + 5 }));
                 } else {
                   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
                 }

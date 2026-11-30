@@ -1,0 +1,205 @@
+"""Learning content managed in the CMS. Every item has a short `slug` the app uses as its id."""
+
+from django.db import models
+
+
+class Published(models.QuerySet):
+    def live(self):
+        return self.filter(is_published=True)
+
+
+class Base(models.Model):
+    slug = models.SlugField(max_length=40, unique=True)
+    is_published = models.BooleanField(default=True)
+    order = models.PositiveIntegerField(default=0)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    objects = Published.as_manager()
+
+    class Meta:
+        abstract = True
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return getattr(self, "title", self.slug)
+
+
+class Course(Base):
+    LEVELS = [("Beginner", "Beginner"), ("Beginner to pro", "Beginner to pro"), ("Intermediate", "Intermediate"), ("Advanced", "Advanced")]
+
+    title = models.CharField(max_length=80)
+    tag = models.CharField(max_length=40, help_text="Track shown on cards, e.g. C++")
+    level = models.CharField(max_length=20, choices=LEVELS, default="Beginner")
+    hours = models.CharField(max_length=20, blank=True, help_text="e.g. 3h 20m")
+    cover = models.ImageField(upload_to="covers/", blank=True)
+    outcomes = models.JSONField(default=list, blank=True)
+    ideas = models.JSONField(default=list, blank=True, help_text="Key ideas shown under the video")
+    code_file = models.CharField(max_length=40, blank=True)
+    code_lines = models.JSONField(default=list, blank=True)
+
+    class Meta(Base.Meta):
+        pass
+
+
+class Module(models.Model):
+    course = models.ForeignKey(Course, related_name="modules", on_delete=models.CASCADE)
+    title = models.CharField(max_length=80)
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return self.title
+
+
+class Lesson(models.Model):
+    TYPES = [("video", "Video"), ("doc", "Notes"), ("activity", "Activity")]
+
+    module = models.ForeignKey(Module, related_name="lessons", on_delete=models.CASCADE)
+    title = models.CharField(max_length=80)
+    type = models.CharField(max_length=10, choices=TYPES, default="video")
+    meta = models.CharField(max_length=40, blank=True, help_text="e.g. 6 min or 3 pages")
+    order = models.PositiveIntegerField(default=0)
+    # What the lesson opens. Set the one that matches `type`.
+    video = models.ForeignKey("Video", null=True, blank=True, related_name="lessons", on_delete=models.SET_NULL)
+    note = models.ForeignKey("Note", null=True, blank=True, related_name="lessons", on_delete=models.SET_NULL)
+    exercise = models.ForeignKey("ExerciseSet", null=True, blank=True, related_name="lessons", on_delete=models.SET_NULL)
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return self.title
+
+
+class Video(Base):
+    course = models.ForeignKey(Course, related_name="videos", on_delete=models.CASCADE)
+    title = models.CharField(max_length=80)
+    duration = models.CharField(max_length=8, help_text="m:ss")
+    video_url = models.URLField(blank=True)
+
+    class Meta(Base.Meta):
+        pass
+
+
+class Note(Base):
+    KINDS = [("NOTE", "Note"), ("PDF", "PDF"), ("SLIDES", "Slides")]
+    TINTS = [("blue", "Blue"), ("orange", "Orange"), ("purple", "Purple")]
+
+    course = models.ForeignKey(Course, related_name="notes", null=True, blank=True, on_delete=models.SET_NULL)
+    title = models.CharField(max_length=80)
+    kind = models.CharField(max_length=10, choices=KINDS, default="NOTE")
+    meta = models.CharField(max_length=40, blank=True)
+    read_time = models.CharField(max_length=10, default="3 min")
+    tint = models.CharField(max_length=10, choices=TINTS, default="blue")
+    sections = models.JSONField(default=list, blank=True, help_text="[{heading, text, highlight, code: [lines]}]")
+    takeaway = models.CharField(max_length=200, blank=True)
+    ai = models.JSONField(default=list, blank=True, help_text="[simple explanation, example]")
+
+    class Meta(Base.Meta):
+        pass
+
+
+class Reel(Base):
+    course = models.ForeignKey(Course, related_name="reels", on_delete=models.CASCADE)
+    topic = models.CharField(max_length=40)
+    title = models.CharField(max_length=80)
+    description = models.TextField(blank=True)
+    duration = models.CharField(max_length=6, help_text="m:ss")
+    video_url = models.URLField(blank=True)
+    quiz_question = models.CharField(max_length=200, blank=True)
+    quiz_options = models.JSONField(default=list, blank=True)
+    quiz_answer = models.PositiveSmallIntegerField(default=0)
+    quiz_why = models.CharField(max_length=200, blank=True)
+
+    class Meta(Base.Meta):
+        ordering = ["-created", "-id"]
+
+
+class ExerciseSet(Base):
+    TYPES = [("quiz", "Quiz"), ("code", "Code"), ("cards", "Cards")]
+
+    course = models.ForeignKey(Course, related_name="exercises", null=True, blank=True, on_delete=models.SET_NULL)
+    title = models.CharField(max_length=80)
+    type = models.CharField(max_length=10, choices=TYPES, default="quiz")
+    meta = models.CharField(max_length=40, blank=True)
+    xp = models.PositiveSmallIntegerField(default=20)
+
+    class Meta(Base.Meta):
+        pass
+
+
+class Question(models.Model):
+    KINDS = [("mcq", "Multiple choice"), ("fill", "Fill the blank"), ("tf", "True / False")]
+
+    exercise = models.ForeignKey(ExerciseSet, related_name="questions", on_delete=models.CASCADE)
+    kind = models.CharField(max_length=5, choices=KINDS, default="mcq")
+    prompt = models.CharField(max_length=200)
+    code = models.JSONField(default=list, blank=True)
+    before = models.CharField(max_length=80, blank=True)
+    after = models.CharField(max_length=80, blank=True)
+    options = models.JSONField(default=list)
+    answer = models.PositiveSmallIntegerField(default=0)
+    why = models.CharField(max_length=200, blank=True)
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return self.prompt
+
+
+class Notification(models.Model):
+    ICONS = [("code", "Code"), ("flame", "Streak"), ("reel", "Reel"), ("play", "Lesson"), ("badge", "Badge")]
+
+    title = models.CharField(max_length=80)
+    sub = models.CharField(max_length=120, blank=True)
+    icon = models.CharField(max_length=10, choices=ICONS, default="play")
+    link = models.CharField(max_length=80, blank=True, help_text="App route, e.g. /reels")
+    is_published = models.BooleanField(default=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created", "-id"]
+
+    def __str__(self):
+        return self.title
+
+
+# ---------- translations ----------
+# English lives in the main fields above (required). Other languages are optional rows here;
+# any empty field falls back to English when the app asks for that language.
+
+
+class CourseTranslation(models.Model):
+    course = models.ForeignKey(Course, related_name="translations", on_delete=models.CASCADE)
+    language = models.ForeignKey("i18n.Language", related_name="+", on_delete=models.CASCADE)
+    title = models.CharField(max_length=120, blank=True)
+    tag = models.CharField(max_length=40, blank=True)
+    outcomes = models.JSONField(default=list, blank=True)
+    ideas = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["course", "language"], name="one_course_translation_per_language")]
+
+
+class ModuleTranslation(models.Model):
+    module = models.ForeignKey(Module, related_name="translations", on_delete=models.CASCADE)
+    language = models.ForeignKey("i18n.Language", related_name="+", on_delete=models.CASCADE)
+    title = models.CharField(max_length=120, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["module", "language"], name="one_module_translation_per_language")]
+
+
+class LessonTranslation(models.Model):
+    lesson = models.ForeignKey(Lesson, related_name="translations", on_delete=models.CASCADE)
+    language = models.ForeignKey("i18n.Language", related_name="+", on_delete=models.CASCADE)
+    title = models.CharField(max_length=120, blank=True)
+    meta = models.CharField(max_length=40, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["lesson", "language"], name="one_lesson_translation_per_language")]

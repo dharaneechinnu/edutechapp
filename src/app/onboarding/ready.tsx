@@ -4,8 +4,8 @@ import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Button, Card, FadeIn, Pill, Row, Screen, Txt } from '@/components/ui';
-import { courses, currentLesson, reminders, stages } from '@/data/content';
-import { images } from '@/data/images';
+import { currentLesson, reminders, stages } from '@/data/content';
+import { useContent } from '@/store/ContentStore';
 import { useApp } from '@/store/AppStore';
 import { brand } from '@/theme/tokens';
 
@@ -13,6 +13,7 @@ const STEPS = ['Built your path', 'Mixed in reels, notes and coding labs', 'Set 
 
 export default function Ready() {
   const { colors: c, state, update } = useApp();
+  const { courses, coverOf } = useContent();
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setReady(true), 1900);
@@ -72,7 +73,7 @@ export default function Ready() {
       <FadeIn delay={160}>
         <Txt variant="overline" muted style={{ marginTop: 22 }}>Your first lesson</Txt>
         <Card style={{ marginTop: 10, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Image source={images.cover[first.id]} style={{ width: 64, height: 64, borderRadius: 16 }} contentFit="cover" />
+          <Image source={coverOf(first.id)} style={{ width: 64, height: 64, borderRadius: 16 }} contentFit="cover" />
           <View style={{ flex: 1, gap: 3 }}>
             <Txt variant="title">{lesson.title}</Txt>
             <Txt variant="small" muted>{first.title}</Txt>

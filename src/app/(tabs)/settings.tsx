@@ -4,15 +4,21 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, Switch, TextInput, View } from 'react-native';
 import { Button, Card, Row, Screen, Sheet, Txt, type IconName } from '@/components/ui';
-import { dailyGoals, stages, streakDays } from '@/data/content';
+import { dailyGoals, stages } from '@/data/content';
 import { images } from '@/data/images';
-import { useApp, type ThemePref } from '@/store/AppStore';
+import { useActions } from '@/store/actions';
+import { useContent } from '@/store/ContentStore';
+import { useApp, useStreak, type ThemePref } from '@/store/AppStore';
 import { brand, font } from '@/theme/tokens';
 
-const LANGUAGES = ['English', 'हिन्दी', 'தமிழ்', 'తెలుగు'];
 
 export default function Settings() {
-  const { colors: c, state, update, toast, signOut, deleteAccount } = useApp();
+  const { colors: c, state, update, toast } = useApp();
+  const account = useActions();
+  const { languages, flag } = useContent();
+  const langName = languages.find((l) => l.code === state.language)?.native_name ?? 'English';
+  const streak = useStreak();
+  const [deleting, setDeleting] = useState(false);
   const [editName, setEditName] = useState(false);
   const [draft, setDraft] = useState(state.name);
   const [logout, setLogout] = useState(false);
@@ -28,7 +34,7 @@ export default function Settings() {
   const cycleGoal = () => {
     const i = dailyGoals.findIndex((g) => g.minutes === state.dailyMin);
     const next = dailyGoals[(i + 1) % dailyGoals.length];
-    update({ dailyMin: next.minutes });
+    account.saveProfile({ dailyMin: next.minutes });
     toast(`Daily goal: ${next.minutes} min`);
   };
 
@@ -51,7 +57,7 @@ export default function Settings() {
 
       <Row gap={8} style={{ marginTop: 10 }}>
         {[
-          { v: String(streakDays(state.practisedToday)), l: 'Day streak', go: () => router.push('/streak') },
+          { v: String(streak), l: 'Day streak', go: () => router.push('/streak') },
           { v: String(state.xp), l: 'XP', go: () => router.navigate('/library?tab=activity') },
           { v: String(savedCount), l: 'Saved', go: () => router.navigate('/library?tab=mylist') },
         ].map((s) => (
@@ -95,13 +101,13 @@ export default function Settings() {
       <Group title="Preferences">
         <Item icon="bell" tint={c.primaryText} label="Notifications" right={<Switch value={state.notifOn} onValueChange={(v) => update({ notifOn: v })} trackColor={{ true: brand.primary, false: c.line }} thumbColor="#FFFFFF" accessibilityLabel="Notifications" />} />
         <Item icon="target" tint={c.greenText} label="Daily goal" value={`${state.dailyMin} min`} onPress={cycleGoal} />
-        <Item icon="globe" tint={c.purpleText} label="Language" value={state.language} onPress={() => setLang(true)} last />
+        <Item icon="globe" tint={c.purpleText} label="Language" value={langName} onPress={() => setLang(true)} last />
       </Group>
 
       {/* Library */}
       <Group title="Library">
-        <Item icon="bookmark" tint={c.orangeText} label="My List" value={String(savedCount)} onPress={() => router.navigate('/library?tab=mylist')} />
-        <Item icon="download" tint={c.primaryText} label="Downloads" value={String(dlCount)} onPress={() => router.navigate('/library?tab=notes')} last />
+        <Item icon="bookmark" tint={c.orangeText} label="My List" value={String(savedCount)} onPress={() => router.navigate('/library?tab=mylist')} last={!flag('offline_downloads')} />
+        {flag('offline_downloads') ? <Item icon="download" tint={c.primaryText} label="Downloads" value={String(dlCount)} onPress={() => router.navigate('/library?tab=notes')} last /> : null}
       </Group>
 
       {/* Account */}
@@ -128,18 +134,23 @@ export default function Settings() {
           accessibilityLabel="First name"
           style={{ height: 56, borderRadius: 14, borderWidth: 1.5, borderColor: brand.primary, paddingHorizontal: 16, color: c.text, fontSize: 17, fontFamily: font.semibold }}
         />
-        <Button label="Save" disabled={!draft.trim()} onPress={() => { update({ name: draft.trim() }); setEditName(false); toast('Name updated'); }} />
+        <Button label="Save" disabled={!draft.trim()} onPress={() => { account.saveProfile({ name: draft.trim() }); setEditName(false); toast('Name updated'); }} />
       </Sheet>
 
       {/* Language */}
       <Sheet visible={lang} onClose={() => setLang(false)} label="Language">
         <Txt variant="h3">App language</Txt>
+        <Txt variant="small" muted>Courses show in this language. Anything not translated yet shows in English.</Txt>
         <View accessibilityRole="radiogroup">
-          {LANGUAGES.map((l) => {
+          {languages.map((lang) => {
+            const l = lang.code;
             const on = state.language === l;
             return (
-              <Pressable key={l} onPress={() => { update({ language: l }); setLang(false); }} accessibilityRole="radio" accessibilityState={{ checked: on }} style={{ height: 54, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: c.lineSoft }}>
-                <Txt variant="bodyStrong" style={{ flex: 1 }}>{l}</Txt>
+              <Pressable key={l} onPress={() => { account.saveProfile({ language: l }); setLang(false); }} accessibilityRole="radio" accessibilityState={{ checked: on }} style={{ height: 54, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: c.lineSoft }}>
+                <View style={{ flex: 1 }}>
+                  <Txt variant="bodyStrong">{lang.native_name}</Txt>
+                  {lang.native_name !== lang.name ? <Txt variant="caption" muted>{lang.name}</Txt> : null}
+                </View>
                 {on ? <Feather name="check" size={20} color={c.primaryText} /> : null}
               </Pressable>
             );
@@ -156,9 +167,9 @@ export default function Settings() {
           <Button
             label="Log out"
             style={{ flex: 1 }}
-            onPress={() => {
+            onPress={async () => {
               setLogout(false);
-              signOut();
+              await account.logOut();
               router.replace('/login');
             }}
           />
@@ -182,9 +193,13 @@ export default function Settings() {
           label="Delete account"
           variant="danger"
           disabled={!understood}
-          onPress={() => {
+          loading={deleting}
+          onPress={async () => {
+            setDeleting(true);
+            const ok = await account.deleteAccount();
+            setDeleting(false);
+            if (!ok) return;
             setDel(false);
-            deleteAccount();
             router.replace('/login');
           }}
         />

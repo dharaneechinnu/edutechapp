@@ -1,13 +1,26 @@
-// Sample content for the Curiomate prototype. Replace with API data later.
+// Bundled sample content. The app shows this until the API answers (or when no API is set),
+// and the backend's seed command loads the same data.
 
-export type CourseId = 'cpp' | 'ds' | 'da' | 'fs' | 'ai';
+export type CourseId = string;
 export type LessonType = 'video' | 'doc' | 'activity';
 export type LessonState = 'done' | 'current' | 'locked';
 
-export type Lesson = { title: string; type: LessonType; meta: string; state: LessonState };
+export type Lesson = {
+  id?: number;
+  title: string;
+  type: LessonType;
+  meta: string;
+  state: LessonState;
+  /** What the lesson opens (from the API). */
+  video?: string | null;
+  note?: string | null;
+  exercise?: string | null;
+};
 export type Module = { title: string; lessons: Lesson[] };
 export type Course = {
   id: CourseId;
+  /** Cover image URL from the API; bundled covers are used when missing. */
+  cover?: string | null;
   title: string;
   tag: string;
   lessons: number;
@@ -210,7 +223,9 @@ export const currentLesson = (c: Course) => {
       if (l.state === 'current') return { lesson: l, number: n };
     }
   }
-  return { lesson: c.modules[0].lessons[0], number: 1 };
+  // A course with no lessons yet (possible from the CMS) gets a harmless placeholder.
+  const first = c.modules.find((m) => m.lessons.length)?.lessons[0];
+  return { lesson: first ?? { title: 'Lessons coming soon', type: 'video' as const, meta: '', state: 'locked' as const }, number: first ? 1 : 0 };
 };
 
 export const tracks = ['C++', 'DSA', 'Python', 'Data Science', 'Data Analysis', 'SQL', 'Full Stack', 'React', 'AI Engineering', 'Machine Learning', 'Java', 'Git & GitHub'];
@@ -244,7 +259,12 @@ export type Reel = {
   duration: string;
   title: string;
   description: string;
-  quiz: { q: string; options: string[]; answer: number; why: string };
+  quiz: { q: string; options: string[]; answer: number; why: string } | null;
+  url?: string;
+  likes?: number;
+  shares?: number;
+  comments?: number;
+  liked?: boolean;
 };
 
 export const reels: Reel[] = [
@@ -308,7 +328,9 @@ export const reels: Reel[] = [
 ];
 
 // ---------- videos ----------
-export const videos = [
+export type Video = { id: string; title: string; course: CourseId; duration: string; progress: number; url?: string };
+
+export const videos: Video[] = [
   { id: 'v1', title: 'Pointers, visually', course: 'cpp' as CourseId, duration: '6:20', progress: 35 },
   { id: 'v2', title: 'Your first DataFrame', course: 'ds' as CourseId, duration: '6:05', progress: 0 },
   { id: 'v3', title: 'SQL GROUP BY in 6 minutes', course: 'da' as CourseId, duration: '5:48', progress: 80 },
@@ -317,9 +339,9 @@ export const videos = [
 ];
 
 // ---------- notes ----------
-export type NoteId = 'd1' | 'd2' | 'd3' | 'd4';
+export type NoteId = string;
 export type NoteSection = { heading: string; text?: string; highlight?: string; code?: string[] };
-export type Note = { id: NoteId; title: string; kind: string; meta: string; read: string; tint: 'orange' | 'blue' | 'purple'; sections: NoteSection[]; takeaway: string; ai: [string, string] };
+export type Note = { course?: string | null; id: NoteId; title: string; kind: string; meta: string; read: string; tint: 'orange' | 'blue' | 'purple'; sections: NoteSection[]; takeaway: string; ai: [string, string] };
 
 export const notes: Note[] = [
   {
@@ -440,7 +462,7 @@ export const exercises: ExerciseSet[] = [
 export const exerciseById = (id: string): ExerciseSet => exercises.find((e) => e.id === id) ?? exercises[0];
 
 // ---------- notifications ----------
-export type Notif = { id: string; group: 'Today' | 'Earlier'; icon: 'code' | 'flame' | 'reel' | 'play' | 'badge'; title: string; sub: string; time: string; to: string };
+export type Notif = { id: string; group: 'Today' | 'Earlier'; icon: 'code' | 'flame' | 'reel' | 'play' | 'badge'; title: string; sub: string; time: string; to: string; read?: boolean };
 
 export const notifications: Notif[] = [
   { id: 'n1', group: 'Today', icon: 'code', title: 'Daily challenge is live', sub: 'Reverse a string · +20 XP', time: '2m', to: '/exercise/cpp' },

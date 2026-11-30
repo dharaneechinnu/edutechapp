@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useColorScheme } from 'react-native';
+import { streakDays } from '@/data/content';
 import { dark, light, type Palette } from '@/theme/tokens';
 
 export type ThemePref = 'system' | 'light' | 'dark';
@@ -28,7 +29,9 @@ export type AppState = {
   freezeOn: boolean;
   practisedToday: boolean;
   xp: number;
-  lastResult: { setId: string; score: number; total: number; seconds: number } | null;
+  /** Day streak from the server; null in offline demo mode. */
+  streak: number | null;
+  lastResult: { setId: string; score: number; total: number; seconds: number; answers?: number[] } | null;
 };
 
 const initial: AppState = {
@@ -48,11 +51,12 @@ const initial: AppState = {
   downloads: { d2: 'done' },
   notifRead: {},
   notifOn: true,
-  language: 'English',
+  language: 'en',
   privacy: { showProfile: true, personalised: true, analytics: false },
   freezeOn: false,
   practisedToday: false,
   xp: 180,
+  streak: null,
   lastResult: null,
 };
 
@@ -60,7 +64,7 @@ const STORAGE_KEY = 'curiomate:state:v1';
 // Fields that survive an app restart.
 const PERSISTED: (keyof AppState)[] = [
   'signedIn', 'onboarded', 'phone', 'name', 'stage', 'interests', 'dailyMin', 'reminder', 'themePref', 'saved', 'liked',
-  'notesRead', 'downloads', 'notifRead', 'notifOn', 'language', 'privacy', 'freezeOn', 'xp',
+  'notesRead', 'downloads', 'notifRead', 'notifOn', 'language', 'privacy', 'freezeOn', 'xp', 'streak',
 ];
 
 type Ctx = {
@@ -87,6 +91,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.getItem(STORAGE_KEY)
       .then((raw) => {
         const saved = raw ? (JSON.parse(raw) as Partial<AppState>) : {};
+        // Older installs stored a display name ("English"); keep only language codes now.
+        if (saved.language && saved.language.length > 5) saved.language = saved.language === 'தமிழ்' ? 'ta' : 'en';
         setState((s) => ({ ...s, ...saved, hydrated: true }));
       })
       .catch(() => setState((s) => ({ ...s, hydrated: true })));
@@ -145,3 +151,9 @@ export function useApp() {
 }
 
 export const useColors = () => useApp().colors;
+
+/** Server streak when signed in to the API; the demo streak otherwise. */
+export function useStreak() {
+  const { state } = useApp();
+  return state.streak ?? streakDays(state.practisedToday);
+}
