@@ -3,7 +3,7 @@ from rest_framework.routers import DefaultRouter
 
 from security.views import StaffLoginView
 
-from . import views
+from . import staff, views
 
 router = DefaultRouter()
 router.register("courses", views.CourseViewSet, basename="cms-course")
@@ -17,9 +17,12 @@ router.register("learners", views.LearnerViewSet, basename="cms-learner")
 router.register("flags", views.FlagViewSet, basename="cms-flag")
 router.register("languages", views.LanguageViewSet, basename="cms-language")
 router.register("auth-events", views.AuthEventViewSet, basename="cms-auth-event")
+router.register("staff", staff.StaffViewSet, basename="cms-staff")
 
 urlpatterns = [
     path("auth/login/", StaffLoginView.as_view()),
+    path("me/", staff.MeView.as_view()),
+    path("me/password/", staff.PasswordView.as_view()),
     path("stats/", views.StatsView.as_view()),
     path("options/", views.Options.as_view()),
     path("sms/", views.SmsView.as_view()),

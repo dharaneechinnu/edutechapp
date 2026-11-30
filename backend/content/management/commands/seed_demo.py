@@ -99,6 +99,7 @@ class Command(BaseCommand):
         self._flags()
         self._demo_accounts()
         self._admin()
+        self._team()
         if not opts["no_activity"]:
             self._activity(reels, exercises, notes)
         self.stdout.write(self.style.SUCCESS(
@@ -239,13 +240,34 @@ class Command(BaseCommand):
                 how = f"code {code}" if mode == "fixed" else "any code"
                 self.stdout.write(f"Demo login → {phone} ({name}): {how}")
 
+    def _team(self):
+        """One sample person per CMS role (Super admin is the admin login above)."""
+        from accounts.roles import ADMIN, CONTENT_ADMIN, CONTENT_VIEWER
+
+        boss = User.objects.filter(email=os.environ.get("CURIOMATE_ADMIN_EMAIL", "admin@curiomate.app")).first()
+        password = os.environ.get("CURIOMATE_STAFF_PASSWORD") or secrets.token_urlsafe(9)
+        made = []
+        for email, name, role in [
+            ("manager@curiomate.app", "Meena (Admin)", ADMIN),
+            ("content@curiomate.app", "Kavin (Content admin)", CONTENT_ADMIN),
+            ("viewer@curiomate.app", "Vijay (Content viewer)", CONTENT_VIEWER),
+        ]:
+            if User.objects.filter(email=email).exists():
+                continue
+            u = User(phone=f"staff{secrets.token_hex(5)}", email=email, name=name, role=role, created_by=boss)
+            u.set_password(password)
+            u.save()
+            made.append(email)
+        if made:
+            self.stdout.write(self.style.WARNING(f"Team logins ({', '.join(made)}) → password: {password}"))
+
     def _admin(self):
         email = os.environ.get("CURIOMATE_ADMIN_EMAIL", "admin@curiomate.app")
         if User.objects.filter(email=email).exists():
             self.stdout.write(f"Admin exists: {email}")
             return
         password = os.environ.get("CURIOMATE_ADMIN_PASSWORD") or secrets.token_urlsafe(9)
-        User.objects.create_superuser(phone="0000000000", email=email, password=password, name="Admin")
+        User.objects.create_superuser(phone="0000000000", email=email, password=password, name="Super admin")
         self.stdout.write(self.style.WARNING(f"CMS login → email: {email}  password: {password}  (change it after first login)"))
 
     def _activity(self, reels, exercises, notes):

@@ -4,6 +4,7 @@ import { api, type Options, type Reel } from '../api'
 import { Confirm, Counts, Drawer, Empty, Field, RowTools, SearchBox, Seg, Spinner, Status, Switch } from '../components/ui'
 import { slugify } from '../lib'
 import { useToast } from '../toast'
+import { useCan } from '../useSession'
 import { useData } from '../useData'
 
 type Sort = 'new' | 'likes' | 'comments'
@@ -23,6 +24,7 @@ const blank = (course = ''): Partial<Reel> => ({
 })
 
 export default function Reels() {
+  const canWrite = useCan('content', true)
   const [sort, setSort] = useState<Sort>('new')
   const [q, setQ] = useState('')
   const [course, setCourse] = useState('')
@@ -40,9 +42,11 @@ export default function Reels() {
     <>
       <div className="page-head">
         <h1>Reels</h1>
+        {canWrite ? (
         <button className="btn" onClick={() => setEditing(blank(opts?.courses[0]?.slug))}>
           <Plus size={17} /> New reel
         </button>
+        ) : null}
       </div>
 
       <div className="row" style={{ flexWrap: 'wrap', marginBottom: 14 }}>
@@ -130,6 +134,7 @@ export default function Reels() {
 
       {editing ? (
         <ReelForm
+          readOnly={!canWrite}
           initial={editing}
           opts={opts}
           onClose={() => setEditing(null)}
@@ -143,7 +148,7 @@ export default function Reels() {
   )
 }
 
-function ReelForm({ initial, opts, onClose, onSaved }: { initial: Partial<Reel>; opts: Options | null; onClose: () => void; onSaved: () => void }) {
+function ReelForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Partial<Reel>; opts: Options | null; onClose: () => void; onSaved: () => void; readOnly?: boolean }) {
   const toast = useToast()
   const [r, setR] = useState<Partial<Reel>>({ ...initial, quiz_options: initial.quiz_options?.length ? initial.quiz_options : ['', ''] })
   const [busy, setBusy] = useState(false)
@@ -182,6 +187,7 @@ function ReelForm({ initial, opts, onClose, onSaved }: { initial: Partial<Reel>;
 
   return (
     <Drawer
+      readOnly={readOnly}
       title={isNew ? 'New reel' : r.title}
       onClose={onClose}
       footer={

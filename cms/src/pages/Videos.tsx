@@ -4,9 +4,11 @@ import { api, type Options, type Video } from '../api'
 import { Confirm, Drawer, Empty, Field, Spinner, Status, Switch } from '../components/ui'
 import { slugify } from '../lib'
 import { useToast } from '../toast'
+import { useCan } from '../useSession'
 import { useData } from '../useData'
 
 export default function Videos() {
+  const canWrite = useCan('content', true)
   const { data, error, reload } = useData<Video[]>('/cms/videos/')
   const { data: opts } = useData<Options>('/cms/options/')
   const [editing, setEditing] = useState<Partial<Video> | null>(null)
@@ -15,9 +17,11 @@ export default function Videos() {
     <>
       <div className="page-head">
         <h1>Videos</h1>
+        {canWrite ? (
         <button className="btn" onClick={() => setEditing({ slug: '', title: '', duration: '5:00', video_url: '', course: opts?.courses[0]?.slug, is_published: true, order: 0 })}>
           <Plus size={17} /> New video
         </button>
+        ) : null}
       </div>
       <div className="card">
         {error ? <div className="error-box">{error}</div> : !data ? <Spinner /> : data.length === 0 ? (
@@ -59,12 +63,12 @@ export default function Videos() {
           </div>
         )}
       </div>
-      {editing ? <VideoForm initial={editing} opts={opts} onClose={() => setEditing(null)} onSaved={() => (setEditing(null), reload())} /> : null}
+      {editing ? <VideoForm readOnly={!canWrite} initial={editing} opts={opts} onClose={() => setEditing(null)} onSaved={() => (setEditing(null), reload())} /> : null}
     </>
   )
 }
 
-function VideoForm({ initial, opts, onClose, onSaved }: { initial: Partial<Video>; opts: Options | null; onClose: () => void; onSaved: () => void }) {
+function VideoForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Partial<Video>; opts: Options | null; onClose: () => void; onSaved: () => void; readOnly?: boolean }) {
   const toast = useToast()
   const isNew = !initial.id
   const [v, setV] = useState(initial)
@@ -89,6 +93,7 @@ function VideoForm({ initial, opts, onClose, onSaved }: { initial: Partial<Video
 
   return (
     <Drawer
+      readOnly={readOnly}
       title={isNew ? 'New video' : v.title}
       onClose={onClose}
       footer={

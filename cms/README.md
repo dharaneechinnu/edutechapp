@@ -31,6 +31,9 @@ In development, Vite forwards `/api` and `/media` to `http://127.0.0.1:8000`. Fo
 | Feature flags | Turn features on/off; audience, % rollout, platforms, app version, testers |
 | Languages | Add a language (e.g. Hindi); English is always required |
 | Login & security | Switch the SMS provider for real users; link to demo accounts (Django admin); login activity log |
+| Team | Add team members with a role and temporary password, change roles, reset passwords, turn people off |
+
+**Roles:** the menu, buttons and editors follow your role. Content viewers see everything read-only. Content admins edit content but don't see Learners, Settings or Team. Admins and Super admins see everything. New members must set their own password at first sign-in.
 
 "Show in app" off = draft (learners don't see it).
 

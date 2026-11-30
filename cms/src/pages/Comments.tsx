@@ -3,12 +3,14 @@ import { useEffect, useState } from 'react'
 import { api, type Comment, type Page } from '../api'
 import { Confirm, Empty, SearchBox, Seg, Spinner } from '../components/ui'
 import { useToast } from '../toast'
+import { useCan } from '../useSession'
 import { useData } from '../useData'
 import { Pager } from './Learners'
 
 type Show = 'all' | 'visible' | 'hidden'
 
 export default function Comments() {
+  const canModerate = useCan('comments', true)
   const toast = useToast()
   const [show, setShow] = useState<Show>('all')
   const [q, setQ] = useState('')
@@ -86,7 +88,7 @@ export default function Comments() {
                     </td>
                     <td className="hide-sm muted">{c.reel_title}</td>
                     <td>
-                      <div className="row" style={{ gap: 2, justifyContent: 'flex-end' }}>
+                      <div className="row" style={{ gap: 2, justifyContent: 'flex-end' }} hidden={!canModerate}>
                         <button className="icon-btn" onClick={() => toggle(c)} title={c.is_hidden ? 'Show' : 'Hide'} aria-label={c.is_hidden ? 'Show comment' : 'Hide comment'}>
                           {c.is_hidden ? <Eye size={17} /> : <EyeOff size={17} />}
                         </button>

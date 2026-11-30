@@ -2,7 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
-import { RequireAuth } from './components/RequireAuth'
+import { Guard, RequireAuth } from './components/RequireAuth'
 import { applyTheme } from './theme'
 import { ToastProvider } from './components/ui'
 import Activities from './pages/Activities'
@@ -17,6 +17,7 @@ import Notes from './pages/Notes'
 import Notifications from './pages/Notifications'
 import Reels from './pages/Reels'
 import Security from './pages/Security'
+import Team from './pages/Team'
 import Videos from './pages/Videos'
 import './styles.css'
 
@@ -43,11 +44,12 @@ createRoot(document.getElementById('root')!).render(
             <Route path="videos" element={<Videos />} />
             <Route path="notes" element={<Notes />} />
             <Route path="comments" element={<Comments />} />
-            <Route path="learners" element={<Learners />} />
+            <Route path="learners" element={<Guard area="learners"><Learners /></Guard>} />
             <Route path="notifications" element={<Notifications />} />
-            <Route path="flags" element={<Flags />} />
-            <Route path="languages" element={<Languages />} />
-            <Route path="security" element={<Security />} />
+            <Route path="flags" element={<Guard area="settings"><Flags /></Guard>} />
+            <Route path="languages" element={<Guard area="settings"><Languages /></Guard>} />
+            <Route path="security" element={<Guard area="settings"><Security /></Guard>} />
+            <Route path="team" element={<Guard area="team"><Team /></Guard>} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

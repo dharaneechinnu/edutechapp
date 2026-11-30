@@ -5,7 +5,7 @@ from django.db.models.functions import Coalesce, TruncDate
 from django.utils import timezone
 from rest_framework import mixins, parsers, viewsets
 from rest_framework.pagination import PageNumberPagination
-from rest_framework.permissions import IsAdminUser
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -21,6 +21,7 @@ from content.models import Course, ExerciseSet, Lesson, Note, Notification, Reel
 from engagement.models import Attempt, Comment, LessonDone, Like, NoteRead, NotificationRead, QuizAnswer, Save, Share, VideoProgress
 
 from . import serializers as s
+from .permissions import CmsArea
 
 
 def sub_count(qs, group, distinct_field=None):
@@ -31,7 +32,10 @@ def sub_count(qs, group, distinct_field=None):
 
 
 class Staff:
-    permission_classes = [IsAdminUser]
+    """Every CMS view: signed in, has a staff role, and the role allows this area (see accounts/roles.py)."""
+
+    permission_classes = [IsAuthenticated, CmsArea]
+    cms_area = "content"
 
 
 class Pages(PageNumberPagination):
@@ -143,6 +147,8 @@ class NotificationViewSet(Staff, viewsets.ModelViewSet):
 class CommentViewSet(Staff, mixins.ListModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):
     """List, hide/unhide (PATCH is_hidden) and delete learner comments."""
 
+    cms_area = "comments"
+
     serializer_class = s.CommentCms
     pagination_class = Pages
     filterset_fields = ["reel__slug", "is_hidden"]
@@ -154,6 +160,8 @@ class CommentViewSet(Staff, mixins.ListModelMixin, mixins.UpdateModelMixin, mixi
 
 
 class LearnerViewSet(Staff, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    cms_area = "learners"
+
     serializer_class = s.LearnerCms
     pagination_class = Pages
 
@@ -179,6 +187,8 @@ class LearnerViewSet(Staff, mixins.ListModelMixin, mixins.UpdateModelMixin, view
 
 class StatsView(Staff, APIView):
     """Totals, a daily series for the last N days, and top content."""
+
+    cms_area = "dashboard"
 
     def get(self, request):
         try:
@@ -253,6 +263,8 @@ class Options(Staff, APIView):
 # ---------- feature flags, languages, login settings ----------
 
 class FlagViewSet(Staff, viewsets.ModelViewSet):
+    cms_area = "settings"
+
     serializer_class = s.FlagCms
     queryset = FeatureFlag.objects.all()
 
@@ -266,6 +278,9 @@ class FlagViewSet(Staff, viewsets.ModelViewSet):
 class LanguageViewSet(Staff, mixins.ListModelMixin, mixins.CreateModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """Add a language here and the CMS shows it in every course; the app lists it in Settings."""
 
+    cms_area = "settings"
+
+    cms_read_area = "content"  # editors need the list to translate; only Admins change it
     serializer_class = s.LanguageCms
     queryset = Language.objects.all()
     pagination_class = None
@@ -281,6 +296,8 @@ class LanguageViewSet(Staff, mixins.ListModelMixin, mixins.CreateModelMixin, mix
 
 class SmsView(Staff, APIView):
     """GET the SMS provider for real users; PUT {provider} to switch. Demo accounts never use SMS."""
+
+    cms_area = "settings"
 
     def get(self, request):
         cur = SmsSettings.current()
@@ -308,6 +325,8 @@ class SmsView(Staff, APIView):
 
 class AuthEventViewSet(Staff, mixins.ListModelMixin, viewsets.GenericViewSet):
     """Read-only login audit log."""
+
+    cms_area = "settings"
 
     serializer_class = s.AuthEventCms
     pagination_class = Pages

@@ -4,6 +4,7 @@ import { api, type Course, type Language, type LessonRow, type ModuleRow, type O
 import { Confirm, Counts, Drawer, Empty, Field, RowTools, Seg, Spinner, Status, StringList, Switch } from '../components/ui'
 import { move, slugify } from '../lib'
 import { useToast } from '../toast'
+import { useCan } from '../useSession'
 import { useData } from '../useData'
 
 const LEVELS = ['Beginner', 'Beginner to pro', 'Intermediate', 'Advanced']
@@ -48,6 +49,7 @@ const blank: Partial<Course> = {
 }
 
 export default function Courses() {
+  const canWrite = useCan('content', true)
   const { data, error, reload } = useData<Course[]>('/cms/courses/')
   const { data: opts, reload: reloadOpts } = useData<Options>('/cms/options/')
   const [editing, setEditing] = useState<Partial<Course> | null>(null)
@@ -56,9 +58,11 @@ export default function Courses() {
     <>
       <div className="page-head">
         <h1>Courses</h1>
+        {canWrite ? (
         <button className="btn" onClick={() => setEditing(blank)}>
           <Plus size={17} /> New course
         </button>
+        ) : null}
       </div>
       {error ? <div className="error-box">{error}</div> : !data ? <Spinner /> : data.length === 0 ? (
         <div className="card">
@@ -106,6 +110,7 @@ export default function Courses() {
       )}
       {editing ? (
         <CourseForm
+          readOnly={!canWrite}
           initial={editing}
           opts={opts}
           onClose={() => setEditing(null)}
@@ -120,7 +125,7 @@ export default function Courses() {
   )
 }
 
-function CourseForm({ initial, opts, onClose, onSaved }: { initial: Partial<Course>; opts: Options | null; onClose: () => void; onSaved: () => void }) {
+function CourseForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Partial<Course>; opts: Options | null; onClose: () => void; onSaved: () => void; readOnly?: boolean }) {
   const toast = useToast()
   const isNew = !initial.id
   const [c, setC] = useState<Partial<Course>>(structuredClone(initial))
@@ -195,6 +200,7 @@ function CourseForm({ initial, opts, onClose, onSaved }: { initial: Partial<Cour
 
   return (
     <Drawer
+      readOnly={readOnly}
       wide
       title={isNew ? 'New course' : c.title}
       onClose={onClose}

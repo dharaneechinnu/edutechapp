@@ -22,7 +22,7 @@ Tests: `python manage.py test tests` (30 tests).
 
 | App | Owns |
 | --- | --- |
-| `accounts` | Learner and staff profiles (name, stage, interests, language, XP, streak) |
+| `accounts` | Learner and staff profiles (name, stage, interests, language, XP, streak) and staff roles |
 | `security` | Login for real users (SMS) and demo accounts, staff login, tokens, lockouts, audit log, security headers |
 | `i18n` | Languages; English is required and the fallback |
 | `flags` | Feature flags |
@@ -44,6 +44,24 @@ Tests: `python manage.py test tests` (30 tests).
 - A demo account can't use a real learner's number.
 
 **Staff (CMS):** email + password (10+ characters, not common, not all digits). 10 wrong passwords lock the email for 15 min.
+
+## Staff roles (hierarchy)
+
+| Role | Created by | Can do |
+| --- | --- | --- |
+| **Super admin** | Django admin / `createsuperuser` only | Everything in the CMS **and Django admin**. Creates Admins and below |
+| **Admin** | Super admin or Admin | Whole CMS: content, comments, learners, flags, languages, SMS switch, login activity, team. Creates Admins, Content admins, Content viewers |
+| **Content admin** | Super admin or Admin | Create / edit / delete content, moderate comments. No learners, settings or team |
+| **Content viewer** | Super admin or Admin | Read-only: dashboard, content, comments |
+
+Rules (in `accounts/roles.py`, enforced on every `/api/cms/` request by `cms/permissions.py`):
+- Nobody can create, change or turn off a Super admin from the CMS, change their own role, or turn themselves off.
+- New team members get a temporary password and must set their own before using the CMS.
+- Changing a role, turning someone off or resetting a password signs them out everywhere.
+- Django admin is for Super admins only.
+- Learner phone numbers are hidden from content roles.
+
+`seed_demo` adds one sample person per role: `manager@` (Admin), `content@` (Content admin), `viewer@` (Content viewer), all `@curiomate.app`, with the password printed or set by `CURIOMATE_STAFF_PASSWORD`.
 
 **Log out:** `POST /api/auth/logout/ {refresh}` (this device) or `/api/auth/logout-all/` (every device). Turning an account off in the CMS signs it out everywhere.
 
@@ -90,7 +108,7 @@ All under `/api/`.
 | POST | `notes/<slug>/read/` `videos/<slug>/progress/` `lessons/<id>/done/` `exercises/<slug>/attempts/` | Progress, XP, streak |
 | POST | `notifications/read/` | Mark read |
 
-**CMS (staff only), under `cms/`:** `auth/login/`, `stats/`, `courses/`, `reels/`, `exercises/`, `videos/`, `notes/`, `notifications/`, `comments/`, `learners/`, `flags/`, `languages/`, `sms/` (provider switch), `auth-events/` (audit log), `options/`.
+**CMS (staff only), under `cms/`:** `auth/login/`, `me/` (my role and permissions), `me/password/`, `staff/` (team: add, change role, turn off, `reset-password/`), `stats/`, `courses/`, `reels/`, `exercises/`, `videos/`, `notes/`, `notifications/`, `comments/`, `learners/`, `flags/`, `languages/`, `sms/` (provider switch), `auth-events/` (audit log), `options/`.
 
 ## Production
 

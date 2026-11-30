@@ -866,3 +866,51 @@ table.table {
     display: none;
   }
 }
+
+/* ---------- read-only drawers (Content viewer) ---------- */
+.ro input,
+.ro textarea,
+.ro select,
+.ro .switch,
+.ro label.thumb,
+.ro input[type='range'] {
+  pointer-events: none;
+}
+.ro .icon-btn,
+.ro .btn {
+  display: none;
+}
+.ro-note {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 13px;
+}
+.role {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--sel);
+  color: var(--primary-text);
+}
+.tree {
+  display: grid;
+  gap: 8px;
+}
+.tree div {
+  border-left: 4px solid var(--c);
+  padding: 6px 10px;
+  border-radius: 0 10px 10px 0;
+  background: var(--bg);
+}
+.tree b {
+  display: block;
+}
+.tree span {
+  color: var(--muted);
+  font-size: 13px;
+}

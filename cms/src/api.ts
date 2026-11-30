@@ -3,7 +3,7 @@
 const BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 const KEY = 'curiomate.cms.auth'
 
-type Tokens = { access: string; refresh: string; user: { name: string; email: string } }
+type Tokens = { access: string; refresh: string; user: { name: string; email: string; role?: string; role_label?: string } }
 
 export const auth = {
   get(): Tokens | null {
@@ -227,3 +227,31 @@ export type Flag = {
 
 export type SmsInfo = { provider: string; updated: string | null; options: { key: string; label: string; ready: boolean }[] }
 export type AuthEvent = { id: number; kind: string; label: string; who: string; ip: string | null; user_agent: string; detail: string; created: string }
+
+export type Role = 'super_admin' | 'admin' | 'content_admin' | 'content_viewer'
+export const ROLE_LABEL: Record<Role, string> = { super_admin: 'Super admin', admin: 'Admin', content_admin: 'Content admin', content_viewer: 'Content viewer' }
+
+export type Me = {
+  id: number
+  name: string
+  email: string
+  role: Role
+  role_label: string
+  must_change_password: boolean
+  areas: Record<string, { read: boolean; write: boolean }>
+  can_create: Role[]
+}
+
+export type StaffMember = {
+  id: number
+  name: string
+  email: string
+  role: Role
+  role_label: string
+  is_active: boolean
+  must_change_password: boolean
+  last_login: string | null
+  date_joined: string
+  created_by_name: string | null
+  can_manage: boolean
+}

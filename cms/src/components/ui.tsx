@@ -116,12 +116,15 @@ export function Drawer({
   children,
   footer,
   wide,
+  readOnly,
 }: {
   title: ReactNode
   onClose: () => void
   children: ReactNode
   footer?: ReactNode
   wide?: boolean
+  /** View-only roles: fields can't be changed and Save/Delete are replaced by Close. */
+  readOnly?: boolean
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -143,8 +146,19 @@ export function Drawer({
             <X size={18} />
           </button>
         </div>
-        <div className="drawer-body">{children}</div>
-        {footer ? <div className="drawer-foot">{footer}</div> : null}
+        <div className={`drawer-body ${readOnly ? 'ro' : ''}`} onBeforeInputCapture={readOnly ? (e) => e.preventDefault() : undefined}>
+          {readOnly ? <div className="ro-note">View only · your role can't change this</div> : null}
+          {children}
+        </div>
+        {readOnly ? (
+          <div className="drawer-foot">
+            <button className="btn outline" onClick={onClose}>
+              Close
+            </button>
+          </div>
+        ) : footer ? (
+          <div className="drawer-foot">{footer}</div>
+        ) : null}
       </aside>
     </>
   )
