@@ -4,6 +4,7 @@ import { api, type Exercise, type Options, type Question } from '../api'
 import { Confirm, Drawer, Empty, Field, RowTools, Spinner, Status, StringList, Switch } from '../components/ui'
 import { move, slugify } from '../lib'
 import { useToast } from '../toast'
+import { useCan } from '../useSession'
 import { useData } from '../useData'
 
 const TYPE_PILL = { quiz: 'purple', code: 'orange', cards: 'blue' } as const
@@ -11,6 +12,7 @@ const newQuestion = (): Question => ({ kind: 'mcq', prompt: '', code: [], before
 const blank: Partial<Exercise> = { slug: '', title: '', type: 'quiz', meta: '', xp: 20, course: null, is_published: false, order: 0, questions: [newQuestion()] }
 
 export default function Activities() {
+  const canWrite = useCan('content', true)
   const { data, error, reload } = useData<Exercise[]>('/cms/exercises/')
   const { data: opts } = useData<Options>('/cms/options/')
   const [editing, setEditing] = useState<Partial<Exercise> | null>(null)
@@ -19,9 +21,11 @@ export default function Activities() {
     <>
       <div className="page-head">
         <h1>Activities</h1>
+        {canWrite ? (
         <button className="btn" onClick={() => setEditing(blank)}>
           <Plus size={17} /> New activity
         </button>
+        ) : null}
       </div>
       <div className="card">
         {error ? <div className="error-box">{error}</div> : !data ? <Spinner /> : data.length === 0 ? (
@@ -74,6 +78,7 @@ export default function Activities() {
       </div>
       {editing ? (
         <ActivityForm
+          readOnly={!canWrite}
           initial={editing}
           opts={opts}
           onClose={() => setEditing(null)}
@@ -87,7 +92,7 @@ export default function Activities() {
   )
 }
 
-function ActivityForm({ initial, opts, onClose, onSaved }: { initial: Partial<Exercise>; opts: Options | null; onClose: () => void; onSaved: () => void }) {
+function ActivityForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Partial<Exercise>; opts: Options | null; onClose: () => void; onSaved: () => void; readOnly?: boolean }) {
   const toast = useToast()
   const isNew = !initial.id
   const [e, setE] = useState<Partial<Exercise>>(structuredClone(initial))
@@ -125,6 +130,7 @@ function ActivityForm({ initial, opts, onClose, onSaved }: { initial: Partial<Ex
 
   return (
     <Drawer
+      readOnly={readOnly}
       wide
       title={isNew ? 'New activity' : e.title}
       onClose={onClose}

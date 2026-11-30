@@ -1,37 +1,40 @@
-import { Bell, BookOpen, FileText, Film, Flag, Languages, LayoutDashboard, LogOut, MessageCircle, Monitor, Moon, PlayCircle, ShieldCheck, Sun, Users, Zap } from 'lucide-react'
+import { Bell, BookOpen, FileText, Film, Flag, Languages, LayoutDashboard, LogOut, MessageCircle, Monitor, Moon, PlayCircle, ShieldCheck, Sun, UserCog, Users, Zap } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { auth } from '../api'
+import { useSession, type Area } from '../useSession'
 import { applyTheme, readTheme, THEME_KEY, type Theme } from '../theme'
 import { Seg } from './ui'
 
 
-const NAV = [
-  { group: null, items: [{ to: '/', label: 'Dashboard', icon: LayoutDashboard }] },
+type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; area: Area }
+const NAV: { group: string | null; items: NavItem[] }[] = [
+  { group: null, items: [{ to: '/', label: 'Dashboard', icon: LayoutDashboard, area: 'dashboard' }] },
   {
     group: 'Content',
     items: [
-      { to: '/courses', label: 'Courses', icon: BookOpen },
-      { to: '/reels', label: 'Reels', icon: Film },
-      { to: '/activities', label: 'Activities', icon: Zap },
-      { to: '/videos', label: 'Videos', icon: PlayCircle },
-      { to: '/notes', label: 'Notes', icon: FileText },
+      { to: '/courses', label: 'Courses', icon: BookOpen, area: 'content' },
+      { to: '/reels', label: 'Reels', icon: Film, area: 'content' },
+      { to: '/activities', label: 'Activities', icon: Zap, area: 'content' },
+      { to: '/videos', label: 'Videos', icon: PlayCircle, area: 'content' },
+      { to: '/notes', label: 'Notes', icon: FileText, area: 'content' },
     ],
   },
   {
     group: 'People',
     items: [
-      { to: '/comments', label: 'Comments', icon: MessageCircle },
-      { to: '/learners', label: 'Learners', icon: Users },
-      { to: '/notifications', label: 'Notifications', icon: Bell },
+      { to: '/comments', label: 'Comments', icon: MessageCircle, area: 'comments' },
+      { to: '/learners', label: 'Learners', icon: Users, area: 'learners' },
+      { to: '/notifications', label: 'Notifications', icon: Bell, area: 'content' },
     ],
   },
   {
     group: 'Settings',
     items: [
-      { to: '/flags', label: 'Feature flags', icon: Flag },
-      { to: '/languages', label: 'Languages', icon: Languages },
-      { to: '/security', label: 'Login & security', icon: ShieldCheck },
+      { to: '/team', label: 'Team', icon: UserCog, area: 'team' },
+      { to: '/flags', label: 'Feature flags', icon: Flag, area: 'settings' },
+      { to: '/languages', label: 'Languages', icon: Languages, area: 'settings' },
+      { to: '/security', label: 'Login & security', icon: ShieldCheck, area: 'settings' },
     ],
   },
 ]
@@ -51,7 +54,7 @@ export function Logo({ size = 30 }: { size?: number }) {
 export function Layout() {
   const navigate = useNavigate()
   const [theme, setTheme] = useState<Theme>(readTheme)
-  const user = auth.get()?.user
+  const { me, can } = useSession()
 
   useEffect(() => {
     applyTheme(theme)
@@ -70,7 +73,7 @@ export function Layout() {
           Curiomate <small>CMS</small>
         </div>
         <nav className="nav" aria-label="Main">
-          {NAV.map((g) => (
+          {NAV.map((g) => ({ ...g, items: g.items.filter((i) => can(i.area)) })).filter((g) => g.items.length).map((g) => (
             <div key={g.group ?? 'top'} style={{ display: 'contents' }}>
               {g.group ? <div className="nav-group">{g.group}</div> : null}
               {g.items.map(({ to, label, icon: Icon }) => (
@@ -95,9 +98,10 @@ export function Layout() {
           <div className="row">
             <div className="grow who">
               <div style={{ fontWeight: 700 }} className="truncate">
-                {user?.name ?? 'Admin'}
+                {me.name}
               </div>
-              <div className="small muted truncate">{user?.email}</div>
+              <div className="small muted truncate">{me.email}</div>
+              <span className="role" style={{ marginTop: 4 }}>{me.role_label}</span>
             </div>
             <button
               className="icon-btn"

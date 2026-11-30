@@ -348,7 +348,7 @@ class NotificationCms(serializers.ModelSerializer):
 
 class CommentCms(serializers.ModelSerializer):
     user_name = serializers.SerializerMethodField()
-    user_phone = serializers.CharField(source="user.phone", read_only=True)
+    user_phone = serializers.SerializerMethodField()
     reel_slug = serializers.CharField(source="reel.slug", read_only=True)
     reel_title = serializers.CharField(source="reel.title", read_only=True)
 
@@ -359,6 +359,9 @@ class CommentCms(serializers.ModelSerializer):
 
     def get_user_name(self, c):
         return c.user.name or f"Learner {c.user.phone[-4:]}"
+
+    def get_user_phone(self, c):
+        return f"******{c.user.phone[-4:]}"
 
 
 class LearnerCms(serializers.ModelSerializer):

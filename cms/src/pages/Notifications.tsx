@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { api, type Notice } from '../api'
 import { Confirm, Drawer, Empty, Field, Spinner, Status, Switch } from '../components/ui'
 import { useToast } from '../toast'
+import { useCan } from '../useSession'
 import { useData } from '../useData'
 
 const ICONS = { code: Code, flame: Flame, reel: Film, play: PlayCircle, badge: Award }
@@ -16,6 +17,7 @@ const LINKS = [
 ]
 
 export default function Notifications() {
+  const canWrite = useCan('content', true)
   const { data, error, reload } = useData<Notice[]>('/cms/notifications/')
   const [editing, setEditing] = useState<Partial<Notice> | null>(null)
 
@@ -23,9 +25,11 @@ export default function Notifications() {
     <>
       <div className="page-head">
         <h1>Notifications</h1>
+        {canWrite ? (
         <button className="btn" onClick={() => setEditing({ title: '', sub: '', icon: 'play', link: '/home', is_published: true })}>
           <Plus size={17} /> New notification
         </button>
+        ) : null}
       </div>
       <div className="card">
         {error ? <div className="error-box">{error}</div> : !data ? <Spinner /> : data.length === 0 ? (
@@ -72,12 +76,12 @@ export default function Notifications() {
           </div>
         )}
       </div>
-      {editing ? <NoticeForm initial={editing} onClose={() => setEditing(null)} onSaved={() => (setEditing(null), reload())} /> : null}
+      {editing ? <NoticeForm readOnly={!canWrite} initial={editing} onClose={() => setEditing(null)} onSaved={() => (setEditing(null), reload())} /> : null}
     </>
   )
 }
 
-function NoticeForm({ initial, onClose, onSaved }: { initial: Partial<Notice>; onClose: () => void; onSaved: () => void }) {
+function NoticeForm({ initial, onClose, onSaved, readOnly }: { initial: Partial<Notice>; onClose: () => void; onSaved: () => void; readOnly?: boolean }) {
   const toast = useToast()
   const isNew = !initial.id
   const [n, setN] = useState(initial)
@@ -102,6 +106,7 @@ function NoticeForm({ initial, onClose, onSaved }: { initial: Partial<Notice>; o
 
   return (
     <Drawer
+      readOnly={readOnly}
       title={isNew ? 'New notification' : 'Notification'}
       onClose={onClose}
       footer={

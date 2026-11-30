@@ -119,7 +119,7 @@ class StaffLoginView(Public):
         wait = locked_for(email)
         if wait:
             return error(LoginError(lock_message(wait), 429, wait))
-        user = User.objects.filter(email__iexact=email, is_staff=True, is_active=True).first()
+        user = User.objects.filter(email__iexact=email, is_active=True).exclude(role="").first()
         if not user or not user.check_password(s.validated_data["password"]):
             audit(request, "staff_bad", email, user)
             locked = record_failure(request, email, email, user)
@@ -128,7 +128,11 @@ class StaffLoginView(Public):
             return Response({"detail": "Wrong email or password."}, status=status.HTTP_400_BAD_REQUEST)
         clear_failures(email)
         audit(request, "staff_ok", email, user)
-        return Response({**tokens_for(user), "user": {"id": user.id, "name": user.name or "Admin", "email": user.email}})
+        return Response({
+            **tokens_for(user),
+            "user": {"id": user.id, "name": user.name or user.email, "email": user.email, "role": user.role, "role_label": user.role_label},
+            "must_change_password": user.must_change_password,
+        })
 
 
 class SafeRefreshSerializer(TokenRefreshSerializer):

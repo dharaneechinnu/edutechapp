@@ -4,6 +4,8 @@ from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, Permis
 from django.db import models
 from django.utils import timezone
 
+from .roles import ROLES, SUPER_ADMIN
+
 
 class UserManager(BaseUserManager):
     use_in_migrations = True
@@ -39,6 +41,10 @@ class User(AbstractBaseUser, PermissionsMixin):
     reminder = models.CharField(max_length=10, default="evening")
     language = models.CharField(max_length=10, default="en", help_text="Language code, e.g. en or ta")
     is_demo = models.BooleanField(default=False, help_text="Created by a demo account login")
+    # Staff only. Empty = learner. Super admin is set from Django admin / createsuperuser.
+    role = models.CharField(max_length=20, choices=ROLES, blank=True, db_index=True)
+    must_change_password = models.BooleanField(default=False, help_text="Asked to set a new password at next CMS login")
+    created_by = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     xp = models.PositiveIntegerField(default=0)
     streak = models.PositiveIntegerField(default=0)
     last_active = models.DateField(null=True, blank=True)
@@ -55,7 +61,19 @@ class User(AbstractBaseUser, PermissionsMixin):
         ordering = ["-date_joined"]
 
     def __str__(self):
-        return self.name or self.phone
+        return self.name or self.email or self.phone
+
+    def save(self, *args, **kwargs):
+        # The role decides access: superuser = Super admin; any role = staff (can sign in to the CMS).
+        if self.is_superuser and not self.role:
+            self.role = SUPER_ADMIN
+        self.is_superuser = self.role == SUPER_ADMIN
+        self.is_staff = bool(self.role)
+        super().save(*args, **kwargs)
+
+    @property
+    def role_label(self):
+        return self.get_role_display() if self.role else "Learner"
 
     def mark_active(self, xp=0):
         """Add XP and keep the daily streak going."""

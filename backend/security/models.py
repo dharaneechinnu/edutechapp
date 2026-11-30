@@ -134,6 +134,11 @@ class AuthEvent(models.Model):
         ("logout", "Logged out"),
         ("logout_all", "Logged out everywhere"),
         ("disabled", "Account turned off"),
+        ("staff_created", "Team member added"),
+        ("staff_changed", "Team member changed"),
+        ("staff_disabled", "Team member turned off"),
+        ("password_changed", "Password changed"),
+        ("password_reset", "Password reset"),
     ]
 
     kind = models.CharField(max_length=20, choices=KINDS, db_index=True)

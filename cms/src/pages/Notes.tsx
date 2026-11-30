@@ -4,12 +4,14 @@ import { api, type Note, type Options } from '../api'
 import { Confirm, Drawer, Empty, Field, RowTools, Spinner, Status, StringList, Switch } from '../components/ui'
 import { move, slugify } from '../lib'
 import { useToast } from '../toast'
+import { useCan } from '../useSession'
 import { useData } from '../useData'
 
 type Section = Note['sections'][number]
 const TINT = { blue: 'blue', orange: 'orange', purple: 'purple' } as const
 
 export default function Notes() {
+  const canWrite = useCan('content', true)
   const { data, error, reload } = useData<Note[]>('/cms/notes/')
   const { data: opts } = useData<Options>('/cms/options/')
   const [editing, setEditing] = useState<Partial<Note> | null>(null)
@@ -18,14 +20,16 @@ export default function Notes() {
     <>
       <div className="page-head">
         <h1>Notes</h1>
-        <button
-          className="btn"
-          onClick={() =>
-            setEditing({ slug: '', title: '', kind: 'NOTE', meta: '', read_time: '3 min', tint: 'blue', course: null, sections: [{ heading: '', text: '' }], takeaway: '', ai: ['', ''], is_published: false, order: 0 })
-          }
-        >
-          <Plus size={17} /> New note
-        </button>
+        {canWrite ? (
+          <button
+            className="btn"
+            onClick={() =>
+              setEditing({ slug: '', title: '', kind: 'NOTE', meta: '', read_time: '3 min', tint: 'blue', course: null, sections: [{ heading: '', text: '' }], takeaway: '', ai: ['', ''], is_published: false, order: 0 })
+            }
+          >
+            <Plus size={17} /> New note
+          </button>
+        ) : null}
       </div>
       <div className="card">
         {error ? <div className="error-box">{error}</div> : !data ? <Spinner /> : data.length === 0 ? (
@@ -66,12 +70,12 @@ export default function Notes() {
           </div>
         )}
       </div>
-      {editing ? <NoteForm initial={editing} opts={opts} onClose={() => setEditing(null)} onSaved={() => (setEditing(null), reload())} /> : null}
+      {editing ? <NoteForm readOnly={!canWrite} initial={editing} opts={opts} onClose={() => setEditing(null)} onSaved={() => (setEditing(null), reload())} /> : null}
     </>
   )
 }
 
-function NoteForm({ initial, opts, onClose, onSaved }: { initial: Partial<Note>; opts: Options | null; onClose: () => void; onSaved: () => void }) {
+function NoteForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Partial<Note>; opts: Options | null; onClose: () => void; onSaved: () => void; readOnly?: boolean }) {
   const toast = useToast()
   const isNew = !initial.id
   const [n, setN] = useState<Partial<Note>>(structuredClone(initial))
@@ -108,6 +112,7 @@ function NoteForm({ initial, opts, onClose, onSaved }: { initial: Partial<Note>;
 
   return (
     <Drawer
+      readOnly={readOnly}
       wide
       title={isNew ? 'New note' : n.title}
       onClose={onClose}
