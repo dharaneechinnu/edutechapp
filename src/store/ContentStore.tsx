@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ImageSourcePropType } from 'react-native';
-import { hasApi, isAuthed, loadDeviceId, loadTokens, setRequestLanguage } from '@/api/client';
+import { router } from 'expo-router';
+import { hasApi, isAuthed, loadDeviceId, loadTokens, session, setRequestLanguage } from '@/api/client';
 import { api, type AppLanguage, type Bootstrap } from '@/api/endpoints';
 import * as sample from '@/data/content';
 import type { Course, ExerciseSet, Note, Notif, Reel, Video } from '@/data/content';
@@ -46,7 +47,20 @@ const ContentContext = createContext<Ctx | null>(null);
 const toMap = (keys: string[]) => Object.fromEntries(keys.map((k) => [k, true]));
 
 export function ContentProvider({ children }: { children: React.ReactNode }) {
-  const { update, state } = useApp();
+  const { update, state, signOut, toast } = useApp();
+
+  // Refresh token refused (expired, logged out everywhere, account turned off): sign out here too.
+  useEffect(() => {
+    session.onExpired = () => {
+      update({ saved: {}, liked: {}, notesRead: {}, notifRead: {}, xp: 0, streak: null });
+      signOut();
+      toast('Please sign in again');
+      router.replace('/login');
+    };
+    return () => {
+      session.onExpired = () => {};
+    };
+  }, [update, signOut, toast]);
   const langRef = useRef(state.language);
   useEffect(() => {
     langRef.current = state.language;

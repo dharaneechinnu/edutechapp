@@ -122,6 +122,10 @@ class ApiTests(TestCase):
         r = self.c.post("/api/exercises/cpp/attempts/", {"score": 3, "total": 4, "seconds": 90}, format="json")
         self.assertEqual(r.data["xp_earned"], 30)
         self.assertEqual(r.data["streak"], 1)
+        again = self.c.post("/api/exercises/cpp/attempts/", {"score": 3, "total": 4}, format="json")
+        self.assertEqual(again.data["xp_earned"], 0, "repeating a set earns nothing")
+        better = self.c.post("/api/exercises/cpp/attempts/", {"score": 4, "total": 4}, format="json")
+        self.assertEqual(better.data["xp_earned"], 10, "only the improvement counts")
         r = self.c.post("/api/exercises/cpp/attempts/", {"score": 9, "total": 4}, format="json")
         self.assertEqual(r.status_code, 400)
         r = self.c.post("/api/notes/d1/read/")
@@ -130,6 +134,10 @@ class ApiTests(TestCase):
         r = self.c.post("/api/videos/v1/progress/", {"percent": 100}, format="json")
         self.assertEqual(r.data["percent"], 100)
         self.assertTrue(LessonDone.objects.filter(lesson__video__slug="v1").exists())
+        from content.models import Reel
+
+        Reel.objects.filter(slug="r2").update(quiz_question="")
+        self.assertEqual(self.c.post("/api/reels/r2/quiz/", {"answer": 0}, format="json").status_code, 400, "no quiz, no XP")
         r = self.c.post("/api/reels/r1/quiz/", {"answer": 0}, format="json")
         self.assertEqual((r.data["correct"], r.data["xp_earned"]), (True, 5))
         self.assertEqual(self.c.post("/api/reels/r1/quiz/", {"answer": 0}, format="json").data["xp_earned"], 0)

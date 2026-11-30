@@ -96,7 +96,10 @@ class OtpVerifyView(Public):
         user = User.objects.filter(phone=phone).first()
         created = user is None
         if created:
-            user = User.objects.create_user(phone, is_demo=bool(demo), name=demo.name if demo else "", email=(demo.email or None) if demo else None)
+            email = (demo.email or None) if demo else None
+            if email and User.objects.filter(email__iexact=email).exists():
+                email = None  # emails are unique; another account already uses this one
+            user = User.objects.create_user(phone, is_demo=bool(demo), name=demo.name if demo else "", email=email)
         elif demo and not user.name:
             user.name = demo.name
             user.save(update_fields=["name"])

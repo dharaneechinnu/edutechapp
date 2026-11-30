@@ -39,6 +39,8 @@ export async function setTokens(t: Tokens | null) {
 }
 
 export const isAuthed = () => hasApi && !!tokens;
+/** Called when the server ends the session (refresh refused); the app signs out. */
+export const session = { onExpired: () => {} };
 export const refreshToken = () => tokens?.refresh ?? null;
 
 // Sent with every request so the server can pick the language and evaluate feature flags.
@@ -127,6 +129,7 @@ export async function request<T>(path: string, opts: { method?: string; body?: u
   if (res.status === 401 && auth && tokens && retry) {
     if (await refreshTokens()) return request<T>(path, { ...opts, retry: false });
     await setTokens(null);
+    session.onExpired();
   }
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
