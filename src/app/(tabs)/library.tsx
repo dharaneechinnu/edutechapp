@@ -2,11 +2,11 @@ import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Animated, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Animated, Pressable, ScrollView, View, type ImageSourcePropType } from 'react-native';
 import { Card, ChipRow, FadeIn, IconButton, ProgressBar, Row, Screen, Tap, Txt, type IconName } from '@/components/ui';
-import { courseById, courses, exercises, notes, reels, streakDays, videos } from '@/data/content';
-import { images } from '@/data/images';
-import { useApp } from '@/store/AppStore';
+import { useActions } from '@/store/actions';
+import { useContent } from '@/store/ContentStore';
+import { useApp, useStreak } from '@/store/AppStore';
 import { brand, font } from '@/theme/tokens';
 
 type Tab = 'video' | 'notes' | 'reels' | 'mylist' | 'activity';
@@ -66,14 +66,20 @@ function SaveButton({ saved, onPress }: { saved: boolean; onPress: () => void })
 }
 
 function VideoTab() {
-  const { colors: c, state, toggle, toast } = useApp();
+  const { colors: c, state } = useApp();
+  const { videos, courses, courseById, coverOf } = useContent();
+  const { toggleSave } = useActions();
   const [filter, setFilter] = useState('All');
+  const tags = ['All', ...Array.from(new Set(courses.map((x) => x.tag)))];
   const list = videos.filter((v) => filter === 'All' || courseById(v.course).tag === filter);
+  const resume = videos.find((v) => v.progress > 0 && v.progress < 100) ?? videos[0];
+  const openVideo = (v: { id: string; course: string }) => router.push({ pathname: '/player/[id]', params: { id: v.course, video: v.id } });
   return (
     <FadeIn>
-      <Tap onPress={() => router.push('/player/cpp')} accessibilityRole="button" accessibilityLabel="Continue Pointers, visually" style={{ marginTop: 18 }}>
+      {resume ? (
+      <Tap onPress={() => openVideo(resume)} accessibilityRole="button" accessibilityLabel={`Continue ${resume.title}`} style={{ marginTop: 18 }}>
         <View style={{ height: 186, borderRadius: 24, overflow: 'hidden' }}>
-          <Image source={images.cover.cpp} style={{ flex: 1 }} contentFit="cover" />
+          <Image source={coverOf(resume.course)} style={{ flex: 1 }} contentFit="cover" />
           <View style={{ position: 'absolute', left: 14, top: 14, height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: 'rgba(11,18,32,0.65)', justifyContent: 'center' }}>
             <Txt variant="overline" color="#FFFFFF" style={{ fontSize: 11 }}>Continue</Txt>
           </View>
@@ -81,25 +87,26 @@ function VideoTab() {
             <Feather name="play" size={24} color="#FFFFFF" />
           </View>
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-            <ProgressBar value={0.35} height={5} track="rgba(255,255,255,0.25)" />
+            <ProgressBar value={resume.progress / 100} height={5} track="rgba(255,255,255,0.25)" />
           </View>
         </View>
         <Row style={{ marginTop: 10, justifyContent: 'space-between' }}>
-          <Txt variant="title" style={{ fontSize: 16 }}>Pointers, visually</Txt>
-          <Txt variant="caption" color={c.primaryText} style={{ fontFamily: font.semibold }}>4:10 left</Txt>
+          <Txt variant="title" style={{ fontSize: 16, flex: 1 }} numberOfLines={1}>{resume.title}</Txt>
+          <Txt variant="caption" color={c.primaryText} style={{ fontFamily: font.semibold }}>{resume.progress ? `${resume.progress}% watched` : resume.duration}</Txt>
         </Row>
       </Tap>
+      ) : null}
       <View style={{ marginTop: 18 }}>
-        <ChipRow options={['All', 'C++', 'Data Science', 'Data Analysis', 'Full Stack', 'AI Engineering']} value={filter} onChange={setFilter} />
+        <ChipRow options={tags} value={filter} onChange={setFilter} />
       </View>
       <View style={{ marginTop: 16, gap: 12 }}>
         {list.map((v) => {
           const saved = !!state.saved[`v:${v.id}`];
           return (
             <Row key={v.id} gap={6}>
-              <Tap onPress={() => router.push(`/player/${v.course}`)} accessibilityRole="button" accessibilityLabel={v.title} style={{ flex: 1, flexDirection: 'row', gap: 14, alignItems: 'center' }}>
+              <Tap onPress={() => openVideo(v)} accessibilityRole="button" accessibilityLabel={v.title} style={{ flex: 1, flexDirection: 'row', gap: 14, alignItems: 'center' }}>
                 <View style={{ width: 120, height: 76, borderRadius: 18, overflow: 'hidden' }}>
-                  <Image source={images.cover[v.course]} style={{ flex: 1 }} contentFit="cover" />
+                  <Image source={coverOf(v.course)} style={{ flex: 1 }} contentFit="cover" />
                   <View style={{ position: 'absolute', right: 6, bottom: 9, height: 20, paddingHorizontal: 7, borderRadius: 10, backgroundColor: 'rgba(11,18,32,0.78)', justifyContent: 'center' }}>
                     <Txt variant="caption" color="#FFFFFF" style={{ fontSize: 11, fontFamily: font.bold }}>{v.duration}</Txt>
                   </View>
@@ -112,7 +119,7 @@ function VideoTab() {
                   </Txt>
                 </View>
               </Tap>
-              <SaveButton saved={saved} onPress={() => toast(toggle('saved', `v:${v.id}`) ? 'Saved to My List' : 'Removed from My List')} />
+              <SaveButton saved={saved} onPress={() => toggleSave(`v:${v.id}`)} />
             </Row>
           );
         })}
@@ -126,6 +133,7 @@ const tintOf = (t: 'orange' | 'blue' | 'purple') => (t === 'orange' ? brand.oran
 
 function NotesTab() {
   const { colors: c, state, update, toast } = useApp();
+  const { notes, flag } = useContent();
   const download = (id: string) => {
     if (state.downloads[id]) return;
     update((s) => ({ downloads: { ...s.downloads, [id]: 'loading' } }));
@@ -137,8 +145,8 @@ function NotesTab() {
   return (
     <FadeIn>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, marginTop: 18 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}>
-        {(['d2', 'd1', 'd4'] as const).map((id) => {
-          const n = notes.find((x) => x.id === id)!;
+        {notes.slice(0, 3).map((n) => {
+          const id = n.id;
           return (
             <Tap key={id} onPress={() => router.push(`/note/${id}`)} accessibilityRole="button" accessibilityLabel={n.title} style={{ width: 150, height: 190, borderRadius: 20, borderTopRightRadius: 4, backgroundColor: tintOf(n.tint), padding: 16, justifyContent: 'space-between' }}>
               <View style={{ alignSelf: 'flex-start', height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: 'rgba(11,18,32,0.85)', justifyContent: 'center' }}>
@@ -169,6 +177,7 @@ function NotesTab() {
                   <Txt variant="caption" muted>{n.meta}{state.notesRead[n.id] ? ' · Read' : ''}</Txt>
                 </View>
               </Pressable>
+              {flag('offline_downloads') ? (
               <Pressable
                 onPress={() => download(n.id)}
                 accessibilityRole="button"
@@ -177,6 +186,7 @@ function NotesTab() {
               >
                 {dl === 'loading' ? <ActivityIndicator size="small" color={brand.primary} /> : <Feather name={dl === 'done' ? 'check' : 'download'} size={18} color={dl === 'done' ? '#FFFFFF' : c.text} />}
               </Pressable>
+              ) : null}
             </Card>
           );
         })}
@@ -187,6 +197,7 @@ function NotesTab() {
 
 function ReelsTab() {
   const { colors: c, state } = useApp();
+  const { reels, coverOf } = useContent();
   const [filter, setFilter] = useState('All');
   const list = reels.filter((r) => filter === 'All' || state.saved[`r:${r.id}`]);
   return (
@@ -195,7 +206,7 @@ function ReelsTab() {
       <View style={{ marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {list.map((r) => (
           <Tap key={r.id} onPress={() => router.navigate(`/reels?start=${r.id}`)} accessibilityRole="button" accessibilityLabel={r.title} style={{ width: '31.8%', height: 188, borderRadius: 18, overflow: 'hidden' }}>
-            <Image source={images.cover[r.course]} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" />
+            <Image source={coverOf(r.course)} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" />
             <View style={{ position: 'absolute', width: '100%', height: '100%', backgroundColor: 'rgba(5,8,18,0.45)' }} />
             <View style={{ flex: 1, padding: 10, justifyContent: 'space-between' }}>
               <Row style={{ justifyContent: 'space-between' }}>
@@ -223,14 +234,16 @@ function ReelsTab() {
 }
 
 function MyListTab() {
-  const { colors: c, state, toggle, toast } = useApp();
+  const { colors: c, state } = useApp();
+  const { courses, videos, notes, reels, coverOf } = useContent();
+  const { toggleSave } = useActions();
   const [filter, setFilter] = useState('All');
-  type Item = { key: string; kind: string; type: string; title: string; meta: string; image?: number | object; icon: IconName; color: string; open: () => void };
+  type Item = { key: string; kind: string; type: string; title: string; meta: string; image?: ImageSourcePropType; icon: IconName; color: string; open: () => void };
   const items: Item[] = [];
-  courses.forEach((x) => state.saved[`c:${x.id}`] && items.push({ key: `c:${x.id}`, kind: 'Courses', type: 'Course', title: x.title, meta: `${x.lessons} lessons`, image: images.cover[x.id], icon: 'book', color: c.primaryText, open: () => router.push(`/course/${x.id}`) }));
-  videos.forEach((v) => state.saved[`v:${v.id}`] && items.push({ key: `v:${v.id}`, kind: 'Videos', type: 'Video', title: v.title, meta: v.duration, image: images.cover[v.course], icon: 'play', color: c.purpleText, open: () => router.push(`/player/${v.course}`) }));
+  courses.forEach((x) => state.saved[`c:${x.id}`] && items.push({ key: `c:${x.id}`, kind: 'Courses', type: 'Course', title: x.title, meta: `${x.lessons} lessons`, image: coverOf(x.id), icon: 'book', color: c.primaryText, open: () => router.push(`/course/${x.id}`) }));
+  videos.forEach((v) => state.saved[`v:${v.id}`] && items.push({ key: `v:${v.id}`, kind: 'Videos', type: 'Video', title: v.title, meta: v.duration, image: coverOf(v.course), icon: 'play', color: c.purpleText, open: () => router.push({ pathname: '/player/[id]', params: { id: v.course, video: v.id } }) }));
   notes.forEach((n) => state.saved[`n:${n.id}`] && items.push({ key: `n:${n.id}`, kind: 'Notes', type: 'Note', title: n.title, meta: `${n.read} read`, icon: 'file-text', color: c.orangeText, open: () => router.push(`/note/${n.id}`) }));
-  reels.forEach((r) => state.saved[`r:${r.id}`] && items.push({ key: `r:${r.id}`, kind: 'Reels', type: 'Reel', title: r.title, meta: r.duration, image: images.cover[r.course], icon: 'film', color: c.greenText, open: () => router.navigate(`/reels?start=${r.id}`) }));
+  reels.forEach((r) => state.saved[`r:${r.id}`] && items.push({ key: `r:${r.id}`, kind: 'Reels', type: 'Reel', title: r.title, meta: r.duration, image: coverOf(r.course), icon: 'film', color: c.greenText, open: () => router.navigate(`/reels?start=${r.id}`) }));
   const list = items.filter((i) => filter === 'All' || i.kind === filter);
   const count = (k: string) => (k === 'All' ? items.length : items.filter((i) => i.kind === k).length);
 
@@ -255,7 +268,7 @@ function MyListTab() {
                 <Txt variant="caption" muted><Txt variant="caption" color={i.color} style={{ fontFamily: font.bold }}>{i.type}</Txt> · {i.meta}</Txt>
               </View>
             </Pressable>
-            <Pressable onPress={() => { toggle('saved', i.key); toast('Removed from My List'); }} accessibilityRole="button" accessibilityLabel="Remove from My List" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable onPress={() => toggleSave(i.key)} accessibilityRole="button" accessibilityLabel="Remove from My List" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
               <Feather name="x" size={19} color={c.muted} />
             </Pressable>
           </Card>
@@ -276,6 +289,9 @@ function MyListTab() {
 
 function ActivityTab() {
   const { colors: c, state } = useApp();
+  const { exercises } = useContent();
+  const streak = useStreak();
+  const today = exercises.find((e) => e.status !== 'Done') ?? exercises[0];
   const [filter, setFilter] = useState('All');
   const [flipped, setFlipped] = useState(false);
   const flip = useState(() => new Animated.Value(0))[0];
@@ -291,7 +307,7 @@ function ActivityTab() {
     <FadeIn>
       <Row gap={8} style={{ marginTop: 18 }}>
         {[
-          { v: String(streakDays(state.practisedToday)), l: 'Streak', icon: 'zap' as IconName, bg: brand.orange },
+          { v: String(streak), l: 'Streak', icon: 'zap' as IconName, bg: brand.orange },
           { v: String(state.xp), l: 'XP', icon: 'award' as IconName, bg: brand.primary },
           { v: '86%', l: 'Accuracy', icon: 'target' as IconName, bg: brand.purple },
         ].map((s) => (
@@ -307,13 +323,13 @@ function ActivityTab() {
         ))}
       </Row>
 
-      <Tap onPress={() => router.push('/exercise/cpp')} accessibilityRole="button" accessibilityLabel="Start today's exercise, Pointers practice" style={{ marginTop: 12, borderRadius: 28, backgroundColor: brand.purple, padding: 18, gap: 12 }}>
+      <Tap onPress={() => router.push(`/exercise/${today?.id ?? 'cpp'}`)} accessibilityRole="button" accessibilityLabel={`Start today's exercise, ${today?.title ?? ''}`} style={{ marginTop: 12, borderRadius: 28, backgroundColor: brand.purple, padding: 18, gap: 12 }}>
         <View style={{ alignSelf: 'flex-start', height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: 'rgba(11,18,32,0.85)', justifyContent: 'center' }}>
           <Txt variant="overline" color="#FFFFFF" style={{ fontSize: 11 }}>Today</Txt>
         </View>
-        <Txt variant="h2" color="#FFFFFF" style={{ fontSize: 25, lineHeight: 30 }}>Pointers practice</Txt>
+        <Txt variant="h2" color="#FFFFFF" style={{ fontSize: 25, lineHeight: 30 }}>{today?.title}</Txt>
         <Row gap={16}>
-          {['4 Qs', '5 min', '+40 XP'].map((t) => <Txt key={t} variant="caption" color="#FFFFFF" style={{ fontFamily: font.bold, fontSize: 13 }}>{t}</Txt>)}
+          {[`${today?.questions.length ?? 0} Qs`, `~${Math.max(1, Math.round((today?.questions.length ?? 0) * 1.2))} min`, `+${today?.xp ?? 0} XP`].map((t) => <Txt key={t} variant="caption" color="#FFFFFF" style={{ fontFamily: font.bold, fontSize: 13 }}>{t}</Txt>)}
         </Row>
         <View style={{ alignSelf: 'flex-start', height: 46, paddingHorizontal: 22, borderRadius: 23, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Feather name="play" size={15} color={brand.purple} />

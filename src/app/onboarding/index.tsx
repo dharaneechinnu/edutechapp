@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, FadeIn, IconButton, ProgressBar, Row, Tap, Txt } from '@/components/ui';
 import { dailyGoals, reminders, stages, tracks } from '@/data/content';
+import { useActions } from '@/store/actions';
 import { useApp } from '@/store/AppStore';
 import { brand, font } from '@/theme/tokens';
 
@@ -18,7 +19,8 @@ function Radio({ on }: { on: boolean }) {
 }
 
 export default function Onboarding() {
-  const { colors: c, state, update } = useApp();
+  const { colors: c, state } = useApp();
+  const { saveProfile } = useActions();
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState(0);
   const [name, setName] = useState(state.name);
@@ -33,7 +35,7 @@ export default function Onboarding() {
   const label = step === 3 ? 'Build my plan' : step === 2 ? (need > 0 ? `Pick ${need} more` : `Continue · ${picked.length} selected`) : 'Continue';
 
   const finish = (skip = false) => {
-    update({
+    saveProfile({
       name: name.trim(),
       stage: stage ?? (skip ? 'college' : null),
       interests: picked.length ? picked : skip ? ['C++', 'Data Science'] : picked,

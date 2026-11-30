@@ -1,0 +1,30 @@
+from django.conf import settings
+from django.conf.urls.static import static
+from django.contrib import admin
+from django.http import JsonResponse
+from django.urls import include, path
+
+admin.site.site_header = "Curiomate admin"
+# Django admin is for Super admins only; everyone else uses the CMS.
+admin.site.has_permission = lambda request: request.user.is_active and request.user.is_superuser
+admin.site.site_title = "Curiomate admin"
+
+
+def health(_request):
+    return JsonResponse({"ok": True, "service": "curiomate-api"})
+
+
+urlpatterns = [
+    path(settings.ADMIN_URL, admin.site.urls),  # hidden path in production (ADMIN_URL)
+    path("api/health/", health),
+    path("api/", include("security.urls")),
+    path("api/", include("accounts.urls")),
+    path("api/", include("i18n.urls")),
+    path("api/", include("flags.urls")),
+    path("api/", include("content.urls")),
+    path("api/", include("engagement.urls")),
+    path("api/cms/", include("cms.urls")),
+]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

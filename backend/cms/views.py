@@ -1,0 +1,336 @@
+from datetime import timedelta
+
+from django.db.models import Avg, Count, ExpressionWrapper, F, FloatField, IntegerField, OuterRef, Q, Subquery
+from django.db.models.functions import Coalesce, TruncDate
+from django.utils import timezone
+from rest_framework import mixins, parsers, viewsets
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from accounts.models import User
+from flags.models import FeatureFlag
+from i18n.lang import forget_codes
+from i18n.models import Language
+from security.models import AuthEvent, SmsSettings
+from security.services import audit
+from security.sms import PROVIDERS
+from security.views import revoke_all
+from content.models import Course, ExerciseSet, Lesson, Note, Notification, Reel, Video
+from engagement.models import Attempt, Comment, LessonDone, Like, NoteRead, NotificationRead, QuizAnswer, Save, Share, VideoProgress
+
+from . import serializers as s
+from .permissions import CmsArea
+
+
+def sub_count(qs, group, distinct_field=None):
+    """Correlated COUNT as a subquery (avoids join blow-ups when counting several relations)."""
+    agg = Count(distinct_field, distinct=True) if distinct_field else Count("pk")
+    inner = qs.order_by().values(group).annotate(c=agg).values("c")[:1]
+    return Coalesce(Subquery(inner, output_field=IntegerField()), 0)
+
+
+class Staff:
+    """Every CMS view: signed in, has a staff role, and the role allows this area (see accounts/roles.py)."""
+
+    permission_classes = [IsAuthenticated, CmsArea]
+    cms_area = "content"
+
+
+class Pages(PageNumberPagination):
+    page_size = 25
+    page_size_query_param = "page_size"
+    max_page_size = 200
+
+
+# ---------- content ----------
+
+class CourseViewSet(Staff, viewsets.ModelViewSet):
+    serializer_class = s.CourseCms
+    parser_classes = [parsers.JSONParser, parsers.MultiPartParser, parsers.FormParser]
+    search_fields = ["title", "tag"]
+
+    def get_queryset(self):
+        ref = OuterRef("pk")
+        qs = Course.objects.prefetch_related(
+            "translations__language", "modules__translations__language", "modules__lessons__translations__language",
+            "modules__lessons__video", "modules__lessons__note", "modules__lessons__exercise",
+        ).annotate(
+            n_lessons=sub_count(Lesson.objects.filter(module__course=ref), "module__course"),
+            n_reels=sub_count(Reel.objects.filter(course=ref), "course"),
+            n_likes=sub_count(Like.objects.filter(reel__course=ref), "reel__course"),
+            n_shares=sub_count(Share.objects.filter(reel__course=ref), "reel__course"),
+            n_comments=sub_count(Comment.objects.filter(reel__course=ref, is_hidden=False), "reel__course"),
+            n_learners=sub_count(LessonDone.objects.filter(lesson__module__course=ref), "lesson__module__course", "user"),
+        )
+        q = self.request.query_params.get("q")
+        return qs.filter(Q(title__icontains=q) | Q(tag__icontains=q)) if q else qs
+
+
+class ReelViewSet(Staff, viewsets.ModelViewSet):
+    serializer_class = s.ReelCms
+    filterset_fields = ["course__slug", "is_published"]
+
+    def get_queryset(self):
+        ref = OuterRef("pk")
+        qs = Reel.objects.select_related("course").annotate(
+            n_likes=sub_count(Like.objects.filter(reel=ref), "reel"),
+            n_shares=sub_count(Share.objects.filter(reel=ref), "reel"),
+            n_comments=sub_count(Comment.objects.filter(reel=ref, is_hidden=False), "reel"),
+            n_answers=sub_count(QuizAnswer.objects.filter(reel=ref), "reel"),
+            n_correct=sub_count(QuizAnswer.objects.filter(reel=ref, correct=True), "reel"),
+        )
+        q = self.request.query_params.get("q")
+        qs = qs.filter(Q(title__icontains=q) | Q(topic__icontains=q)) if q else qs
+        sort = self.request.query_params.get("sort")
+        return qs.order_by({"likes": "-n_likes", "shares": "-n_shares", "comments": "-n_comments"}.get(sort, "-created"))
+
+    def list(self, request, *args, **kwargs):
+        resp = super().list(request, *args, **kwargs)
+        # Saves are keyed "r:<slug>", so count them in one query and attach.
+        saves = dict(
+            Save.objects.filter(key__startswith="r:").values("key").annotate(c=Count("pk")).values_list("key", "c")
+        )
+        for row in resp.data:
+            row["stats"]["saves"] = saves.get(f"r:{row['slug']}", 0)
+        return resp
+
+
+class ExerciseViewSet(Staff, viewsets.ModelViewSet):
+    serializer_class = s.ExerciseCms
+
+    def get_queryset(self):
+        ref = OuterRef("pk")
+        pct = ExpressionWrapper(100.0 * F("score") / F("total"), output_field=FloatField())
+        avg = Attempt.objects.filter(exercise=ref).order_by().values("exercise").annotate(a=Avg(pct)).values("a")[:1]
+        qs = ExerciseSet.objects.select_related("course").prefetch_related("questions").annotate(
+            n_attempts=sub_count(Attempt.objects.filter(exercise=ref), "exercise"),
+            n_learners=sub_count(Attempt.objects.filter(exercise=ref), "exercise", "user"),
+            avg_pct=Subquery(avg, output_field=FloatField()),
+        )
+        q = self.request.query_params.get("q")
+        return qs.filter(title__icontains=q) if q else qs
+
+
+class VideoViewSet(Staff, viewsets.ModelViewSet):
+    serializer_class = s.VideoCms
+    filterset_fields = ["course__slug"]
+
+    def get_queryset(self):
+        ref = OuterRef("pk")
+        return Video.objects.select_related("course").annotate(
+            n_views=sub_count(VideoProgress.objects.filter(video=ref), "video"),
+            n_completed=sub_count(VideoProgress.objects.filter(video=ref, percent=100), "video"),
+        )
+
+
+class NoteViewSet(Staff, viewsets.ModelViewSet):
+    serializer_class = s.NoteCms
+    filterset_fields = ["course__slug"]
+
+    def get_queryset(self):
+        return Note.objects.select_related("course").annotate(n_reads=sub_count(NoteRead.objects.filter(note=OuterRef("pk")), "note"))
+
+
+class NotificationViewSet(Staff, viewsets.ModelViewSet):
+    serializer_class = s.NotificationCms
+
+    def get_queryset(self):
+        return Notification.objects.annotate(
+            n_reads=sub_count(NotificationRead.objects.filter(notification=OuterRef("pk")), "notification")
+        )
+
+
+# ---------- moderation & learners ----------
+
+class CommentViewSet(Staff, mixins.ListModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):
+    """List, hide/unhide (PATCH is_hidden) and delete learner comments."""
+
+    cms_area = "comments"
+
+    serializer_class = s.CommentCms
+    pagination_class = Pages
+    filterset_fields = ["reel__slug", "is_hidden"]
+
+    def get_queryset(self):
+        qs = Comment.objects.select_related("user", "reel")
+        q = self.request.query_params.get("q")
+        return qs.filter(Q(text__icontains=q) | Q(user__name__icontains=q)) if q else qs
+
+
+class LearnerViewSet(Staff, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    cms_area = "learners"
+
+    serializer_class = s.LearnerCms
+    pagination_class = Pages
+
+    def perform_update(self, serializer):
+        was_active = serializer.instance.is_active
+        user = serializer.save()
+        if was_active and not user.is_active:
+            revoke_all(user)  # turning an account off signs it out everywhere
+            audit(self.request, "disabled", f"******{user.phone[-4:]}", user, f"by {self.request.user.email}")
+
+    def get_queryset(self):
+        ref = OuterRef("pk")
+        qs = User.objects.filter(is_staff=False).annotate(
+            n_likes=sub_count(Like.objects.filter(user=ref), "user"),
+            n_comments=sub_count(Comment.objects.filter(user=ref), "user"),
+            n_attempts=sub_count(Attempt.objects.filter(user=ref), "user"),
+        )
+        q = self.request.query_params.get("q")
+        return qs.filter(Q(name__icontains=q) | Q(phone__icontains=q)) if q else qs
+
+
+# ---------- dashboard ----------
+
+class StatsView(Staff, APIView):
+    """Totals, a daily series for the last N days, and top content."""
+
+    cms_area = "dashboard"
+
+    def get(self, request):
+        try:
+            days = max(7, min(90, int(request.query_params.get("days", 14))))
+        except ValueError:
+            days = 14
+        today = timezone.localdate()
+        start = today - timedelta(days=days - 1)
+        since = timezone.make_aware(timezone.datetime.combine(start, timezone.datetime.min.time()))
+
+        def series(qs, field="created"):
+            rows = qs.filter(**{f"{field}__gte": since}).annotate(d=TruncDate(field)).values("d").annotate(c=Count("pk"))
+            by_day = {r["d"]: r["c"] for r in rows}
+            return [by_day.get(start + timedelta(days=i), 0) for i in range(days)]
+
+        learners = User.objects.filter(is_staff=False)
+        visible_comments = Comment.objects.filter(is_hidden=False)
+        ref = OuterRef("pk")
+        top_reels = (
+            Reel.objects.select_related("course")
+            .annotate(
+                n_likes=sub_count(Like.objects.filter(reel=ref), "reel"),
+                n_shares=sub_count(Share.objects.filter(reel=ref), "reel"),
+                n_comments=sub_count(visible_comments.filter(reel=ref), "reel"),
+            )
+            .order_by("-n_likes", "-n_comments")[:5]
+        )
+        top_courses = (
+            Course.objects.annotate(learners=sub_count(LessonDone.objects.filter(lesson__module__course=ref), "lesson__module__course", "user"))
+            .order_by("-learners", "order")[:5]
+        )
+        return Response({
+            "days": [(start + timedelta(days=i)).isoformat() for i in range(days)],
+            "totals": {
+                "learners": learners.count(),
+                "active_today": learners.filter(last_active=today).count(),
+                "courses": Course.objects.count(),
+                "reels": Reel.objects.count(),
+                "activities": ExerciseSet.objects.count(),
+                "likes": Like.objects.count(),
+                "shares": Share.objects.count(),
+                "comments": visible_comments.count(),
+                "attempts": Attempt.objects.count(),
+            },
+            "series": {
+                "likes": series(Like.objects),
+                "shares": series(Share.objects),
+                "comments": series(visible_comments),
+                "signups": series(learners, "date_joined"),
+            },
+            "top_reels": [
+                {"id": r.id, "slug": r.slug, "title": r.title, "course": r.course.title, "likes": r.n_likes, "shares": r.n_shares, "comments": r.n_comments}
+                for r in top_reels
+            ],
+            "top_courses": [{"id": c.id, "slug": c.slug, "title": c.title, "learners": c.learners} for c in top_courses],
+            "recent_comments": s.CommentCms(visible_comments.select_related("user", "reel")[:5], many=True).data,
+        })
+
+
+class Options(Staff, APIView):
+    """Small lists for pickers in the CMS forms."""
+
+    def get(self, request):
+        return Response({
+            "courses": list(Course.objects.values("slug", "title")),
+            "videos": list(Video.objects.values("slug", "title", "course__slug")),
+            "notes": list(Note.objects.values("slug", "title")),
+            "exercises": list(ExerciseSet.objects.values("slug", "title")),
+        })
+
+
+# ---------- feature flags, languages, login settings ----------
+
+class FlagViewSet(Staff, viewsets.ModelViewSet):
+    cms_area = "settings"
+
+    serializer_class = s.FlagCms
+    queryset = FeatureFlag.objects.all()
+
+    def perform_create(self, serializer):
+        serializer.save(updated_by=self.request.user)
+
+    def perform_update(self, serializer):
+        serializer.save(updated_by=self.request.user)
+
+
+class LanguageViewSet(Staff, mixins.ListModelMixin, mixins.CreateModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    """Add a language here and the CMS shows it in every course; the app lists it in Settings."""
+
+    cms_area = "settings"
+
+    cms_read_area = "content"  # editors need the list to translate; only Admins change it
+    serializer_class = s.LanguageCms
+    queryset = Language.objects.all()
+    pagination_class = None
+
+    def perform_create(self, serializer):
+        serializer.save()
+        forget_codes()
+
+    def perform_update(self, serializer):
+        serializer.save()
+        forget_codes()
+
+
+class SmsView(Staff, APIView):
+    """GET the SMS provider for real users; PUT {provider} to switch. Demo accounts never use SMS."""
+
+    cms_area = "settings"
+
+    def get(self, request):
+        cur = SmsSettings.current()
+        return Response({
+            "provider": cur.provider,
+            "updated": cur.updated,
+            "options": [{"key": p.key, "label": p.label, "ready": p.configured()} for p in PROVIDERS.values()],
+        })
+
+    def put(self, request):
+        from django.core.exceptions import ValidationError
+
+        cur = SmsSettings.current()
+        cur.provider = str(request.data.get("provider", ""))
+        if cur.provider not in PROVIDERS:
+            return Response({"detail": "Unknown provider."}, status=400)
+        try:
+            cur.full_clean()
+        except ValidationError as e:
+            return Response({"detail": " ".join(sum(e.message_dict.values(), []))}, status=400)
+        cur.updated_by = request.user
+        cur.save()
+        return self.get(request)
+
+
+class AuthEventViewSet(Staff, mixins.ListModelMixin, viewsets.GenericViewSet):
+    """Read-only login audit log."""
+
+    cms_area = "settings"
+
+    serializer_class = s.AuthEventCms
+    pagination_class = Pages
+    filterset_fields = ["kind"]
+
+    def get_queryset(self):
+        return AuthEvent.objects.all()

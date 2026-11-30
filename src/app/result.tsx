@@ -1,11 +1,12 @@
 import { Feather } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Button, Card, Row, Screen, Txt, type IconName } from '@/components/ui';
-import { exerciseById, streakDays } from '@/data/content';
-import { useApp } from '@/store/AppStore';
+import { useActions } from '@/store/actions';
+import { useContent } from '@/store/ContentStore';
+import { useApp, useStreak } from '@/store/AppStore';
 import { brand, font } from '@/theme/tokens';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -13,7 +14,11 @@ const R = 70;
 const LEN = 2 * Math.PI * R;
 
 export default function Result() {
-  const { colors: c, state, update } = useApp();
+  const { colors: c, state } = useApp();
+  const { exerciseById } = useContent();
+  const learn = useActions();
+  const streak = useStreak();
+  const { lesson } = useLocalSearchParams<{ lesson?: string }>();
   const r = state.lastResult ?? { setId: 'cpp', score: 3, total: 4, seconds: 95 };
   const set = exerciseById(r.setId);
   const pct = r.score / r.total;
@@ -25,13 +30,16 @@ export default function Result() {
   useEffect(() => {
     if (!applied.current) {
       applied.current = true;
-      update((s) => ({ xp: s.xp + earned, practisedToday: true }));
+      learn.finishPractice(set.id, r.answers ?? [], r.seconds, earned);
+      learn.lessonDone(lesson);
     }
     Animated.parallel([
       Animated.timing(ring, { toValue: pct, duration: 900, delay: 200, useNativeDriver: false }),
       Animated.spring(pop, { toValue: 1, useNativeDriver: true, friction: 6, delay: 100 }),
     ]).start();
-  }, [earned, pct, pop, ring, update]);
+    // Run once per result screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const title = pct === 1 ? 'Perfect score!' : pct >= 0.5 ? 'Nice work!' : 'Keep practising';
   const stats: { icon: IconName; v: string; l: string; bg: string; fg: string }[] = [
@@ -81,9 +89,9 @@ export default function Result() {
         </View>
         <View style={{ flex: 1 }}>
           <Txt variant="title">Streak safe for today</Txt>
-          <Txt variant="caption" muted>{streakDays(true)} days and counting</Txt>
+          <Txt variant="caption" muted>{streak} {streak === 1 ? 'day' : 'days'} and counting</Txt>
         </View>
-        <Txt variant="h3" color={c.orangeText} style={{ fontFamily: font.display }}>{streakDays(true)}</Txt>
+        <Txt variant="h3" color={c.orangeText} style={{ fontFamily: font.display }}>{streak}</Txt>
       </Card>
 
       <View style={{ flex: 1 }} />

@@ -1,0 +1,255 @@
+from django.db import transaction
+from django.db.models import Max
+from django.shortcuts import get_object_or_404
+from rest_framework import generics, serializers, status
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.permissions import AllowAny, IsAuthenticatedOrReadOnly
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from content.models import Course, ExerciseSet, Lesson, Note, Notification, Reel, Video
+from content.serializers import ago
+
+from .models import Attempt, Comment, LessonDone, Like, NoteRead, NotificationRead, QuizAnswer, Save, Share, VideoProgress
+
+XP_NOTE = 10
+XP_LESSON = 20
+XP_QUIZ = 5
+
+
+def live_reel(slug):
+    return get_object_or_404(Reel.objects.live(), slug=slug)
+
+
+# ---------- lesson order ----------
+# A lesson counts as done only when every lesson before it in the course is done (the app shows the rest as locked).
+
+def unlocked(user, lesson: Lesson) -> bool:
+    ordered = Lesson.objects.filter(module__course_id=lesson.module.course_id).order_by("module__order", "module_id", "order", "id")
+    done = set(LessonDone.objects.filter(user=user, lesson__module__course_id=lesson.module.course_id).values_list("lesson_id", flat=True))
+    for item in ordered.values_list("id", flat=True):
+        if item == lesson.id:
+            return True
+        if item not in done:
+            return False
+    return False
+
+
+def complete(user, lesson: Lesson) -> bool:
+    """Mark a lesson done if it's unlocked. Returns True when it's newly done."""
+    if LessonDone.objects.filter(user=user, lesson=lesson).exists() or not unlocked(user, lesson):
+        return False
+    _, new = LessonDone.objects.get_or_create(user=user, lesson=lesson)
+    return new
+
+
+# ---------- reels: like, share, quick check ----------
+
+class LikeView(APIView):
+    """POST {liked: true|false}. Omit `liked` to toggle."""
+
+    def post(self, request, slug):
+        reel = live_reel(slug)
+        current = Like.objects.filter(user=request.user, reel=reel).exists()
+        want = request.data.get("liked", not current)
+        if isinstance(want, str):
+            want = want.lower() in ("1", "true", "yes")
+        if want and not current:
+            Like.objects.get_or_create(user=request.user, reel=reel)
+        elif not want and current:
+            Like.objects.filter(user=request.user, reel=reel).delete()
+        return Response({"liked": bool(want), "likes": reel.likes.count()})
+
+
+class ShareView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request, slug):
+        reel = live_reel(slug)
+        Share.objects.create(reel=reel, user=request.user if request.user.is_authenticated else None)
+        return Response({"shares": reel.shares.count()})
+
+
+class QuizView(APIView):
+    """POST {answer: index}. Awards XP the first time a learner answers correctly."""
+
+    def post(self, request, slug):
+        reel = live_reel(slug)
+        try:
+            answer = int(request.data.get("answer"))
+        except (TypeError, ValueError):
+            return Response({"detail": "Send the chosen option index."}, status=status.HTTP_400_BAD_REQUEST)
+        if not reel.quiz_question or not 0 <= answer < len(reel.quiz_options):
+            return Response({"detail": "This reel has no quick check, or that answer doesn't exist."}, status=status.HTTP_400_BAD_REQUEST)
+        correct = answer == reel.quiz_answer
+        _, first = QuizAnswer.objects.get_or_create(user=request.user, reel=reel, defaults={"correct": correct})
+        earned = XP_QUIZ if (first and correct) else 0
+        request.user.mark_active(earned)
+        return Response({"correct": correct, "xp_earned": earned, "xp": request.user.xp, "streak": request.user.streak})
+
+
+# ---------- comments ----------
+
+class CommentOut(serializers.ModelSerializer):
+    name = serializers.SerializerMethodField()
+    mine = serializers.SerializerMethodField()
+    time = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Comment
+        fields = ["id", "text", "name", "mine", "time"]
+
+    def get_name(self, c):
+        return c.user.name or f"Learner {c.user.phone[-4:]}"
+
+    def get_mine(self, c):
+        u = self.context["request"].user
+        return u.is_authenticated and u.id == c.user_id
+
+    def get_time(self, c):
+        return ago(c.created)
+
+
+class CommentIn(serializers.Serializer):
+    text = serializers.CharField(max_length=500, trim_whitespace=True)
+
+
+class CommentPages(PageNumberPagination):
+    page_size = 30
+
+
+class CommentList(generics.ListCreateAPIView):
+    permission_classes = [IsAuthenticatedOrReadOnly]
+    serializer_class = CommentOut
+    pagination_class = CommentPages
+
+    def get_queryset(self):
+        return Comment.objects.filter(reel__slug=self.kwargs["slug"], is_hidden=False).select_related("user")
+
+    def create(self, request, *args, **kwargs):
+        reel = live_reel(kwargs["slug"])
+        s = CommentIn(data=request.data)
+        s.is_valid(raise_exception=True)
+        comment = Comment.objects.create(user=request.user, reel=reel, text=s.validated_data["text"])
+        return Response(CommentOut(comment, context={"request": request}).data, status=status.HTTP_201_CREATED)
+
+
+class CommentDelete(APIView):
+    def delete(self, request, pk):
+        get_object_or_404(Comment, pk=pk, user=request.user).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+# ---------- saves (My List) ----------
+
+SAVE_KINDS = {"c": Course, "v": Video, "n": Note, "r": Reel}
+
+
+class SaveView(APIView):
+    """GET → list of keys. POST {key: "r:r2", saved: true|false}."""
+
+    def get(self, request):
+        return Response({"saved": list(Save.objects.filter(user=request.user).values_list("key", flat=True))})
+
+    def post(self, request):
+        key = str(request.data.get("key", ""))
+        kind, _, slug = key.partition(":")
+        model = SAVE_KINDS.get(kind)
+        if not model or not model.objects.filter(slug=slug).exists():
+            return Response({"detail": "Unknown item."}, status=status.HTTP_400_BAD_REQUEST)
+        want = request.data.get("saved", True)
+        if want in (False, "false", "0", 0):
+            Save.objects.filter(user=request.user, key=key).delete()
+            return Response({"key": key, "saved": False})
+        Save.objects.get_or_create(user=request.user, key=key)
+        return Response({"key": key, "saved": True})
+
+
+# ---------- learning progress ----------
+
+class NoteReadView(APIView):
+    def post(self, request, slug):
+        note = get_object_or_404(Note.objects.live(), slug=slug)
+        _, first = NoteRead.objects.get_or_create(user=request.user, note=note)
+        earned = XP_NOTE if first else 0
+        if first:
+            for lesson in note.lessons.select_related("module"):
+                complete(request.user, lesson)
+        request.user.mark_active(earned)
+        return Response({"read": True, "xp_earned": earned, "xp": request.user.xp, "streak": request.user.streak})
+
+
+class VideoProgressView(APIView):
+    """POST {percent: 0-100}. Reaching 100 completes the linked lesson."""
+
+    def post(self, request, slug):
+        video = get_object_or_404(Video.objects.live(), slug=slug)
+        try:
+            percent = max(0, min(100, int(request.data.get("percent", 0))))
+        except (TypeError, ValueError):
+            return Response({"detail": "percent must be a number."}, status=status.HTTP_400_BAD_REQUEST)
+        earned = 0
+        with transaction.atomic():
+            row, _ = VideoProgress.objects.select_for_update().get_or_create(user=request.user, video=video)
+            finished_now = percent == 100 and row.percent < 100
+            row.percent = max(row.percent, percent)
+            row.save(update_fields=["percent", "updated"])
+            if finished_now:
+                for lesson in video.lessons.select_related("module"):
+                    earned += XP_LESSON if complete(request.user, lesson) else 0
+        request.user.mark_active(earned)
+        return Response({"percent": row.percent, "xp_earned": earned, "xp": request.user.xp, "streak": request.user.streak})
+
+
+class LessonDoneView(APIView):
+    def post(self, request, pk):
+        lesson = get_object_or_404(Lesson.objects.select_related("module"), pk=pk, module__course__is_published=True)
+        if not LessonDone.objects.filter(user=request.user, lesson=lesson).exists() and not unlocked(request.user, lesson):
+            return Response({"detail": "Finish the lessons before this one first."}, status=status.HTTP_403_FORBIDDEN)
+        earned = XP_LESSON if complete(request.user, lesson) else 0
+        request.user.mark_active(earned)
+        return Response({"done": True, "xp_earned": earned, "xp": request.user.xp, "streak": request.user.streak})
+
+
+class AttemptIn(serializers.Serializer):
+    """The learner's chosen option for each question, in order. The server grades them."""
+
+    answers = serializers.ListField(child=serializers.IntegerField(min_value=0), max_length=200)
+    seconds = serializers.IntegerField(min_value=0, required=False, default=0)
+
+
+class AttemptView(APIView):
+    def post(self, request, slug):
+        ex = get_object_or_404(ExerciseSet.objects.live().prefetch_related("questions"), slug=slug)
+        s = AttemptIn(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        questions = list(ex.questions.all())
+        if not questions:
+            return Response({"detail": "This activity has no questions yet."}, status=status.HTTP_400_BAD_REQUEST)
+        if len(d["answers"]) != len(questions):
+            return Response({"answers": [f"Send one answer for each of the {len(questions)} questions."]}, status=status.HTTP_400_BAD_REQUEST)
+        total = len(questions)
+        score = sum(1 for q, a in zip(questions, d["answers"]) if a == q.answer)
+        # XP only for beating your own best on this set, so repeating a set can't farm XP.
+        best = Attempt.objects.filter(user=request.user, exercise=ex).aggregate(m=Max("xp_earned"))["m"] or 0
+        earned = max(0, round(ex.xp * score / total) - best)
+        Attempt.objects.create(user=request.user, exercise=ex, score=score, total=total, seconds=d["seconds"], xp_earned=earned)
+        for lesson in ex.lessons.select_related("module"):
+            complete(request.user, lesson)
+        request.user.mark_active(earned)
+        return Response({"score": score, "total": total, "xp_earned": earned, "xp": request.user.xp, "streak": request.user.streak})
+
+
+class NotificationReadView(APIView):
+    """POST {ids: [..]} or {all: true}."""
+
+    def post(self, request):
+        qs = Notification.objects.filter(is_published=True)
+        if not request.data.get("all"):
+            ids = [i for i in request.data.get("ids", []) if str(i).isdigit()]
+            qs = qs.filter(id__in=ids)
+        NotificationRead.objects.bulk_create(
+            [NotificationRead(user=request.user, notification=n) for n in qs], ignore_conflicts=True
+        )
+        return Response({"ok": True})

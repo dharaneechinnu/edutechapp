@@ -4,6 +4,8 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
 import { Button, FadeIn, LogoMark, Row, Screen, Txt } from '@/components/ui';
+import { hasApi } from '@/api/client';
+import { api } from '@/api/endpoints';
 import { images } from '@/data/images';
 import { useApp } from '@/store/AppStore';
 import { brand, font, radius } from '@/theme/tokens';
@@ -13,16 +15,30 @@ export default function Login() {
   const [phone, setPhone] = useState('');
   const [focused, setFocused] = useState(false);
   const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const valid = phone.length === 10;
 
-  const send = () => {
-    if (!valid) return;
+  const send = async () => {
+    if (!valid || sending) return;
     setSending(true);
+    setError(null);
     update({ phone });
-    setTimeout(() => {
+    if (!hasApi) {
+      // Offline demo: no server, any code works.
+      setTimeout(() => {
+        setSending(false);
+        router.push('/otp');
+      }, 700);
+      return;
+    }
+    try {
+      const r = await api.requestOtp(phone);
+      router.push({ pathname: '/otp', params: { length: String(r.length), ...(r.debug_code ? { demo: r.debug_code } : {}) } });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
       setSending(false);
-      router.push('/otp');
-    }, 700);
+    }
   };
 
   return (
@@ -62,7 +78,10 @@ export default function Login() {
             <View style={{ width: 1, height: 24, backgroundColor: c.line }} />
             <TextInput
               value={phone}
-              onChangeText={(t) => setPhone(t.replace(/\D/g, '').slice(0, 10))}
+              onChangeText={(t) => {
+                setPhone(t.replace(/\D/g, '').slice(0, 10));
+                setError(null);
+              }}
               onFocus={() => setFocused(true)}
               onBlur={() => setFocused(false)}
               keyboardType="number-pad"
@@ -81,7 +100,11 @@ export default function Login() {
               </View>
             ) : null}
           </Row>
-          <Txt variant="small" muted>We’ll send a 4-digit code by SMS.</Txt>
+          {error ? (
+            <Txt variant="small" color={c.danger} accessibilityLiveRegion="polite">{error}</Txt>
+          ) : (
+            <Txt variant="small" muted>We’ll send a 4-digit code by SMS.</Txt>
+          )}
         </FadeIn>
 
         <FadeIn delay={240}>

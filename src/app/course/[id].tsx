@@ -6,9 +6,11 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, FadeIn, IconButton, ProgressBar, Row, Txt, type IconName } from '@/components/ui';
-import { courseById, currentLesson, noteById, type LessonType } from '@/data/content';
-import { images } from '@/data/images';
+import { currentLesson, type Lesson, type LessonType } from '@/data/content';
+import { useActions } from '@/store/actions';
 import { useApp } from '@/store/AppStore';
+import { useContent } from '@/store/ContentStore';
+import { lessonHref } from '@/store/lessonRoute';
 import { brand, font } from '@/theme/tokens';
 
 const typeIcon: Record<LessonType, IconName> = { video: 'play', doc: 'file-text', activity: 'code' };
@@ -16,19 +18,21 @@ const typeLabel: Record<LessonType, string> = { video: 'Video', doc: 'Notes', ac
 
 export default function CourseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { courseById, noteById, coverOf, notes, exercises } = useContent();
   const course = courseById(id ?? 'cpp');
-  const { colors: c, state, toggle, toast } = useApp();
+  const { colors: c, state, toast } = useApp();
+  const { toggleSave } = useActions();
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<'lessons' | 'notes' | 'about'>('lessons');
   const saved = !!state.saved[`c:${course.id}`];
   const { lesson, number } = currentLesson(course);
-  const pct = course.done / course.lessons;
+  const pct = course.lessons ? course.done / course.lessons : 0;
   const typeColor: Record<LessonType, string> = { video: brand.primary, doc: brand.orange, activity: brand.purple };
 
-  const openLesson = (type: LessonType) => {
-    if (type === 'video') router.push(`/player/${course.id}`);
-    else if (type === 'doc') router.push(`/note/${course.noteIds[0]}`);
-    else router.push(`/exercise/${course.id === 'da' ? 'sql' : course.id === 'ds' ? 'py' : 'cpp'}`);
+  const openLesson = (l: Lesson) => {
+    const href = lessonHref(course, l, { notes, exercises });
+    if (href) router.push(href);
+    else toast('Coming soon');
   };
 
   const firstNumber = course.modules.map((_, mi) => course.modules.slice(0, mi).reduce((a, m) => a + m.lessons.length, 1));
@@ -36,7 +40,7 @@ export default function CourseScreen() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 110 }}>
         <View style={{ height: 300 }}>
-          <Image source={images.cover[course.id]} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" />
+          <Image source={coverOf(course.id)} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" />
           <LinearGradient colors={['rgba(5,8,15,0.45)', 'rgba(5,8,15,0)', 'rgba(5,8,15,0.55)']} locations={[0, 0.4, 1]} style={{ position: 'absolute', width: '100%', height: '100%' }} />
           <Row style={{ position: 'absolute', top: insets.top + 8, left: 16, right: 16, justifyContent: 'space-between' }}>
             <IconButton icon="chevron-left" label="Back" bg="rgba(255,255,255,0.92)" color="#101828" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
@@ -45,7 +49,7 @@ export default function CourseScreen() {
               label={saved ? 'Remove from My List' : 'Save course'}
               bg={saved ? brand.primary : 'rgba(255,255,255,0.92)'}
               color={saved ? '#FFFFFF' : '#101828'}
-              onPress={() => toast(toggle('saved', `c:${course.id}`) ? 'Course saved to My List' : 'Removed from My List')}
+              onPress={() => toggleSave(`c:${course.id}`)}
             />
           </Row>
         </View>
@@ -98,7 +102,7 @@ export default function CourseScreen() {
                       return (
                         <Pressable
                           key={l.title}
-                          onPress={() => (locked ? toast('Finish the lesson before this to unlock') : openLesson(l.type))}
+                          onPress={() => (locked ? toast('Finish the lesson before this to unlock') : openLesson(l))}
                           accessibilityRole="button"
                           accessibilityLabel={`${l.title}, ${typeLabel[l.type]}, ${l.state}`}
                           style={({ pressed }) => ({ minHeight: 66, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: li ? 1 : 0, borderTopColor: c.lineSoft, backgroundColor: current ? c.sel : pressed ? c.surface2 : 'transparent' })}
@@ -190,7 +194,7 @@ export default function CourseScreen() {
       </ScrollView>
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 14, backgroundColor: c.navBg, borderTopWidth: 1, borderTopColor: c.lineSoft }}>
-        <Button label={course.done ? `Continue · Lesson ${number}` : 'Start course'} icon="play" onPress={() => openLesson(lesson.type)} />
+        <Button label={course.done ? `Continue · Lesson ${number}` : 'Start course'} icon="play" onPress={() => openLesson(lesson)} />
       </View>
     </View>
   );
