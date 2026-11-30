@@ -142,9 +142,11 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "anon": "120/min",
         "user": "600/min",
-        "otp_request": "10/hour",
-        "otp_verify": "20/hour",
-        "staff_login": "20/hour",
+        # Per IP. Many students share one IP (campus Wi-Fi, mobile carrier NAT), so these stay loose;
+        # the tight limits are per phone / per email in security/services.py.
+        "otp_request": "200/hour",
+        "otp_verify": "400/hour",
+        "staff_login": "60/hour",
     },
 }
 

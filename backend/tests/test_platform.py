@@ -55,6 +55,24 @@ class LoginTests(Base):
         self.assertEqual((user.name, user.email), ("Demo Learner", "demo@curiomate.app"))
         self.assertTrue(AuthEvent.objects.filter(kind="demo_login").exists())
 
+    def test_demo_email_already_taken_does_not_crash(self):
+        User.objects.create_user("9876588888", email="demo@curiomate.app")
+        self.ask("9000000001")
+        r = self.verify("9000000001", "1234")
+        self.assertEqual(r.status_code, 200, r.data)
+        self.assertIsNone(User.objects.get(phone="9000000001").email)
+
+    def test_seed_refuses_production(self):
+        import os
+        from django.core.management.base import CommandError
+
+        os.environ["DJANGO_ENV"] = "production"
+        try:
+            with self.assertRaises(CommandError):
+                call_command("seed_demo", verbosity=0)
+        finally:
+            del os.environ["DJANGO_ENV"]
+
     def test_demo_any_code_still_checks_format(self):
         self.ask("9000000002")
         self.assertEqual(self.verify("9000000002", "12").status_code, 400)

@@ -3,6 +3,7 @@
 import hashlib
 import logging
 from dataclasses import dataclass
+from datetime import timedelta
 
 from django.conf import settings
 from django.core.cache import cache
@@ -97,7 +98,7 @@ def request_otp(request, phone: str) -> OtpStart:
     if last and (timezone.now() - last.created).total_seconds() < settings.OTP_RESEND_SECONDS:
         left = int(settings.OTP_RESEND_SECONDS - (timezone.now() - last.created).total_seconds())
         raise LoginError(f"Please wait {left}s before asking for a new code.", 429, left)
-    hour_ago = timezone.now() - timezone.timedelta(hours=1)
+    hour_ago = timezone.now() - timedelta(hours=1)
     if OtpCode.objects.filter(phone=phone, created__gte=hour_ago).count() >= settings.OTP_MAX_PER_HOUR:
         raise LoginError("Too many codes asked for this number. Try again in an hour.", 429, 3600)
 

@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.db.models import Max
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, serializers, status
 from rest_framework.pagination import PageNumberPagination
@@ -56,6 +57,8 @@ class QuizView(APIView):
             answer = int(request.data.get("answer"))
         except (TypeError, ValueError):
             return Response({"detail": "Send the chosen option index."}, status=status.HTTP_400_BAD_REQUEST)
+        if not reel.quiz_question or not 0 <= answer < len(reel.quiz_options):
+            return Response({"detail": "This reel has no quick check, or that answer doesn't exist."}, status=status.HTTP_400_BAD_REQUEST)
         correct = answer == reel.quiz_answer
         _, first = QuizAnswer.objects.get_or_create(user=request.user, reel=reel, defaults={"correct": correct})
         earned = XP_QUIZ if (first and correct) else 0
@@ -205,7 +208,9 @@ class AttemptView(APIView):
         d = s.validated_data
         total = ex.questions.count() or d["total"]
         score = min(d["score"], total)
-        earned = round(ex.xp * score / total)
+        # XP only for beating your own best on this set, so repeating a set can't farm XP.
+        best = Attempt.objects.filter(user=request.user, exercise=ex).aggregate(m=Max("xp_earned"))["m"] or 0
+        earned = max(0, round(ex.xp * score / total) - best)
         Attempt.objects.create(user=request.user, exercise=ex, score=score, total=total, seconds=d["seconds"], xp_earned=earned)
         for lesson in ex.lessons.all():
             LessonDone.objects.get_or_create(user=request.user, lesson=lesson)

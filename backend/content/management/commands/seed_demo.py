@@ -13,7 +13,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.core.files import File
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
@@ -77,9 +77,12 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--reset", action="store_true", help="Delete existing content and demo learners first")
         parser.add_argument("--no-activity", action="store_true", help="Skip demo learners, likes and comments")
+        parser.add_argument("--allow-production", action="store_true", help="Run even with DJANGO_ENV=production (creates known demo logins!)")
 
     @transaction.atomic
     def handle(self, *args, **opts):
+        if os.environ.get("DJANGO_ENV", "").lower() == "production" and not opts["allow_production"]:
+            raise CommandError("seed_demo adds demo logins with known codes. Don't run it on production (or pass --allow-production).")
         data = json.loads((SEED / "content.json").read_text())
         if opts["reset"]:
             for m in (Notification, Reel, ExerciseSet, Note, Video, Course):
