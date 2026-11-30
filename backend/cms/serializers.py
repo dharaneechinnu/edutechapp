@@ -4,7 +4,24 @@ from django.db import transaction
 from rest_framework import serializers
 
 from accounts.models import User
-from content.models import Course, ExerciseSet, Lesson, Module, Note, Notification, Question, Reel, Video
+from flags.models import FeatureFlag
+from security.models import AuthEvent
+from content.models import (
+    Course,
+    CourseTranslation,
+    ExerciseSet,
+    Lesson,
+    LessonTranslation,
+    Module,
+    ModuleTranslation,
+    Note,
+    Notification,
+    Question,
+    Reel,
+    Video,
+)
+from i18n.lang import DEFAULT
+from i18n.models import Language
 from engagement.models import Comment
 
 
@@ -21,39 +38,100 @@ class SlugRef(serializers.SlugRelatedField):
 
 
 # ---------- courses ----------
+# English is the main text (required). Other languages come as {"ta": {...}} and are optional.
+
+ENGLISH_REQUIRED = {"required": "English is required.", "blank": "English is required."}
+
+
+class Translations(serializers.DictField):
+    """{"ta": {"title": "..."}}: only known, non-English languages; values are cleaned to the allowed fields."""
+
+    def __init__(self, fields, **kw):
+        self.allowed = fields
+        super().__init__(child=serializers.DictField(), required=False, write_only=True, **kw)
+
+    def to_internal_value(self, data):
+        data = super().to_internal_value(data)
+        codes = set(Language.objects.values_list("code", flat=True)) - {DEFAULT}
+        out = {}
+        for code, values in data.items():
+            if code not in codes:
+                raise serializers.ValidationError(f"Unknown language: {code}")
+            out[code] = {k: values[k] for k in self.allowed if k in values}
+        return out
+
+
+def read_translations(obj, fields):
+    return {t.language.code: {f: getattr(t, f) for f in fields} for t in obj.translations.all()}
+
+
+def write_translations(model, owner_field, owner, data, fields):
+    langs = {lang.code: lang for lang in Language.objects.exclude(code=DEFAULT)}
+    for code, values in (data or {}).items():
+        empty = all(v in ("", None, []) for v in values.values())
+        if empty:
+            model.objects.filter(**{owner_field: owner, "language": langs[code]}).delete()
+        else:
+            model.objects.update_or_create(**{owner_field: owner, "language": langs[code]}, defaults={f: values.get(f, "" if f in ("title", "tag", "meta") else []) for f in fields})
+
 
 class LessonCms(serializers.ModelSerializer):
     id = serializers.IntegerField(required=False)
+    translations = Translations(["title", "meta"])
     video = SlugRef(Video, required=False, allow_null=True)
     note = SlugRef(Note, required=False, allow_null=True)
     exercise = SlugRef(ExerciseSet, required=False, allow_null=True)
 
     class Meta:
         model = Lesson
-        fields = ["id", "title", "type", "meta", "video", "note", "exercise"]
+        fields = ["id", "title", "type", "meta", "video", "note", "exercise", "translations"]
+        extra_kwargs = {"title": {"error_messages": ENGLISH_REQUIRED}}
+
+    def to_representation(self, obj):
+        return {**super().to_representation(obj), "translations": read_translations(obj, ["title", "meta"])}
 
 
 class ModuleCms(serializers.ModelSerializer):
     id = serializers.IntegerField(required=False)
     lessons = LessonCms(many=True, required=False)
+    translations = Translations(["title"])
 
     class Meta:
         model = Module
-        fields = ["id", "title", "lessons"]
+        fields = ["id", "title", "lessons", "translations"]
+        extra_kwargs = {"title": {"error_messages": ENGLISH_REQUIRED}}
+
+    def to_representation(self, obj):
+        return {**super().to_representation(obj), "translations": read_translations(obj, ["title"])}
 
 
 class CourseCms(serializers.ModelSerializer):
     modules = ModuleCms(many=True, required=False)
     stats = serializers.SerializerMethodField()
     remove_cover = serializers.BooleanField(write_only=True, required=False)
+    translations = Translations(["title", "tag", "outcomes", "ideas"])
+    languages = serializers.SerializerMethodField()
 
     class Meta:
         model = Course
         fields = [
             "id", "slug", "title", "tag", "level", "hours", "cover", "remove_cover", "outcomes", "ideas",
-            "code_file", "code_lines", "is_published", "order", "modules", "stats", "updated",
+            "code_file", "code_lines", "is_published", "order", "modules", "stats", "updated", "translations", "languages",
         ]
         read_only_fields = ["updated"]
+        extra_kwargs = {"title": {"error_messages": ENGLISH_REQUIRED}, "tag": {"error_messages": ENGLISH_REQUIRED}}
+
+    def to_representation(self, obj):
+        return {**super().to_representation(obj), "translations": read_translations(obj, ["title", "tag", "outcomes", "ideas"])}
+
+    def get_languages(self, c):
+        """How much of the course each language covers: course title + every section and lesson title."""
+        texts = [c] + [m for m in c.modules.all()] + [lesson for m in c.modules.all() for lesson in m.lessons.all()]
+        out = {}
+        for lang in Language.objects.filter(is_active=True).exclude(code=DEFAULT):
+            done = sum(1 for o in texts if any(t.language_id == lang.id and t.title for t in o.translations.all()))
+            out[lang.code] = {"done": done, "total": len(texts)}
+        return out
 
     def get_stats(self, c):
         return {
@@ -71,7 +149,7 @@ class CourseCms(serializers.ModelSerializer):
             import json
 
             data = {k: data.get(k) for k in data.keys()}
-            for k in ("modules", "outcomes", "ideas", "code_lines"):
+            for k in ("modules", "outcomes", "ideas", "code_lines", "translations"):
                 if isinstance(data.get(k), str):
                     data[k] = json.loads(data[k] or "[]")
             for k in ("is_published", "remove_cover"):
@@ -82,18 +160,23 @@ class CourseCms(serializers.ModelSerializer):
     @transaction.atomic
     def create(self, validated):
         modules = validated.pop("modules", [])
+        translations = validated.pop("translations", {})
         validated.pop("remove_cover", None)
         course = super().create(validated)
+        write_translations(CourseTranslation, "course", course, translations, ["title", "tag", "outcomes", "ideas"])
         self._save_modules(course, modules)
         return course
 
     @transaction.atomic
     def update(self, course, validated):
         modules = validated.pop("modules", None)
+        translations = validated.pop("translations", None)
         if validated.pop("remove_cover", False):
             course.cover.delete(save=False)
             course.cover = ""
         course = super().update(course, validated)
+        if translations is not None:
+            write_translations(CourseTranslation, "course", course, translations, ["title", "tag", "outcomes", "ideas"])
         if modules is not None:
             self._save_modules(course, modules)
         return course
@@ -103,6 +186,7 @@ class CourseCms(serializers.ModelSerializer):
         keep_modules = []
         for mi, m in enumerate(modules):
             lessons = m.pop("lessons", [])
+            m_tr = m.pop("translations", None)
             mod = course.modules.filter(id=m.get("id")).first() if m.get("id") else None
             if mod:
                 mod.title, mod.order = m["title"], mi
@@ -110,9 +194,12 @@ class CourseCms(serializers.ModelSerializer):
             else:
                 mod = Module.objects.create(course=course, title=m["title"], order=mi)
             keep_modules.append(mod.id)
+            if m_tr is not None:
+                write_translations(ModuleTranslation, "module", mod, m_tr, ["title"])
             keep_lessons = []
             for li, l in enumerate(lessons):
                 lid = l.pop("id", None)
+                l_tr = l.pop("translations", None)
                 les = Lesson.objects.filter(id=lid, module__course=course).first() if lid else None
                 if les:
                     for k, v in l.items():
@@ -122,6 +209,8 @@ class CourseCms(serializers.ModelSerializer):
                 else:
                     les = Lesson.objects.create(module=mod, order=li, **l)
                 keep_lessons.append(les.id)
+                if l_tr is not None:
+                    write_translations(LessonTranslation, "lesson", les, l_tr, ["title", "meta"])
             mod.lessons.exclude(id__in=keep_lessons).delete()
         course.modules.exclude(id__in=keep_modules).delete()
 
@@ -279,5 +368,60 @@ class LearnerCms(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ["id", "phone", "name", "stage", "interests", "xp", "streak", "last_active", "date_joined", "is_active", "likes", "comments", "attempts"]
+        fields = ["id", "phone", "name", "stage", "interests", "xp", "streak", "last_active", "date_joined", "is_active", "is_demo", "likes", "comments", "attempts"]
         read_only_fields = [f for f in fields if f != "is_active"]
+
+
+# ---------- flags, languages, audit ----------
+
+class FlagCms(serializers.ModelSerializer):
+    class Meta:
+        model = FeatureFlag
+        fields = ["id", "key", "name", "description", "enabled", "audience", "rollout", "platforms", "min_app_version", "testers", "updated"]
+        read_only_fields = ["updated"]
+
+    def validate_rollout(self, v):
+        if not 0 <= v <= 100:
+            raise serializers.ValidationError("Use 0 to 100.")
+        return v
+
+    def validate_platforms(self, v):
+        bad = [p for p in v if p not in FeatureFlag.PLATFORMS]
+        if bad:
+            raise serializers.ValidationError(f"Unknown platform: {', '.join(bad)}")
+        return v
+
+    def validate_testers(self, v):
+        import re
+
+        clean = []
+        for p in v:
+            digits = re.sub(r"\D", "", str(p))[-10:]
+            if not re.fullmatch(r"[6-9]\d{9}", digits):
+                raise serializers.ValidationError(f"Not a valid mobile number: {p}")
+            clean.append(digits)
+        return clean
+
+
+class LanguageCms(serializers.ModelSerializer):
+    default = serializers.BooleanField(source="is_default", read_only=True)
+
+    class Meta:
+        model = Language
+        fields = ["id", "code", "name", "native_name", "is_active", "order", "default"]
+
+    def validate(self, data):
+        code = data.get("code", getattr(self.instance, "code", ""))
+        if code == DEFAULT and data.get("is_active") is False:
+            raise serializers.ValidationError("English is required and can't be turned off.")
+        if self.instance and "code" in data and data["code"] != self.instance.code:
+            raise serializers.ValidationError("A language code can't change once created.")
+        return data
+
+
+class AuthEventCms(serializers.ModelSerializer):
+    label = serializers.CharField(source="get_kind_display", read_only=True)
+
+    class Meta:
+        model = AuthEvent
+        fields = ["id", "kind", "label", "who", "ip", "user_agent", "detail", "created"]

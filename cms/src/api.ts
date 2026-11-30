@@ -105,8 +105,11 @@ export async function login(email: string, password: string) {
 
 export type Stats = { lessons: number; reels: number; likes: number; shares: number; comments: number; learners: number }
 
-export type LessonRow = { id?: number; title: string; type: 'video' | 'doc' | 'activity'; meta: string; video?: string | null; note?: string | null; exercise?: string | null }
-export type ModuleRow = { id?: number; title: string; lessons: LessonRow[] }
+/** Other-language text: { ta: { title: '…' } }. English stays in the main fields. */
+export type Tr<T> = Record<string, Partial<T>>
+
+export type LessonRow = { id?: number; title: string; type: 'video' | 'doc' | 'activity'; meta: string; video?: string | null; note?: string | null; exercise?: string | null; translations?: Tr<{ title: string; meta: string }> }
+export type ModuleRow = { id?: number; title: string; lessons: LessonRow[]; translations?: Tr<{ title: string }> }
 
 export type Course = {
   id: number
@@ -125,6 +128,8 @@ export type Course = {
   modules: ModuleRow[]
   stats: Stats
   updated: string
+  translations?: Tr<{ title: string; tag: string; outcomes: string[]; ideas: string[] }>
+  languages?: Record<string, { done: number; total: number }>
 }
 
 export type Reel = {
@@ -176,6 +181,7 @@ export type Learner = {
   last_active: string | null
   date_joined: string
   is_active: boolean
+  is_demo: boolean
   likes: number
   comments: number
   attempts: number
@@ -202,3 +208,22 @@ export type Options = {
   notes: { slug: string; title: string }[]
   exercises: { slug: string; title: string }[]
 }
+
+export type Language = { id: number; code: string; name: string; native_name: string; is_active: boolean; order: number; default: boolean }
+
+export type Flag = {
+  id: number
+  key: string
+  name: string
+  description: string
+  enabled: boolean
+  audience: 'everyone' | 'learners' | 'staff'
+  rollout: number
+  platforms: string[]
+  min_app_version: string
+  testers: string[]
+  updated: string
+}
+
+export type SmsInfo = { provider: string; updated: string | null; options: { key: string; label: string; ready: boolean }[] }
+export type AuthEvent = { id: number; kind: string; label: string; who: string; ip: string | null; user_agent: string; detail: string; created: string }

@@ -51,7 +51,7 @@ const initial: AppState = {
   downloads: { d2: 'done' },
   notifRead: {},
   notifOn: true,
-  language: 'English',
+  language: 'en',
   privacy: { showProfile: true, personalised: true, analytics: false },
   freezeOn: false,
   practisedToday: false,
@@ -91,6 +91,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.getItem(STORAGE_KEY)
       .then((raw) => {
         const saved = raw ? (JSON.parse(raw) as Partial<AppState>) : {};
+        // Older installs stored a display name ("English"); keep only language codes now.
+        if (saved.language && saved.language.length > 5) saved.language = saved.language === 'தமிழ்' ? 'ta' : 'en';
         setState((s) => ({ ...s, ...saved, hydrated: true }));
       })
       .catch(() => setState((s) => ({ ...s, hydrated: true })));

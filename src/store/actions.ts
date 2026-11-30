@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { isAuthed, setTokens } from '@/api/client';
+import { isAuthed, refreshToken, setTokens } from '@/api/client';
 import { api } from '@/api/endpoints';
 import { useApp } from './AppStore';
 import { useContent } from './ContentStore';
@@ -93,6 +93,8 @@ export function useActions() {
       },
 
       async logOut() {
+        const refresh = refreshToken();
+        if (isAuthed() && refresh) await api.logout(refresh).catch(() => {});
         if (isAuthed()) update({ saved: {}, liked: {}, notesRead: {}, notifRead: {}, xp: 0, streak: null, name: '', stage: null, interests: [] });
         await setTokens(null);
         signOut();

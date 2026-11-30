@@ -18,13 +18,52 @@ from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import User
-from content.models import Course, ExerciseSet, Lesson, Module, Note, Notification, Question, Reel, Video
+from content.models import (
+    Course,
+    CourseTranslation,
+    ExerciseSet,
+    Lesson,
+    LessonTranslation,
+    Module,
+    ModuleTranslation,
+    Note,
+    Notification,
+    Question,
+    Reel,
+    Video,
+)
+from flags.models import FeatureFlag
+from i18n.models import Language
+from security.models import DemoAccount
 from engagement.models import Attempt, Comment, LessonDone, Like, NoteRead, Share
 
 SEED = Path(settings.BASE_DIR) / "seed"
 EXERCISE_FOR_COURSE = {"cpp": "cpp", "ds": "py", "da": "sql"}
 NOTE_COURSE = {"d1": "cpp", "d2": "cpp", "d3": "cpp", "d4": "fs"}
+# Sample learners for the dashboard. Kept apart from demo account numbers (90000000xx).
+SAMPLE_PREFIX = "70000"
 DEMO_NAMES = ["Arjun", "Priya", "Rahul", "Sneha", "Karthik", "Ananya", "Vikram", "Divya", "Rohan", "Meera"]
+# Sample Tamil text (course, section and lesson titles). Anything missing falls back to English.
+TAMIL = {
+    "cpp": {
+        "title": "C++ & DSA அடிப்படைகள்",
+        "outcomes": ["பாயிண்டர்கள், ரெஃபரன்ஸ்களுடன் C++ எழுதுங்கள்", "அரே, ஸ்ட்ரிங் கேள்விகளைத் தீர்க்கவும்", "நேர்காணலில் Big-O விளக்குங்கள்"],
+        "modules": ["C++ இல் சிந்தித்தல்", "அரேகள் & ஸ்ட்ரிங்குகள்", "DSA தொடக்கம்"],
+        "lessons": {"Variables & types": "மாறிகள் & வகைகள்", "Pointers, visually": "பாயிண்டர்கள், காட்சியாக", "Loops cheat sheet": "லூப் குறிப்புத் தாள்"},
+    },
+    "ds": {"title": "பைத்தானுடன் டேட்டா சயின்ஸ்", "modules": ["டேட்டாவுக்கான பைத்தான்"]},
+}
+FLAGS = [
+    ("reel_comments", "Reel comments", "Comment button and list on reels", True, "everyone", 100, []),
+    ("ask_ai", "Ask AI", "Ask AI on notes and Ask a doubt in the player", True, "everyone", 100, []),
+    ("offline_downloads", "Offline downloads", "Download notes and videos", True, "everyone", 100, ["android", "ios"]),
+    ("streak_freeze", "Streak freeze", "Protect one missed day", True, "learners", 100, []),
+    ("new_practice_ui", "New practice screen", "Trial of a new practice layout", False, "everyone", 20, []),
+]
+DEMO_ACCOUNTS = [
+    ("9000000001", "Demo Learner", "demo@curiomate.app", "fixed", "Team demos"),
+    ("9000000002", "Store Review", "review@curiomate.app", "any", "Play Store / App Store review"),
+]
 DEMO_COMMENTS = [
     "This finally made sense!", "Can you do one on linked lists?", "Short and clear, thanks",
     "Saved for my placement prep", "Need more like this", "The example helped a lot",
@@ -45,7 +84,9 @@ class Command(BaseCommand):
         if opts["reset"]:
             for m in (Notification, Reel, ExerciseSet, Note, Video, Course):
                 m.objects.all().delete()
-            User.objects.filter(is_staff=False, phone__startswith="90000").delete()
+            User.objects.filter(is_staff=False, phone__startswith=SAMPLE_PREFIX).delete()
+            User.objects.filter(is_demo=True).delete()
+            DemoAccount.objects.all().delete()
 
         courses = self._courses(data)
         videos = self._videos(data, courses)
@@ -54,6 +95,9 @@ class Command(BaseCommand):
         self._lessons(data, courses, videos, notes, exercises)
         reels = self._reels(data, courses)
         self._notifications(data)
+        self._tamil(courses)
+        self._flags()
+        self._demo_accounts()
         self._admin()
         if not opts["no_activity"]:
             self._activity(reels, exercises, notes)
@@ -164,6 +208,37 @@ class Command(BaseCommand):
             obj = Notification.objects.create(title=n["title"], sub=n["sub"], icon=n["icon"], link=n["to"])
             Notification.objects.filter(pk=obj.pk).update(created=now - age)
 
+    def _tamil(self, courses):
+        ta = Language.objects.filter(code="ta").first()
+        if not ta:
+            return
+        for slug, t in TAMIL.items():
+            course = courses.get(slug)
+            if not course or CourseTranslation.objects.filter(course=course, language=ta).exists():
+                continue
+            CourseTranslation.objects.create(course=course, language=ta, title=t["title"], outcomes=t.get("outcomes", []))
+            for mod, title in zip(course.modules.all(), t.get("modules", [])):
+                ModuleTranslation.objects.create(module=mod, language=ta, title=title)
+            for lesson in Lesson.objects.filter(module__course=course):
+                if lesson.title in t.get("lessons", {}):
+                    LessonTranslation.objects.create(lesson=lesson, language=ta, title=t["lessons"][lesson.title])
+
+    def _flags(self):
+        for key, name, desc, enabled, audience, rollout, platforms in FLAGS:
+            FeatureFlag.objects.get_or_create(
+                key=key, defaults=dict(name=name, description=desc, enabled=enabled, audience=audience, rollout=rollout, platforms=platforms)
+            )
+
+    def _demo_accounts(self):
+        code = "123456"[: settings.OTP_LENGTH].ljust(settings.OTP_LENGTH, "0")
+        for phone, name, email, mode, note in DEMO_ACCOUNTS:
+            _, made = DemoAccount.objects.get_or_create(
+                phone=phone, defaults=dict(name=name, email=email, otp_mode=mode, fixed_code=code if mode == "fixed" else "", note=note)
+            )
+            if made:
+                how = f"code {code}" if mode == "fixed" else "any code"
+                self.stdout.write(f"Demo login → {phone} ({name}): {how}")
+
     def _admin(self):
         email = os.environ.get("CURIOMATE_ADMIN_EMAIL", "admin@curiomate.app")
         if User.objects.filter(email=email).exists():
@@ -174,7 +249,7 @@ class Command(BaseCommand):
         self.stdout.write(self.style.WARNING(f"CMS login → email: {email}  password: {password}  (change it after first login)"))
 
     def _activity(self, reels, exercises, notes):
-        if User.objects.filter(phone__startswith="90000").exists():
+        if User.objects.filter(phone__startswith=SAMPLE_PREFIX).exists():
             return
         rnd = random.Random(7)
         now = timezone.now()
@@ -182,7 +257,7 @@ class Command(BaseCommand):
         learners = []
         for i, name in enumerate(DEMO_NAMES):
             u = User.objects.create_user(
-                phone=f"90000{i:05d}", name=name, stage=stages[i % len(stages)],
+                phone=f"{SAMPLE_PREFIX}{i:05d}", name=name, stage=stages[i % len(stages)],
                 interests=rnd.sample(["C++", "Data Science", "Data Analysis", "Full Stack", "AI Engineering", "SQL"], 2),
             )
             User.objects.filter(pk=u.pk).update(date_joined=now - timedelta(days=rnd.randint(0, 13), hours=rnd.randint(0, 20)))

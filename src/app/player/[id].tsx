@@ -17,7 +17,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
 
 export default function Player() {
   const { id, video: videoParam, lesson } = useLocalSearchParams<{ id: string; video?: string; lesson?: string }>();
-  const { courseById, videos, coverOf } = useContent();
+  const { courseById, videos, coverOf, flag } = useContent();
   const course = courseById(id ?? 'cpp');
   // The requested video, else the course's current lesson video, else its first video.
   const current = currentLesson(course).lesson;
@@ -113,8 +113,8 @@ export default function Player() {
 
   const actions: { icon: IconName; label: string; press: () => void; busy?: boolean; on?: boolean }[] = [
     { icon: 'file-text', label: 'Notes', press: () => router.push(`/note/${course.noteIds[0]}`) },
-    { icon: 'message-circle', label: 'Ask a doubt', press: () => { setAnswer('idle'); setQuestion(''); setAskOpen(true); } },
-    { icon: dl === 'done' ? 'check' : 'download', label: dl === 'done' ? 'Saved' : 'Download', press: download, busy: dl === 'loading', on: dl === 'done' },
+    ...(flag('ask_ai') ? [{ icon: 'message-circle' as IconName, label: 'Ask a doubt', press: () => { setAnswer('idle'); setQuestion(''); setAskOpen(true); } }] : []),
+    ...(flag('offline_downloads') ? [{ icon: (dl === 'done' ? 'check' : 'download') as IconName, label: dl === 'done' ? 'Saved' : 'Download', press: download, busy: dl === 'loading', on: dl === 'done' }] : []),
   ];
 
   return (

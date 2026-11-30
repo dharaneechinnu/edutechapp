@@ -6,7 +6,8 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from accounts.models import OtpCode, User
+from accounts.models import User
+from security.models import OtpCode
 from content.models import Course, Lesson, Reel
 from engagement.models import Comment, LessonDone
 
@@ -43,8 +44,11 @@ class ApiTests(TestCase):
         wrong = "0000" if good != "0000" else "1111"
         r = self.c.post("/api/auth/otp/verify/", {"phone": "9876543210", "code": wrong}, format="json")
         self.assertEqual(r.status_code, 400)
-        data = self.login()
-        self.assertTrue(data["is_new"])
+        r = self.c.post("/api/auth/otp/request/", {"phone": "9876543210"}, format="json")
+        self.assertEqual(r.status_code, 429, "a new code needs a 30s wait")
+        r = self.c.post("/api/auth/otp/verify/", {"phone": "9876543210", "code": good}, format="json")
+        self.assertEqual(r.status_code, 200, r.data)
+        self.assertTrue(r.data["is_new"])
         self.assertTrue(User.objects.filter(phone="9876543210").exists())
 
     def test_expired_code_is_refused(self):

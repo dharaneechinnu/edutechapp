@@ -84,7 +84,9 @@ export default function Learners() {
                 {data.results.map((l) => (
                   <tr key={l.id}>
                     <td>
-                      <div style={{ fontWeight: 600 }}>{l.name || 'No name yet'}</div>
+                      <div style={{ fontWeight: 600 }}>
+                        {l.name || 'No name yet'} {l.is_demo ? <span className="pill purple">Demo</span> : null}
+                      </div>
                       <div className="small muted num">
                         {maskPhone(l.phone)} {l.stage ? `· ${STAGE[l.stage] ?? l.stage}` : ''}
                       </div>

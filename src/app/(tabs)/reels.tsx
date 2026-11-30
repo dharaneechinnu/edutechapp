@@ -124,7 +124,7 @@ const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0
 
 function ReelItem({ reel, height, playing, topInset, onQuiz, onComments }: { reel: Reel; height: number; playing: boolean; topInset: number; onQuiz: () => void; onComments: () => void }) {
   const { state } = useApp();
-  const { courseById, coverOf } = useContent();
+  const { courseById, coverOf, flag } = useContent();
   const actionsApi = useActions();
   const course = courseById(reel.course);
   const [paused, setPaused] = useState(false);
@@ -196,7 +196,7 @@ function ReelItem({ reel, height, playing, topInset, onQuiz, onComments }: { ree
   const count = (n: number | undefined, word: string) => (n ? compact(n) : word);
   const actions: { icon: IconName; label: string; a11y: string; on?: boolean; onColor?: string; press: () => void }[] = [
     { icon: 'heart', label: count(reel.likes, liked ? 'Liked' : 'Like'), a11y: liked ? 'Unlike' : 'Like', on: liked, onColor: '#F04438', press: like },
-    { icon: 'message-circle', label: count(reel.comments, 'Comment'), a11y: 'Comments', press: onComments },
+    ...(flag('reel_comments') ? [{ icon: 'message-circle' as IconName, label: count(reel.comments, 'Comment'), a11y: 'Comments', press: onComments }] : []),
     { icon: 'bookmark', label: saved ? 'Saved' : 'Save', a11y: saved ? 'Remove from My List' : 'Save', on: saved, onColor: brand.orangeBright, press: () => actionsApi.toggleSave(`r:${reel.id}`) },
     ...(reel.quiz ? [{ icon: 'check-square' as IconName, label: 'Check', a11y: 'Quick check', press: onQuiz }] : []),
     { icon: 'share-2', label: count(reel.shares, 'Share'), a11y: 'Share', press: share },

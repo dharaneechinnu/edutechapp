@@ -22,18 +22,24 @@ export type Bootstrap = {
   exercises: ExerciseSet[];
   notifications: Notif[];
   me: (Profile & { saved: string[]; liked: string[]; notesRead: string[] }) | null;
+  lang: string;
+  languages: AppLanguage[];
+  flags: Record<string, boolean>;
 };
+
+export type AppLanguage = { code: string; name: string; native_name: string; default?: boolean };
 
 export type CommentItem = { id: number; text: string; name: string; mine: boolean; time: string };
 type XpResult = { xp_earned: number; xp: number; streak: number };
 
 export const api = {
   requestOtp: (phone: string) =>
-    request<{ sent: boolean; debug_code?: string }>('/auth/otp/request/', { method: 'POST', body: { phone }, auth: false }),
+    request<{ sent: boolean; length: number; resend_in: number; debug_code?: string }>('/auth/otp/request/', { method: 'POST', body: { phone }, auth: false }),
   verifyOtp: (phone: string, code: string) =>
     request<{ access: string; refresh: string; is_new: boolean; user: Profile }>('/auth/otp/verify/', { method: 'POST', body: { phone, code }, auth: false }),
 
-  bootstrap: () => request<Bootstrap>('/bootstrap/'),
+  bootstrap: (lang: string) => request<Bootstrap>(`/bootstrap/?lang=${encodeURIComponent(lang)}`),
+  logout: (refresh: string) => request<void>('/auth/logout/', { method: 'POST', body: { refresh } }),
   updateMe: (patch: Partial<Pick<Profile, 'name' | 'stage' | 'interests' | 'daily_min' | 'reminder' | 'language'>>) =>
     request<Profile>('/me/', { method: 'PATCH', body: patch }),
   deleteMe: () => request<void>('/me/', { method: 'DELETE' }),

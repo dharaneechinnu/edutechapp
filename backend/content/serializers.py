@@ -3,6 +3,8 @@
 from django.utils import timezone
 from rest_framework import serializers
 
+from i18n.lang import DEFAULT, pick
+
 from .models import Course, ExerciseSet, Note, Notification, Question, Reel, Video
 
 
@@ -15,9 +17,10 @@ def media_url(request, field):
 class Ctx:
     """Per-request personal data so list serializers avoid N+1 queries."""
 
-    def __init__(self, user):
+    def __init__(self, user, lang=DEFAULT):
         from engagement.models import Attempt, Like, LessonDone, NoteRead, NotificationRead, Save, VideoProgress
 
+        self.lang = lang
         self.authed = bool(user and user.is_authenticated)
         if not self.authed:
             self.done = self.liked = self.saved = self.read = self.notif_read = self.attempted = set()
@@ -49,6 +52,21 @@ class CourseSerializer(serializers.ModelSerializer):
     def _all_lessons(self, c):
         return [lesson for m in c.modules.all() for lesson in m.lessons.all()]
 
+    def _tr(self, obj, fields):
+        """This object's text in the requested language, falling back to English field by field."""
+        lang = self.context["ctx"].lang
+        base = {f: getattr(obj, f) for f in fields}
+        if lang == DEFAULT:
+            return base
+        t = next((t for t in obj.translations.all() if t.language.code == lang), None)
+        return pick(base, {f: getattr(t, f) for f in fields} if t else None)
+
+    def to_representation(self, c):
+        data = super().to_representation(c)
+        data.update(self._tr(c, ["title", "tag", "outcomes", "ideas"]))
+        data["lang"] = self.context["ctx"].lang
+        return data
+
     def get_cover(self, c):
         return media_url(self.context.get("request"), c.cover)
 
@@ -76,17 +94,18 @@ class CourseSerializer(serializers.ModelSerializer):
                     state, current_set = "current", True
                 else:
                     state = "locked"
+                text = self._tr(lesson, ["title", "meta"])
                 lessons.append({
                     "id": lesson.id,
-                    "title": lesson.title,
+                    "title": text["title"],
                     "type": lesson.type,
-                    "meta": lesson.meta,
+                    "meta": text["meta"],
                     "state": state,
                     "video": lesson.video.slug if lesson.video_id else None,
                     "note": lesson.note.slug if lesson.note_id else None,
                     "exercise": lesson.exercise.slug if lesson.exercise_id else None,
                 })
-            out.append({"title": m.title, "lessons": lessons})
+            out.append({"title": self._tr(m, ["title"])["title"], "lessons": lessons})
         return out
 
     def get_noteIds(self, c):

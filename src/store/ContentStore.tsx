@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ImageSourcePropType } from 'react-native';
-import { hasApi, isAuthed, loadTokens } from '@/api/client';
-import { api, type Bootstrap } from '@/api/endpoints';
+import { hasApi, isAuthed, loadDeviceId, loadTokens, setRequestLanguage } from '@/api/client';
+import { api, type AppLanguage, type Bootstrap } from '@/api/endpoints';
 import * as sample from '@/data/content';
 import type { Course, ExerciseSet, Note, Notif, Reel, Video } from '@/data/content';
 import { images } from '@/data/images';
@@ -18,7 +18,12 @@ const SAMPLE: Content = {
   exercises: sample.exercises,
   notifications: sample.notifications,
 };
-const CACHE_KEY = 'curiomate:content:v1';
+const CACHE_KEY = 'curiomate:content:v2';
+// Without a server the built-in content is English; both languages stay listed for the picker.
+const DEFAULT_LANGUAGES: AppLanguage[] = [
+  { code: 'en', name: 'English', native_name: 'English', default: true },
+  { code: 'ta', name: 'Tamil', native_name: 'தமிழ்' },
+];
 const bundledCovers = images.cover as Record<string, ImageSourcePropType>;
 
 type Ctx = Content & {
@@ -26,6 +31,9 @@ type Ctx = Content & {
   source: 'sample' | 'cache' | 'live';
   refreshing: boolean;
   refresh: () => Promise<void>;
+  /** Feature flags from the server. Unknown flags use the fallback (on by default). */
+  flag: (key: string, fallback?: boolean) => boolean;
+  languages: AppLanguage[];
   patchReel: (id: string, patch: Partial<Reel>) => void;
   courseById: (id: string) => Course;
   noteById: (id: string) => Note;
@@ -39,17 +47,26 @@ const toMap = (keys: string[]) => Object.fromEntries(keys.map((k) => [k, true]))
 
 export function ContentProvider({ children }: { children: React.ReactNode }) {
   const { update, state } = useApp();
+  const langRef = useRef(state.language);
+  useEffect(() => {
+    langRef.current = state.language;
+    setRequestLanguage(state.language);
+  }, [state.language]);
   const [content, setContent] = useState<Content>(SAMPLE);
   const [source, setSource] = useState<Ctx['source']>('sample');
   const [refreshing, setRefreshing] = useState(false);
+  const [flags, setFlags] = useState<Record<string, boolean>>({});
+  const [languages, setLanguages] = useState<AppLanguage[]>(DEFAULT_LANGUAGES);
   const started = useRef(false);
 
   const apply = useCallback(
     (data: Bootstrap) => {
-      const { me, ...rest } = data;
+      const { me, flags: f, languages: langs, lang: _lang, ...rest } = data;
       setContent(rest);
+      setFlags(f ?? {});
+      if (langs?.length) setLanguages(langs);
       setSource('live');
-      AsyncStorage.setItem(CACHE_KEY, JSON.stringify(rest)).catch(() => {});
+      AsyncStorage.setItem(CACHE_KEY, JSON.stringify({ ...rest, flags: f, languages: langs })).catch(() => {});
       if (me) {
         update((s) => ({
           name: me.name || s.name,
@@ -57,7 +74,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
           interests: me.interests.length ? me.interests : s.interests,
           dailyMin: me.daily_min,
           reminder: me.reminder,
-          language: me.language,
+          language: me.language || s.language,
           xp: me.xp,
           streak: me.streak,
           saved: toMap(me.saved),
@@ -75,7 +92,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
     if (!hasApi) return;
     setRefreshing(true);
     try {
-      apply(await api.bootstrap());
+      apply(await api.bootstrap(langRef.current));
     } catch {
       // Offline or server down: keep showing cached / sample content.
     } finally {
@@ -88,11 +105,14 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
     if (!hasApi || started.current) return;
     started.current = true;
     (async () => {
-      await loadTokens();
+      await Promise.all([loadTokens(), loadDeviceId()]);
       try {
         const raw = await AsyncStorage.getItem(CACHE_KEY);
         if (raw) {
-          setContent(JSON.parse(raw) as Content);
+          const cached = JSON.parse(raw) as Content & { flags?: Record<string, boolean>; languages?: AppLanguage[] };
+          setContent(cached);
+          setFlags(cached.flags ?? {});
+          if (cached.languages?.length) setLanguages(cached.languages);
           setSource('cache');
         }
       } catch {
@@ -109,6 +129,13 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
     prevSignedIn.current = state.signedIn;
   }, [state.signedIn, refresh]);
 
+  // Picking another language reloads the content in it (English fills any gaps).
+  const prevLang = useRef(state.language);
+  useEffect(() => {
+    if (prevLang.current !== state.language) refresh();
+    prevLang.current = state.language;
+  }, [state.language, refresh]);
+
   const patchReel = useCallback((id: string, patch: Partial<Reel>) => {
     setContent((c) => ({ ...c, reels: c.reels.map((r) => (r.id === id ? { ...r, ...patch } : r)) }));
   }, []);
@@ -120,6 +147,8 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
       source,
       refreshing,
       refresh,
+      flag: (key, fallback = true) => flags[key] ?? fallback,
+      languages,
       patchReel,
       courseById: (id) => content.courses.find((c) => c.id === id) ?? first(content.courses, sample.courses[0]),
       noteById: (id) => content.notes.find((n) => n.id === id) ?? first(content.notes, sample.notes[0]),
@@ -130,7 +159,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
         return bundledCovers[courseId] ?? images.cover.cpp;
       },
     };
-  }, [content, source, refreshing, refresh, patchReel]);
+  }, [content, source, refreshing, refresh, patchReel, flags, languages]);
 
   return <ContentContext.Provider value={value}>{children}</ContentContext.Provider>;
 }

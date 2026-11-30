@@ -33,7 +33,7 @@ export default function Login() {
     }
     try {
       const r = await api.requestOtp(phone);
-      router.push({ pathname: '/otp', params: r.debug_code ? { demo: r.debug_code } : {} });
+      router.push({ pathname: '/otp', params: { length: String(r.length), ...(r.debug_code ? { demo: r.debug_code } : {}) } });
     } catch (e) {
       setError((e as Error).message);
     } finally {

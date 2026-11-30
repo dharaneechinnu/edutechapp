@@ -10,6 +10,13 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.models import User
+from flags.models import FeatureFlag
+from i18n.lang import forget_codes
+from i18n.models import Language
+from security.models import AuthEvent, SmsSettings
+from security.services import audit
+from security.sms import PROVIDERS
+from security.views import revoke_all
 from content.models import Course, ExerciseSet, Lesson, Note, Notification, Reel, Video
 from engagement.models import Attempt, Comment, LessonDone, Like, NoteRead, NotificationRead, QuizAnswer, Save, Share, VideoProgress
 
@@ -42,7 +49,10 @@ class CourseViewSet(Staff, viewsets.ModelViewSet):
 
     def get_queryset(self):
         ref = OuterRef("pk")
-        qs = Course.objects.prefetch_related("modules__lessons__video", "modules__lessons__note", "modules__lessons__exercise").annotate(
+        qs = Course.objects.prefetch_related(
+            "translations__language", "modules__translations__language", "modules__lessons__translations__language",
+            "modules__lessons__video", "modules__lessons__note", "modules__lessons__exercise",
+        ).annotate(
             n_lessons=sub_count(Lesson.objects.filter(module__course=ref), "module__course"),
             n_reels=sub_count(Reel.objects.filter(course=ref), "course"),
             n_likes=sub_count(Like.objects.filter(reel__course=ref), "reel__course"),
@@ -147,6 +157,13 @@ class LearnerViewSet(Staff, mixins.ListModelMixin, mixins.UpdateModelMixin, view
     serializer_class = s.LearnerCms
     pagination_class = Pages
 
+    def perform_update(self, serializer):
+        was_active = serializer.instance.is_active
+        user = serializer.save()
+        if was_active and not user.is_active:
+            revoke_all(user)  # turning an account off signs it out everywhere
+            audit(self.request, "disabled", f"******{user.phone[-4:]}", user, f"by {self.request.user.email}")
+
     def get_queryset(self):
         ref = OuterRef("pk")
         qs = User.objects.filter(is_staff=False).annotate(
@@ -231,3 +248,70 @@ class Options(Staff, APIView):
             "notes": list(Note.objects.values("slug", "title")),
             "exercises": list(ExerciseSet.objects.values("slug", "title")),
         })
+
+
+# ---------- feature flags, languages, login settings ----------
+
+class FlagViewSet(Staff, viewsets.ModelViewSet):
+    serializer_class = s.FlagCms
+    queryset = FeatureFlag.objects.all()
+
+    def perform_create(self, serializer):
+        serializer.save(updated_by=self.request.user)
+
+    def perform_update(self, serializer):
+        serializer.save(updated_by=self.request.user)
+
+
+class LanguageViewSet(Staff, mixins.ListModelMixin, mixins.CreateModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    """Add a language here and the CMS shows it in every course; the app lists it in Settings."""
+
+    serializer_class = s.LanguageCms
+    queryset = Language.objects.all()
+    pagination_class = None
+
+    def perform_create(self, serializer):
+        serializer.save()
+        forget_codes()
+
+    def perform_update(self, serializer):
+        serializer.save()
+        forget_codes()
+
+
+class SmsView(Staff, APIView):
+    """GET the SMS provider for real users; PUT {provider} to switch. Demo accounts never use SMS."""
+
+    def get(self, request):
+        cur = SmsSettings.current()
+        return Response({
+            "provider": cur.provider,
+            "updated": cur.updated,
+            "options": [{"key": p.key, "label": p.label, "ready": p.configured()} for p in PROVIDERS.values()],
+        })
+
+    def put(self, request):
+        from django.core.exceptions import ValidationError
+
+        cur = SmsSettings.current()
+        cur.provider = str(request.data.get("provider", ""))
+        if cur.provider not in PROVIDERS:
+            return Response({"detail": "Unknown provider."}, status=400)
+        try:
+            cur.full_clean()
+        except ValidationError as e:
+            return Response({"detail": " ".join(sum(e.message_dict.values(), []))}, status=400)
+        cur.updated_by = request.user
+        cur.save()
+        return self.get(request)
+
+
+class AuthEventViewSet(Staff, mixins.ListModelMixin, viewsets.GenericViewSet):
+    """Read-only login audit log."""
+
+    serializer_class = s.AuthEventCms
+    pagination_class = Pages
+    filterset_fields = ["kind"]
+
+    def get_queryset(self):
+        return AuthEvent.objects.all()

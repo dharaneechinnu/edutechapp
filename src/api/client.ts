@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
@@ -38,6 +39,26 @@ export async function setTokens(t: Tokens | null) {
 }
 
 export const isAuthed = () => hasApi && !!tokens;
+export const refreshToken = () => tokens?.refresh ?? null;
+
+// Sent with every request so the server can pick the language and evaluate feature flags.
+const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0';
+let language = 'en';
+let deviceId = '';
+export const setRequestLanguage = (code: string) => {
+  language = code || 'en';
+};
+export async function loadDeviceId() {
+  try {
+    deviceId = (await AsyncStorage.getItem('curiomate.device')) ?? '';
+    if (!deviceId) {
+      deviceId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+      await AsyncStorage.setItem('curiomate.device', deviceId);
+    }
+  } catch {
+    deviceId = 'unknown';
+  }
+}
 
 export class ApiError extends Error {
   status: number;
@@ -89,6 +110,10 @@ export async function request<T>(path: string, opts: { method?: string; body?: u
       signal: controller.signal,
       headers: {
         Accept: 'application/json',
+        'Accept-Language': language,
+        'X-App-Platform': Platform.OS,
+        'X-App-Version': APP_VERSION,
+        ...(deviceId ? { 'X-Device-Id': deviceId } : {}),
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(auth && tokens ? { Authorization: `Bearer ${tokens.access}` } : {}),
       },

@@ -14,7 +14,8 @@ const OFFLINE_CODE = '4827';
 
 export default function Otp() {
   const { colors: c, state, update } = useApp();
-  const params = useLocalSearchParams<{ demo?: string }>();
+  const params = useLocalSearchParams<{ demo?: string; length?: string }>();
+  const len = Math.min(8, Math.max(4, Number(params.length) || 4));
   const [code, setCode] = useState('');
   const [resend, setResend] = useState(30);
   const [verified, setVerified] = useState<null | { newUser: boolean }>(null);
@@ -22,7 +23,7 @@ export default function Otp() {
   // Test mode: the server returns the code so you can sign in without SMS.
   const [demoCode, setDemoCode] = useState<string | undefined>(hasApi ? params.demo : OFFLINE_CODE);
   const pop = useState(() => new Animated.Value(0))[0];
-  const status = verified ? 'verified' : code.length === 4 && !error ? 'verifying' : 'idle';
+  const status = verified ? 'verified' : code.length === len && !error ? 'verifying' : 'idle';
   const phone = state.phone || '9876543210';
   const phoneFmt = `${phone.slice(0, 5)} ${phone.slice(5)}`;
 
@@ -33,7 +34,7 @@ export default function Otp() {
   }, [resend, status]);
 
   useEffect(() => {
-    if (code.length !== 4 || error) return;
+    if (code.length !== len || error) return;
     let alive = true;
     const timers: ReturnType<typeof setTimeout>[] = [];
     const succeed = (newUser: boolean) => {
@@ -94,14 +95,14 @@ export default function Otp() {
       return;
     }
     if (k === 'del') setCode((v) => v.slice(0, -1));
-    else if (k) setCode((v) => (v.length < 4 ? v + k : v));
+    else if (k) setCode((v) => (v.length < len ? v + k : v));
   };
 
   const paste = () => {
     if (status !== 'idle' || !demoCode) return;
     setError(null);
     setCode('');
-    demoCode.split('').forEach((d, i) => setTimeout(() => setCode((v) => (v.length < 4 ? v + d : v)), 140 * (i + 1)));
+    demoCode.split('').forEach((d, i) => setTimeout(() => setCode((v) => (v.length < len ? v + d : v)), 140 * (i + 1)));
   };
 
   if (status === 'verified') {
@@ -126,18 +127,18 @@ export default function Otp() {
       </Txt>
 
       <Row gap={10} style={{ marginTop: 30 }}>
-        {[0, 1, 2, 3].map((i) => {
+        {Array.from({ length: len }, (_, i) => i).map((i) => {
           const d = code[i];
           const active = i === code.length && status === 'idle';
           const done = status === 'verifying';
-          const bad = !!error && code.length === 4;
+          const bad = !!error && code.length === len;
           return (
             <View
               key={i}
               accessibilityLabel={d ? `Digit ${i + 1}: ${d}` : `Digit ${i + 1}: empty`}
               style={{
                 flex: 1,
-                height: 64,
+                height: len > 4 ? 56 : 64,
                 borderRadius: radius.md,
                 borderWidth: 1.5,
                 borderColor: bad ? c.danger : done ? brand.green : d ? brand.primary : active ? brand.primary : c.line,
