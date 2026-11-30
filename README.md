@@ -35,7 +35,9 @@ npx expo start
 
 Scan the QR code with **Expo Go** (Android) or the Camera app (iOS). Your phone and computer must be on the same Wi-Fi.
 
-**Login:** enter a 10-digit mobile number, then tap **Paste code from SMS**. In demo OTP mode the server sends the code back to the app; it is also printed in the server log.
+**Login (two paths):**
+- **Real users:** enter a mobile number and get a code by SMS. In development the code is printed in the server log and **Paste code from SMS** fills it in. In production it comes from MSG91 or Message Central, switched in the CMS.
+- **Demo accounts:** created in Django admin and sent no SMS. `seed_demo` adds `9000000001` (code `1234`) and `9000000002` (any code).
 
 **No server?** Leave `EXPO_PUBLIC_API_URL` empty. The app then runs on its built-in sample data and any 4-digit code works.
 
@@ -46,6 +48,8 @@ Scan the QR code with **Expo Go** (Android) or the Camera app (iOS). Your phone 
 - Course progress (done / current / locked lessons) comes from the server.
 - Reels have comments: list, add, delete your own. Staff can hide or delete any comment in the CMS.
 - Content made in the CMS (courses, reels, activities, videos, notes, notifications) shows in the app on next refresh.
+- **Languages:** pick English or Tamil in Settings. Courses show in that language, and anything untranslated shows in English.
+- **Feature flags** from the CMS turn features on or off: reel comments, Ask AI, downloads, streak freeze.
 
 ## Checks
 
@@ -83,7 +87,7 @@ src/
 ## Still simulated
 
 - **Video:** playback is a timer over the cover image. Add video links in the CMS and swap in `expo-video` to play real lessons.
-- **SMS:** OTP uses demo mode. Connect an SMS provider before launch (see `backend/README.md`).
+- **SMS:** MSG91 and Message Central are built in, but untested with real keys. Add keys and send a test SMS before launch (see `backend/README.md`).
 - **Ask AI** and **Ask a doubt** answers are canned text.
 - **Weekly minutes chart** on Home and Streak uses sample numbers.
 

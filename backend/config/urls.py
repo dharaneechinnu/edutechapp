@@ -4,15 +4,21 @@ from django.contrib import admin
 from django.http import JsonResponse
 from django.urls import include, path
 
+admin.site.site_header = "Curiomate admin"
+admin.site.site_title = "Curiomate admin"
+
 
 def health(_request):
     return JsonResponse({"ok": True, "service": "curiomate-api"})
 
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
+    path(settings.ADMIN_URL, admin.site.urls),  # hidden path in production (ADMIN_URL)
     path("api/health/", health),
+    path("api/", include("security.urls")),
     path("api/", include("accounts.urls")),
+    path("api/", include("i18n.urls")),
+    path("api/", include("flags.urls")),
     path("api/", include("content.urls")),
     path("api/", include("engagement.urls")),
     path("api/cms/", include("cms.urls")),

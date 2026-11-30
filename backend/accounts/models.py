@@ -1,8 +1,5 @@
-import hashlib
-import secrets
 from datetime import timedelta
 
-from django.conf import settings
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.db import models
 from django.utils import timezone
@@ -40,7 +37,8 @@ class User(AbstractBaseUser, PermissionsMixin):
     interests = models.JSONField(default=list, blank=True)
     daily_min = models.PositiveSmallIntegerField(default=10)
     reminder = models.CharField(max_length=10, default="evening")
-    language = models.CharField(max_length=20, default="English")
+    language = models.CharField(max_length=10, default="en", help_text="Language code, e.g. en or ta")
+    is_demo = models.BooleanField(default=False, help_text="Created by a demo account login")
     xp = models.PositiveIntegerField(default=0)
     streak = models.PositiveIntegerField(default=0)
     last_active = models.DateField(null=True, blank=True)
@@ -71,37 +69,3 @@ class User(AbstractBaseUser, PermissionsMixin):
         self.last_active = today
         self.xp += xp
         self.save(update_fields=["xp", "streak", "last_active"])
-
-
-def _hash(code: str) -> str:
-    return hashlib.sha256(f"{settings.SECRET_KEY}:{code}".encode()).hexdigest()
-
-
-class OtpCode(models.Model):
-    phone = models.CharField(max_length=15, db_index=True)
-    code_hash = models.CharField(max_length=64)
-    created = models.DateTimeField(auto_now_add=True)
-    attempts = models.PositiveSmallIntegerField(default=0)
-    used = models.BooleanField(default=False)
-
-    class Meta:
-        ordering = ["-created"]
-
-    @classmethod
-    def issue(cls, phone: str) -> str:
-        code = f"{secrets.randbelow(10000):04d}"
-        cls.objects.filter(phone=phone, used=False).update(used=True)
-        cls.objects.create(phone=phone, code_hash=_hash(code))
-        return code
-
-    @property
-    def expired(self):
-        return timezone.now() - self.created > timedelta(seconds=settings.OTP_TTL_SECONDS)
-
-    def verify(self, code: str) -> bool:
-        self.attempts += 1
-        ok = secrets.compare_digest(self.code_hash, _hash(code))
-        if ok:
-            self.used = True
-        self.save(update_fields=["attempts", "used"])
-        return ok

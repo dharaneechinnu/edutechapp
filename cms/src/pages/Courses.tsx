@@ -1,6 +1,6 @@
 import { BookOpen, FileText, ImagePlus, PlayCircle, Plus, Users, Zap } from 'lucide-react'
 import { useState } from 'react'
-import { api, type Course, type LessonRow, type ModuleRow, type Options } from '../api'
+import { api, type Course, type Language, type LessonRow, type ModuleRow, type Options, type Tr } from '../api'
 import { Confirm, Counts, Drawer, Empty, Field, RowTools, Seg, Spinner, Status, StringList, Switch } from '../components/ui'
 import { move, slugify } from '../lib'
 import { useToast } from '../toast'
@@ -8,6 +8,28 @@ import { useData } from '../useData'
 
 const LEVELS = ['Beginner', 'Beginner to pro', 'Intermediate', 'Advanced']
 const TYPE_ICON = { video: PlayCircle, doc: FileText, activity: Zap }
+const EN = 'en'
+
+/** Read / write one field of another language on a course, section or lesson. */
+function trGet<T, K extends keyof T>(obj: { translations?: Tr<T> }, lang: string, key: K): T[K] | undefined {
+  return obj.translations?.[lang]?.[key]
+}
+function trSet<O extends { translations?: Record<string, object> }>(obj: O, lang: string, key: string, value: string | string[]): O {
+  const cur = obj.translations ?? {}
+  return { ...obj, translations: { ...cur, [lang]: { ...(cur[lang] ?? {}), [key]: value } } }
+}
+
+/** Every piece of English text a course needs before it can be saved. */
+function missingEnglish(c: Partial<Course>): string[] {
+  const out: string[] = []
+  if (!c.title?.trim()) out.push('Course title')
+  if (!c.tag?.trim()) out.push('Track')
+  ;(c.modules ?? []).forEach((m, mi) => {
+    if (!m.title.trim()) out.push(`Section ${mi + 1} title`)
+    m.lessons.forEach((l, li) => !l.title.trim() && out.push(`Section ${mi + 1}, lesson ${li + 1} title`))
+  })
+  return out
+}
 
 const blank: Partial<Course> = {
   slug: '',
@@ -22,7 +44,7 @@ const blank: Partial<Course> = {
   code_lines: [],
   is_published: false,
   order: 0,
-  modules: [{ title: 'Module 1', lessons: [] }],
+  modules: [{ title: 'Section 1', lessons: [] }],
 }
 
 export default function Courses() {
@@ -57,6 +79,14 @@ export default function Courses() {
                   {c.tag} · {c.level}
                 </div>
                 <h3 style={{ fontSize: 16 }}>{c.title}</h3>
+                <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                  <span className="pill live">EN</span>
+                  {Object.entries(c.languages ?? {}).map(([code, v]) => (
+                    <span key={code} className={`pill ${v.done === v.total ? 'live' : v.done ? 'orange' : 'draft'}`} title={`${v.done} of ${v.total} titles translated`}>
+                      {code.toUpperCase()} {v.done}/{v.total}
+                    </span>
+                  ))}
+                </div>
                 <div className="counts num">
                   <span title="Lessons">
                     <BookOpen size={14} /> {c.stats.lessons}
@@ -101,7 +131,11 @@ function CourseForm({ initial, opts, onClose, onSaved }: { initial: Partial<Cour
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
+  const { data: langs } = useData<Language[]>('/cms/languages/')
+  const [lang, setLang] = useState(EN)
+  const other = lang !== EN
   const set = (patch: Partial<Course>) => setC((x) => ({ ...x, ...patch }))
+  const missing = missingEnglish(c)
   const modules = c.modules ?? []
   const setModules = (m: ModuleRow[]) => set({ modules: m })
   const setLesson = (mi: number, li: number, patch: Partial<LessonRow>) =>
@@ -122,9 +156,10 @@ function CourseForm({ initial, opts, onClose, onSaved }: { initial: Partial<Cour
       code_lines: c.code_lines ?? [],
       is_published: c.is_published,
       order: c.order ?? 0,
+      translations: c.translations ?? {},
       modules: modules.map((m) => ({
         ...m,
-        lessons: m.lessons.filter((l) => l.title.trim()).map((l) => ({
+        lessons: m.lessons.map((l) => ({
           ...l,
           video: l.type === 'video' ? l.video || null : null,
           note: l.type === 'doc' ? l.note || null : null,
@@ -173,12 +208,29 @@ function CourseForm({ initial, opts, onClose, onSaved }: { initial: Partial<Cour
           <button className="btn outline" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn" onClick={save} disabled={busy || !c.title?.trim() || !c.tag?.trim()}>
+          <button className="btn" onClick={save} disabled={busy || missing.length > 0} title={missing.length ? `English needed: ${missing.join(', ')}` : undefined}>
             {busy ? 'Saving…' : 'Save'}
           </button>
         </>
       }
     >
+      <div className="row" style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
+        <Seg
+          value={lang}
+          onChange={setLang}
+          options={[
+            { value: EN, label: 'English' },
+            ...(langs ?? []).filter((l) => !l.default && l.is_active).map((l) => ({ value: l.code, label: l.native_name })),
+          ]}
+        />
+        <span className="small muted">{other ? 'Optional · empty fields show English' : 'Required'}</span>
+      </div>
+      {missing.length ? (
+        <div className="error-box" style={{ fontWeight: 500 }}>
+          English needed before saving: {missing.slice(0, 3).join(', ')}
+          {missing.length > 3 ? ` and ${missing.length - 3} more` : ''}
+        </div>
+      ) : null}
       <Seg
         value={tab}
         onChange={setTab}
@@ -230,12 +282,20 @@ function CourseForm({ initial, opts, onClose, onSaved }: { initial: Partial<Cour
             <span style={{ fontWeight: 600 }}>Show in app</span>
             <Switch checked={!!c.is_published} onChange={(v) => set({ is_published: v })} label="Show in app" />
           </div>
-          <Field label="Title">
-            <input className="input" value={c.title} maxLength={80} onChange={(e) => set({ title: e.target.value, ...(isNew ? { slug: slugify(e.target.value) } : {}) })} />
+          <Field label={other ? 'Title' : 'Title · English'}>
+            {other ? (
+              <input className="input" value={trGet(c, lang, 'title') ?? ''} placeholder={c.title} maxLength={120} onChange={(e) => setC((x) => trSet(x, lang, 'title', e.target.value))} />
+            ) : (
+              <input className="input" value={c.title} maxLength={80} onChange={(e) => set({ title: e.target.value, ...(isNew ? { slug: slugify(e.target.value) } : {}) })} />
+            )}
           </Field>
           <div className="grid grid-2">
             <Field label="Track" hint="e.g. C++, Data Science">
-              <input className="input" value={c.tag} onChange={(e) => set({ tag: e.target.value })} />
+              {other ? (
+                <input className="input" value={trGet(c, lang, 'tag') ?? ''} placeholder={c.tag} onChange={(e) => setC((x) => trSet(x, lang, 'tag', e.target.value))} />
+              ) : (
+                <input className="input" value={c.tag} onChange={(e) => set({ tag: e.target.value })} />
+              )}
             </Field>
             <Field label="Level">
               <select className="select" value={c.level} onChange={(e) => set({ level: e.target.value })}>
@@ -259,8 +319,12 @@ function CourseForm({ initial, opts, onClose, onSaved }: { initial: Partial<Cour
           {modules.map((m, mi) => (
             <div key={m.id ?? `new-${mi}`} className="box">
               <div className="box-head">
-                <span className="pill blue">Module {mi + 1}</span>
-                <input className="input grow" value={m.title} onChange={(e) => setModules(modules.map((x, i) => (i === mi ? { ...x, title: e.target.value } : x)))} aria-label="Module title" />
+                <span className="pill blue">Section {mi + 1}</span>
+                {other ? (
+                  <input className="input grow" value={trGet(m, lang, 'title') ?? ''} placeholder={m.title} onChange={(e) => setModules(modules.map((x, i) => (i === mi ? trSet(x, lang, 'title', e.target.value) : x)))} aria-label="Section title" />
+                ) : (
+                  <input className="input grow" value={m.title} placeholder="Section title (English)" onChange={(e) => setModules(modules.map((x, i) => (i === mi ? { ...x, title: e.target.value } : x)))} aria-label="Section title" />
+                )}
                 <RowTools
                   label="module"
                   onUp={mi ? () => setModules(move(modules, mi, -1)) : undefined}
@@ -278,8 +342,17 @@ function CourseForm({ initial, opts, onClose, onSaved }: { initial: Partial<Cour
                       <option value="doc">Notes</option>
                       <option value="activity">Activity</option>
                     </select>
-                    <input className="input grow" style={{ minWidth: 160 }} value={l.title} placeholder="Lesson title" onChange={(e) => setLesson(mi, li, { title: e.target.value })} aria-label="Lesson title" />
-                    <input className="input" style={{ width: 96 }} value={l.meta} placeholder="6 min" onChange={(e) => setLesson(mi, li, { meta: e.target.value })} aria-label="Length" />
+                    {other ? (
+                      <>
+                        <input className="input grow" style={{ minWidth: 160 }} value={trGet(l, lang, 'title') ?? ''} placeholder={l.title} onChange={(e) => setModules(modules.map((x, i) => (i !== mi ? x : { ...x, lessons: x.lessons.map((y, k) => (k === li ? trSet(y, lang, 'title', e.target.value) : y)) })))} aria-label="Lesson title" />
+                        <input className="input" style={{ width: 96 }} value={trGet(l, lang, 'meta') ?? ''} placeholder={l.meta} onChange={(e) => setModules(modules.map((x, i) => (i !== mi ? x : { ...x, lessons: x.lessons.map((y, k) => (k === li ? trSet(y, lang, 'meta', e.target.value) : y)) })))} aria-label="Length" />
+                      </>
+                    ) : (
+                      <>
+                        <input className="input grow" style={{ minWidth: 160 }} value={l.title} placeholder="Lesson title (English)" onChange={(e) => setLesson(mi, li, { title: e.target.value })} aria-label="Lesson title" />
+                        <input className="input" style={{ width: 96 }} value={l.meta} placeholder="6 min" onChange={(e) => setLesson(mi, li, { meta: e.target.value })} aria-label="Length" />
+                      </>
+                    )}
                     <select
                       className="select"
                       style={{ width: 170 }}
@@ -302,31 +375,47 @@ function CourseForm({ initial, opts, onClose, onSaved }: { initial: Partial<Cour
                   </div>
                 )
               })}
-              <button
-                type="button"
-                className="btn ghost sm"
-                style={{ alignSelf: 'flex-start' }}
-                onClick={() => setModules(modules.map((x, i) => (i === mi ? { ...x, lessons: [...x.lessons, { title: '', type: 'video', meta: '' }] } : x)))}
-              >
-                <Plus size={15} /> Add lesson
-              </button>
+              {!other ? (
+                <button
+                  type="button"
+                  className="btn ghost sm"
+                  style={{ alignSelf: 'flex-start' }}
+                  onClick={() => setModules(modules.map((x, i) => (i === mi ? { ...x, lessons: [...x.lessons, { title: '', type: 'video', meta: '' }] } : x)))}
+                >
+                  <Plus size={15} /> Add lesson
+                </button>
+              ) : null}
             </div>
           ))}
-          <button type="button" className="btn outline" style={{ alignSelf: 'flex-start' }} onClick={() => setModules([...modules, { title: `Module ${modules.length + 1}`, lessons: [] }])}>
-            <Plus size={16} /> Add module
-          </button>
+          {other ? (
+            <div className="small muted">Add sections and lessons in English first, then translate them here.</div>
+          ) : (
+            <button type="button" className="btn outline" style={{ alignSelf: 'flex-start' }} onClick={() => setModules([...modules, { title: `Section ${modules.length + 1}`, lessons: [] }])}>
+              <Plus size={16} /> Add section
+            </button>
+          )}
           {!isNew ? <div className="small muted">Learner progress is kept when you rename or reorder lessons.</div> : null}
         </>
       )}
 
       {tab === 'about' && (
         <>
-          <Field label="What you'll learn">
-            <StringList value={c.outcomes ?? []} onChange={(v) => set({ outcomes: v })} placeholder="One outcome" />
+          <Field label="What you'll learn" hint={other ? 'Leave empty to show the English list' : undefined}>
+            {other ? (
+              <StringList value={trGet(c, lang, 'outcomes') ?? []} onChange={(v) => setC((x) => trSet(x, lang, 'outcomes', v))} placeholder={c.outcomes?.[0] ?? 'One outcome'} />
+            ) : (
+              <StringList value={c.outcomes ?? []} onChange={(v) => set({ outcomes: v })} placeholder="One outcome" />
+            )}
           </Field>
-          <Field label="Key ideas" hint="Shown under the video">
-            <StringList value={c.ideas ?? []} onChange={(v) => set({ ideas: v })} placeholder="One idea" />
+          <Field label="Key ideas" hint={other ? 'Leave empty to show the English list' : 'Shown under the video'}>
+            {other ? (
+              <StringList value={trGet(c, lang, 'ideas') ?? []} onChange={(v) => setC((x) => trSet(x, lang, 'ideas', v))} placeholder={c.ideas?.[0] ?? 'One idea'} />
+            ) : (
+              <StringList value={c.ideas ?? []} onChange={(v) => set({ ideas: v })} placeholder="One idea" />
+            )}
           </Field>
+          {other ? null : (
+          <>
           <div className="section-title">Try the code</div>
           <Field label="File name">
             <input className="input mono" value={c.code_file} placeholder="pointers.cpp" onChange={(e) => set({ code_file: e.target.value })} />
@@ -334,6 +423,8 @@ function CourseForm({ initial, opts, onClose, onSaved }: { initial: Partial<Cour
           <Field label="Code lines" hint="Put the output after // on the last line">
             <StringList mono value={c.code_lines ?? []} onChange={(v) => set({ code_lines: v })} addLabel="Add line" />
           </Field>
+          </>
+          )}
         </>
       )}
 

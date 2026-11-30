@@ -5,6 +5,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.serializers import MeSerializer
+from flags.service import flags_for
+from i18n.lang import request_language
+from i18n.models import Language
+from i18n.views import LanguageOut
 
 from .models import Course, ExerciseSet, Lesson, Module, Note, Notification, Reel, Video
 from .serializers import (
@@ -19,11 +23,9 @@ from .serializers import (
 
 
 def courses_qs():
-    lessons = Lesson.objects.select_related("video", "note", "exercise")
-    return Course.objects.live().prefetch_related(
-        Prefetch("modules", queryset=Module.objects.prefetch_related(Prefetch("lessons", queryset=lessons))),
-        "notes",
-    )
+    lessons = Lesson.objects.select_related("video", "note", "exercise").prefetch_related("translations__language")
+    modules = Module.objects.prefetch_related("translations__language", Prefetch("lessons", queryset=lessons))
+    return Course.objects.live().prefetch_related(Prefetch("modules", queryset=modules), "notes", "translations__language")
 
 
 def reels_qs():
@@ -56,7 +58,7 @@ class ContentMixin:
     permission_classes = [AllowAny]
 
     def get_serializer_context(self):
-        return {**super().get_serializer_context(), "ctx": Ctx(self.request.user)}
+        return {**super().get_serializer_context(), "ctx": Ctx(self.request.user, request_language(self.request))}
 
 
 class CourseList(ContentMixin, generics.ListAPIView):
@@ -114,7 +116,8 @@ class Bootstrap(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
-        ctx = Ctx(request.user)
+        lang = request_language(request)
+        ctx = Ctx(request.user, lang)
         c = {"request": request, "ctx": ctx}
         data = {
             "courses": CourseSerializer(courses_qs(), many=True, context=c).data,
@@ -124,6 +127,9 @@ class Bootstrap(APIView):
             "exercises": ExerciseSerializer(exercises_qs(), many=True, context=c).data,
             "notifications": NotificationSerializer(Notification.objects.filter(is_published=True)[:30], many=True, context=c).data,
             "me": None,
+            "lang": lang,
+            "languages": LanguageOut(Language.objects.filter(is_active=True), many=True).data,
+            "flags": flags_for(request),
         }
         if ctx.authed:
             data["me"] = {

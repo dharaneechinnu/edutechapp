@@ -167,3 +167,39 @@ class Notification(models.Model):
 
     def __str__(self):
         return self.title
+
+
+# ---------- translations ----------
+# English lives in the main fields above (required). Other languages are optional rows here;
+# any empty field falls back to English when the app asks for that language.
+
+
+class CourseTranslation(models.Model):
+    course = models.ForeignKey(Course, related_name="translations", on_delete=models.CASCADE)
+    language = models.ForeignKey("i18n.Language", related_name="+", on_delete=models.CASCADE)
+    title = models.CharField(max_length=120, blank=True)
+    tag = models.CharField(max_length=40, blank=True)
+    outcomes = models.JSONField(default=list, blank=True)
+    ideas = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["course", "language"], name="one_course_translation_per_language")]
+
+
+class ModuleTranslation(models.Model):
+    module = models.ForeignKey(Module, related_name="translations", on_delete=models.CASCADE)
+    language = models.ForeignKey("i18n.Language", related_name="+", on_delete=models.CASCADE)
+    title = models.CharField(max_length=120, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["module", "language"], name="one_module_translation_per_language")]
+
+
+class LessonTranslation(models.Model):
+    lesson = models.ForeignKey(Lesson, related_name="translations", on_delete=models.CASCADE)
+    language = models.ForeignKey("i18n.Language", related_name="+", on_delete=models.CASCADE)
+    title = models.CharField(max_length=120, blank=True)
+    meta = models.CharField(max_length=40, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["lesson", "language"], name="one_lesson_translation_per_language")]

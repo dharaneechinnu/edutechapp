@@ -133,7 +133,7 @@ const tintOf = (t: 'orange' | 'blue' | 'purple') => (t === 'orange' ? brand.oran
 
 function NotesTab() {
   const { colors: c, state, update, toast } = useApp();
-  const { notes } = useContent();
+  const { notes, flag } = useContent();
   const download = (id: string) => {
     if (state.downloads[id]) return;
     update((s) => ({ downloads: { ...s.downloads, [id]: 'loading' } }));
@@ -177,6 +177,7 @@ function NotesTab() {
                   <Txt variant="caption" muted>{n.meta}{state.notesRead[n.id] ? ' · Read' : ''}</Txt>
                 </View>
               </Pressable>
+              {flag('offline_downloads') ? (
               <Pressable
                 onPress={() => download(n.id)}
                 accessibilityRole="button"
@@ -185,6 +186,7 @@ function NotesTab() {
               >
                 {dl === 'loading' ? <ActivityIndicator size="small" color={brand.primary} /> : <Feather name={dl === 'done' ? 'check' : 'download'} size={18} color={dl === 'done' ? '#FFFFFF' : c.text} />}
               </Pressable>
+              ) : null}
             </Card>
           );
         })}

@@ -9,11 +9,14 @@ import Activities from './pages/Activities'
 import Comments from './pages/Comments'
 import Courses from './pages/Courses'
 import Dashboard from './pages/Dashboard'
+import Flags from './pages/Flags'
+import Languages from './pages/Languages'
 import Learners from './pages/Learners'
 import Login from './pages/Login'
 import Notes from './pages/Notes'
 import Notifications from './pages/Notifications'
 import Reels from './pages/Reels'
+import Security from './pages/Security'
 import Videos from './pages/Videos'
 import './styles.css'
 
@@ -42,6 +45,9 @@ createRoot(document.getElementById('root')!).render(
             <Route path="comments" element={<Comments />} />
             <Route path="learners" element={<Learners />} />
             <Route path="notifications" element={<Notifications />} />
+            <Route path="flags" element={<Flags />} />
+            <Route path="languages" element={<Languages />} />
+            <Route path="security" element={<Security />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

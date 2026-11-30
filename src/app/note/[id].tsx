@@ -13,7 +13,7 @@ const SIZES = [15, 17, 19];
 
 export default function NoteReader() {
   const { id, lesson } = useLocalSearchParams<{ id: string; lesson?: string }>();
-  const { noteById } = useContent();
+  const { noteById, flag } = useContent();
   const note = noteById(id ?? 'd1');
   const { colors: c, isDark, state, toast } = useApp();
   const learn = useActions();
@@ -84,11 +84,13 @@ export default function NoteReader() {
           <Txt variant="bodyStrong" style={{ fontSize: fs, lineHeight: fs * 1.5 }}>{note.takeaway}</Txt>
         </View>
 
+        {flag('ask_ai') ? (
         <Pressable onPress={() => setAiOpen(true)} accessibilityRole="button" style={{ marginTop: 14, minHeight: 60, borderRadius: 18, backgroundColor: c.purpleSoft, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Feather name="cpu" size={20} color={c.purpleText} />
           <Txt variant="title" color={c.purpleText} style={{ flex: 1 }}>Still confused? Ask AI</Txt>
           <Feather name="chevron-right" size={18} color={c.purpleText} />
         </Pressable>
+        ) : null}
       </Animated.ScrollView>
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 14, backgroundColor: c.navBg, borderTopWidth: 1, borderTopColor: c.lineSoft }}>
