@@ -1,0 +1,170 @@
+import { Feather } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { router, useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { Animated, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Button, IconButton, ProgressBar, Row, Sheet, Txt } from '@/components/ui';
+import { exerciseById } from '@/data/content';
+import { useApp } from '@/store/AppStore';
+import { brand, font } from '@/theme/tokens';
+
+export default function Exercise() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const set = exerciseById(id ?? 'cpp');
+  const { colors: c, update } = useApp();
+  const insets = useSafeAreaInsets();
+  const [i, setI] = useState(0);
+  const [pick, setPick] = useState<number | null>(null);
+  const [checked, setChecked] = useState(false);
+  const [score, setScore] = useState(0);
+  const [quit, setQuit] = useState(false);
+  const [started] = useState(() => Date.now());
+  const panel = useState(() => new Animated.Value(0))[0];
+  const shake = useState(() => new Animated.Value(0))[0];
+
+  const q = set.questions[i];
+  const right = pick === q.answer;
+  const last = i === set.questions.length - 1;
+
+  useEffect(() => {
+    Animated.spring(panel, { toValue: checked ? 1 : 0, useNativeDriver: true, friction: 8 }).start();
+  }, [checked, panel]);
+
+  const check = () => {
+    if (pick === null) return;
+    setChecked(true);
+    if (right) {
+      setScore((s) => s + 1);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    } else {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      Animated.sequence(
+        [10, -10, 7, -7, 0].map((v) => Animated.timing(shake, { toValue: v, duration: 55, useNativeDriver: true })),
+      ).start();
+    }
+  };
+
+  const next = () => {
+    if (last) {
+      const final = score; // already includes this answer
+      // Runs from the Continue button's press handler, not during render.
+      // eslint-disable-next-line react-hooks/purity
+      update({ lastResult: { setId: set.id, score: final, total: set.questions.length, seconds: Math.round((Date.now() - started) / 1000) } });
+      router.replace('/result');
+      return;
+    }
+    setI(i + 1);
+    setPick(null);
+    setChecked(false);
+  };
+
+  const optionStyle = (k: number) => {
+    const chosen = pick === k;
+    if (checked && k === q.answer) return { borderColor: brand.green, backgroundColor: c.greenSoft };
+    if (checked && chosen) return { borderColor: c.danger, backgroundColor: c.dangerSoft };
+    if (chosen) return { borderColor: brand.primary, backgroundColor: c.sel };
+    return { borderColor: c.line, backgroundColor: c.surface };
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + 8 }}>
+      <Row style={{ paddingHorizontal: 16 }} gap={12}>
+        <IconButton icon="x" label="Quit practice" onPress={() => setQuit(true)} />
+        <View style={{ flex: 1 }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: set.questions.length, now: i + (checked ? 1 : 0) }}>
+          <ProgressBar value={(i + (checked ? 1 : 0)) / set.questions.length} height={8} color={brand.green} />
+        </View>
+        <Txt variant="title" muted>{i + 1}/{set.questions.length}</Txt>
+      </Row>
+
+      <ScrollView contentContainerStyle={{ padding: 22, paddingBottom: 220 }}>
+        <Txt variant="overline" color={c.purpleText}>{set.title}</Txt>
+        <Animated.View style={{ transform: [{ translateX: shake }] }}>
+          <Txt variant="h1" style={{ marginTop: 10, fontSize: 26, lineHeight: 32 }}>{q.q}</Txt>
+
+          {q.kind === 'mcq' && q.code ? (
+            <View style={{ marginTop: 18, borderRadius: 18, backgroundColor: '#0B1220', padding: 16, gap: 4 }}>
+              {q.code.map((l, k) => <Txt key={k} style={{ color: '#E4E7EC', fontFamily: 'monospace', fontSize: 15 }}>{l}</Txt>)}
+            </View>
+          ) : null}
+
+          {q.kind === 'fill' ? (
+            <View style={{ marginTop: 18, borderRadius: 18, backgroundColor: '#0B1220', padding: 18, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }}>
+              <Txt style={{ color: '#E4E7EC', fontFamily: 'monospace', fontSize: 16 }}>{q.before}</Txt>
+              <View style={{ minWidth: 44, height: 34, marginHorizontal: 4, paddingHorizontal: 8, borderRadius: 8, borderWidth: 2, borderStyle: pick === null ? 'dashed' : 'solid', borderColor: pick === null ? '#475467' : checked ? (right ? brand.green : '#F97066') : brand.primary, alignItems: 'center', justifyContent: 'center' }}>
+                <Txt style={{ color: '#FFFFFF', fontFamily: 'monospace', fontSize: 16 }}>{pick === null ? ' ' : q.options[pick]}</Txt>
+              </View>
+              <Txt style={{ color: '#E4E7EC', fontFamily: 'monospace', fontSize: 16 }}>{q.after}</Txt>
+            </View>
+          ) : null}
+        </Animated.View>
+
+        <View style={q.kind === 'mcq' ? { marginTop: 22, gap: 10 } : { marginTop: 22, gap: 10, flexDirection: 'row', flexWrap: 'wrap' }} accessibilityRole="radiogroup">
+          {q.options.map((o, k) => (
+            <Pressable
+              key={o}
+              disabled={checked}
+              onPress={() => {
+                setPick(k);
+                Haptics.selectionAsync().catch(() => {});
+              }}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: pick === k, disabled: checked }}
+              style={[
+                { minHeight: 58, borderRadius: 16, borderWidth: 2, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
+                q.kind === 'mcq' ? null : { flexGrow: 1, flexBasis: q.kind === 'tf' ? '45%' : '28%', justifyContent: 'center' },
+                optionStyle(k),
+              ]}
+            >
+              {q.kind === 'mcq' ? (
+                <View style={{ width: 28, height: 28, borderRadius: 9, borderWidth: 1.5, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}>
+                  <Txt variant="caption" style={{ fontFamily: font.bold }}>{String.fromCharCode(65 + k)}</Txt>
+                </View>
+              ) : null}
+              <Txt variant="bodyStrong" style={[{ fontSize: 16 }, q.kind === 'fill' ? { fontFamily: 'monospace' } : null, q.kind === 'mcq' ? { flex: 1 } : null]}>{o}</Txt>
+            </Pressable>
+          ))}
+        </View>
+      </ScrollView>
+
+      {/* Bottom: check button, then feedback panel */}
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
+        <Animated.View
+          style={{
+            backgroundColor: checked ? (right ? c.greenSoft : c.dangerSoft) : c.bg,
+            paddingHorizontal: 20,
+            paddingTop: 16,
+            paddingBottom: insets.bottom + 16,
+            gap: 12,
+            borderTopLeftRadius: 24,
+            borderTopRightRadius: 24,
+          }}
+        >
+          {checked ? (
+            <Animated.View style={{ gap: 4, opacity: panel, transform: [{ translateY: panel.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }} accessibilityLiveRegion="polite">
+              <Row gap={8}>
+                <Feather name={right ? 'check-circle' : 'x-circle'} size={22} color={right ? c.greenText : c.danger} />
+                <Txt variant="h3" color={right ? c.greenText : c.danger}>{right ? 'Correct!' : `Answer: ${q.options[q.answer]}`}</Txt>
+              </Row>
+              <Txt color={right ? c.greenText : c.danger}>{q.why}</Txt>
+            </Animated.View>
+          ) : null}
+          {checked ? (
+            <Button label={last ? 'See result' : 'Continue'} variant={right ? 'primary' : 'danger'} style={right ? { backgroundColor: brand.green } : undefined} onPress={next} />
+          ) : (
+            <Button label="Check" disabled={pick === null} onPress={check} />
+          )}
+        </Animated.View>
+      </View>
+
+      <Sheet visible={quit} onClose={() => setQuit(false)} label="Quit practice">
+        <Txt variant="h3">Quit this practice?</Txt>
+        <Txt muted>You’ll lose progress on this set.</Txt>
+        <Row gap={10}>
+          <Button label="Keep going" style={{ flex: 1 }} onPress={() => setQuit(false)} />
+          <Button label="Quit" variant="outline" style={{ flex: 1 }} onPress={() => { setQuit(false); router.back(); }} />
+        </Row>
+      </Sheet>
+    </View>
+  );
+}
