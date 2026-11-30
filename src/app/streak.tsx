@@ -3,8 +3,8 @@ import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Animated, Switch, View } from 'react-native';
 import { BackHeader, Button, Card, FadeIn, Row, Screen, Txt, type IconName } from '@/components/ui';
-import { streakDays, weekMinutes } from '@/data/content';
-import { useApp } from '@/store/AppStore';
+import { weekMinutes } from '@/data/content';
+import { useApp, useStreak } from '@/store/AppStore';
 import { brand, font } from '@/theme/tokens';
 
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -27,7 +27,7 @@ const MILESTONES: { days: number; label: string; icon: IconName }[] = [
 
 export default function Streak() {
   const { colors: c, isDark, state, update, toast } = useApp();
-  const days = streakDays(state.practisedToday);
+  const days = useStreak();
   const flame = useState(() => new Animated.Value(0))[0];
   useEffect(() => {
     Animated.loop(

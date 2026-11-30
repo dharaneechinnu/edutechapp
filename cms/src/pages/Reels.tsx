@@ -1,0 +1,289 @@
+import { Bookmark, CheckCircle2, Film, Plus } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { api, type Options, type Reel } from '../api'
+import { Confirm, Counts, Drawer, Empty, Field, RowTools, SearchBox, Seg, Spinner, Status, Switch } from '../components/ui'
+import { slugify } from '../lib'
+import { useToast } from '../toast'
+import { useData } from '../useData'
+
+type Sort = 'new' | 'likes' | 'comments'
+const blank = (course = ''): Partial<Reel> => ({
+  slug: '',
+  course,
+  topic: '',
+  title: '',
+  description: '',
+  duration: '0:45',
+  video_url: '',
+  quiz_question: '',
+  quiz_options: ['', ''],
+  quiz_answer: 0,
+  quiz_why: '',
+  is_published: true,
+})
+
+export default function Reels() {
+  const [sort, setSort] = useState<Sort>('new')
+  const [q, setQ] = useState('')
+  const [course, setCourse] = useState('')
+  const [editing, setEditing] = useState<Partial<Reel> | null>(null)
+  const params = new URLSearchParams({ sort: sort === 'new' ? '' : sort, ...(course ? { course__slug: course } : {}) })
+  const { data, error, reload } = useData<Reel[]>(`/cms/reels/?${params}`)
+  const { data: opts } = useData<Options>('/cms/options/')
+
+  const rows = useMemo(() => {
+    const term = q.trim().toLowerCase()
+    return (data ?? []).filter((r) => !term || `${r.title} ${r.topic} ${r.course_title}`.toLowerCase().includes(term))
+  }, [data, q])
+
+  return (
+    <>
+      <div className="page-head">
+        <h1>Reels</h1>
+        <button className="btn" onClick={() => setEditing(blank(opts?.courses[0]?.slug))}>
+          <Plus size={17} /> New reel
+        </button>
+      </div>
+
+      <div className="row" style={{ flexWrap: 'wrap', marginBottom: 14 }}>
+        <SearchBox value={q} onChange={setQ} placeholder="Search reels" />
+        <select className="select" style={{ width: 210 }} value={course} onChange={(e) => setCourse(e.target.value)} aria-label="Course">
+          <option value="">All courses</option>
+          {opts?.courses.map((c) => (
+            <option key={c.slug} value={c.slug}>
+              {c.title}
+            </option>
+          ))}
+        </select>
+        <div className="grow" />
+        <Seg
+          value={sort}
+          onChange={setSort}
+          options={[
+            { value: 'new', label: 'Newest' },
+            { value: 'likes', label: 'Most liked' },
+            { value: 'comments', label: 'Most comments' },
+          ]}
+        />
+      </div>
+
+      <div className="card">
+        {error ? <div className="error-box">{error}</div> : !data ? <Spinner /> : rows.length === 0 ? (
+          <Empty icon={<Film size={30} />} title="No reels" />
+        ) : (
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Reel</th>
+                  <th>Engagement</th>
+                  <th className="hide-sm">Saves</th>
+                  <th className="hide-sm">Quick check</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id} className="click" onClick={() => setEditing(r)}>
+                    <td>
+                      <div className="row">
+                        {r.cover ? <img className="thumb tall" src={r.cover} alt="" /> : <div className="thumb tall"><Film size={18} /></div>}
+                        <div className="grow">
+                          <div style={{ fontWeight: 600 }}>{r.title}</div>
+                          <div className="small muted truncate">
+                            {r.topic} · {r.duration} · {r.course_title}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <Counts likes={r.stats.likes} shares={r.stats.shares} comments={r.stats.comments} />
+                    </td>
+                    <td className="hide-sm">
+                      <span className="counts num">
+                        <span>
+                          <Bookmark size={14} /> {r.stats.saves}
+                        </span>
+                      </span>
+                    </td>
+                    <td className="hide-sm">
+                      {r.stats.answers ? (
+                        <span className="counts num" title={`${r.stats.correct} of ${r.stats.answers} correct`}>
+                          <span>
+                            <CheckCircle2 size={14} /> {Math.round((r.stats.correct / r.stats.answers) * 100)}%
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="muted">—</span>
+                      )}
+                    </td>
+                    <td>
+                      <Status live={r.is_published} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {editing ? (
+        <ReelForm
+          initial={editing}
+          opts={opts}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null)
+            reload()
+          }}
+        />
+      ) : null}
+    </>
+  )
+}
+
+function ReelForm({ initial, opts, onClose, onSaved }: { initial: Partial<Reel>; opts: Options | null; onClose: () => void; onSaved: () => void }) {
+  const toast = useToast()
+  const [r, setR] = useState<Partial<Reel>>({ ...initial, quiz_options: initial.quiz_options?.length ? initial.quiz_options : ['', ''] })
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const [confirm, setConfirm] = useState(false)
+  const isNew = !initial.id
+  const set = (patch: Partial<Reel>) => setR((x) => ({ ...x, ...patch }))
+  const opts2 = r.quiz_options ?? []
+
+  const save = async () => {
+    setBusy(true)
+    setErr(null)
+    const hasQuiz = !!r.quiz_question?.trim()
+    const body = {
+      ...r,
+      slug: r.slug || slugify(r.title ?? ''),
+      quiz_options: hasQuiz ? opts2.map((o) => o.trim()).filter(Boolean) : [],
+      quiz_answer: hasQuiz ? r.quiz_answer : 0,
+    }
+    try {
+      await api(isNew ? '/cms/reels/' : `/cms/reels/${r.id}/`, { method: isNew ? 'POST' : 'PATCH', body })
+      toast(isNew ? 'Reel added' : 'Reel saved')
+      onSaved()
+    } catch (e) {
+      setErr((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const remove = async () => {
+    await api(`/cms/reels/${r.id}/`, { method: 'DELETE' })
+    toast('Reel deleted')
+    onSaved()
+  }
+
+  return (
+    <Drawer
+      title={isNew ? 'New reel' : r.title}
+      onClose={onClose}
+      footer={
+        <>
+          {!isNew ? (
+            <button className="btn outline" style={{ marginRight: 'auto', color: 'var(--danger)' }} onClick={() => setConfirm(true)}>
+              Delete
+            </button>
+          ) : null}
+          <button className="btn outline" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="btn" onClick={save} disabled={busy || !r.title?.trim() || !r.course}>
+            {busy ? 'Saving…' : 'Save'}
+          </button>
+        </>
+      }
+    >
+      {!isNew && r.stats ? (
+        <div className="grid grid-3">
+          {[
+            ['Likes', r.stats.likes],
+            ['Shares', r.stats.shares],
+            ['Comments', r.stats.comments],
+          ].map(([k, v]) => (
+            <div key={k} className="box" style={{ gap: 2 }}>
+              <div className="stat-label">{k}</div>
+              <div className="stat-value num" style={{ fontSize: 20 }}>
+                {v}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <span style={{ fontWeight: 600 }}>Show in app</span>
+        <Switch checked={!!r.is_published} onChange={(v) => set({ is_published: v })} label="Show in app" />
+      </div>
+
+      <Field label="Title">
+        <input className="input" value={r.title} onChange={(e) => set({ title: e.target.value, ...(isNew ? { slug: slugify(e.target.value) } : {}) })} maxLength={80} />
+      </Field>
+      <div className="grid grid-2">
+        <Field label="Course" hint="Its cover is the reel thumbnail">
+          <select className="select" value={r.course} onChange={(e) => set({ course: e.target.value })}>
+            {opts?.courses.map((c) => (
+              <option key={c.slug} value={c.slug}>
+                {c.title}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Topic">
+          <input className="input" value={r.topic} onChange={(e) => set({ topic: e.target.value })} placeholder="e.g. DSA" />
+        </Field>
+        <Field label="Length" hint="m:ss">
+          <input className="input" value={r.duration} onChange={(e) => set({ duration: e.target.value })} pattern="\d{1,2}:\d{2}" />
+        </Field>
+        <Field label="ID" hint="Used in links">
+          <input className="input mono" value={r.slug} onChange={(e) => set({ slug: slugify(e.target.value) })} />
+        </Field>
+      </div>
+      <Field label="Video link">
+        <input className="input" value={r.video_url} onChange={(e) => set({ video_url: e.target.value })} placeholder="https://…" />
+      </Field>
+      <Field label="Description">
+        <textarea className="textarea" value={r.description} onChange={(e) => set({ description: e.target.value })} />
+      </Field>
+
+      <div className="section-title">Quick check (optional)</div>
+      <Field label="Question">
+        <input className="input" value={r.quiz_question} onChange={(e) => set({ quiz_question: e.target.value })} />
+      </Field>
+      <div className="field">
+        <span>Answers · pick the right one</span>
+        <div className="stack" style={{ gap: 8 }} role="radiogroup">
+          {opts2.map((o, i) => (
+            <div className="list-row" key={i}>
+              <input type="radio" name="answer" checked={r.quiz_answer === i} onChange={() => set({ quiz_answer: i })} aria-label={`Answer ${i + 1} is right`} />
+              <input className="input" value={o} onChange={(e) => set({ quiz_options: opts2.map((x, k) => (k === i ? e.target.value : x)) })} />
+              <RowTools
+                label="answer"
+                onDelete={() =>
+                  set({ quiz_options: opts2.filter((_, k) => k !== i), quiz_answer: Math.max(0, (r.quiz_answer ?? 0) - (i <= (r.quiz_answer ?? 0) && r.quiz_answer ? 1 : 0)) })
+                }
+              />
+            </div>
+          ))}
+          {opts2.length < 4 ? (
+            <button type="button" className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={() => set({ quiz_options: [...opts2, ''] })}>
+              <Plus size={15} /> Add answer
+            </button>
+          ) : null}
+        </div>
+      </div>
+      <Field label="Why it's right">
+        <input className="input" value={r.quiz_why} onChange={(e) => set({ quiz_why: e.target.value })} />
+      </Field>
+
+      {err ? <div className="error-box">{err}</div> : null}
+      {confirm ? <Confirm title="Delete this reel?" text="Its likes, shares and comments go too." onYes={remove} onNo={() => setConfirm(false)} /> : null}
+    </Drawer>
+  )
+}

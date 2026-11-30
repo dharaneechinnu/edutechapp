@@ -1,0 +1,23 @@
+from django.urls import path
+from rest_framework.routers import DefaultRouter
+
+from accounts.views import StaffLoginView
+
+from . import views
+
+router = DefaultRouter()
+router.register("courses", views.CourseViewSet, basename="cms-course")
+router.register("reels", views.ReelViewSet, basename="cms-reel")
+router.register("exercises", views.ExerciseViewSet, basename="cms-exercise")
+router.register("videos", views.VideoViewSet, basename="cms-video")
+router.register("notes", views.NoteViewSet, basename="cms-note")
+router.register("notifications", views.NotificationViewSet, basename="cms-notification")
+router.register("comments", views.CommentViewSet, basename="cms-comment")
+router.register("learners", views.LearnerViewSet, basename="cms-learner")
+
+urlpatterns = [
+    path("auth/login/", StaffLoginView.as_view()),
+    path("stats/", views.StatsView.as_view()),
+    path("options/", views.Options.as_view()),
+    *router.urls,
+]

@@ -1,0 +1,118 @@
+import { useCallback, useMemo } from 'react';
+import { isAuthed, setTokens } from '@/api/client';
+import { api } from '@/api/endpoints';
+import { useApp } from './AppStore';
+import { useContent } from './ContentStore';
+
+/**
+ * Things a learner does. Each one updates the screen right away, then tells the server
+ * (when an API is set and the learner is signed in). Server XP wins when it answers.
+ */
+export function useActions() {
+  const { update, toggle, toast, signOut, deleteAccount } = useApp();
+  const { reels, patchReel } = useContent();
+
+  const quiet = useCallback(<T,>(p: Promise<T>, onOk?: (v: T) => void) => {
+    p.then((v) => onOk?.(v)).catch(() => {
+      // Offline: the change stays on this phone and the next sync corrects it.
+    });
+  }, []);
+  const setXp = useCallback((r: { xp: number; streak?: number }) => update(r.streak === undefined ? { xp: r.xp } : { xp: r.xp, streak: r.streak }), [update]);
+
+  return useMemo(
+    () => ({
+      toggleSave(key: string) {
+        const on = toggle('saved', key);
+        toast(on ? 'Saved to My List' : 'Removed from My List');
+        if (isAuthed()) quiet(api.setSaved(key, on));
+        return on;
+      },
+
+      toggleLike(reelId: string) {
+        const on = toggle('liked', reelId);
+        const reel = reels.find((r) => r.id === reelId);
+        if (reel?.likes !== undefined) patchReel(reelId, { likes: Math.max(0, reel.likes + (on ? 1 : -1)) });
+        if (isAuthed()) quiet(api.like(reelId, on), (r) => patchReel(reelId, { likes: r.likes }));
+        return on;
+      },
+
+      share(reelId: string) {
+        const reel = reels.find((r) => r.id === reelId);
+        if (reel?.shares !== undefined) patchReel(reelId, { shares: reel.shares + 1 });
+        quiet(api.share(reelId), (r) => patchReel(reelId, { shares: r.shares }));
+      },
+
+      answerQuiz(reelId: string, answer: number, correct: boolean) {
+        if (isAuthed()) quiet(api.quiz(reelId, answer), setXp);
+        else if (correct) update((s) => ({ xp: s.xp + 5 }));
+      },
+
+      markNoteRead(noteId: string) {
+        update((s) => ({ notesRead: { ...s.notesRead, [noteId]: true }, ...(isAuthed() ? {} : { xp: s.xp + 10 }) }));
+        if (isAuthed()) quiet(api.noteRead(noteId), setXp);
+      },
+
+      videoProgress(videoId: string, percent: number) {
+        if (isAuthed()) quiet(api.videoProgress(videoId, Math.round(percent)), setXp);
+        else if (percent >= 100) update((s) => ({ xp: s.xp + 20 }));
+      },
+
+      finishPractice(setId: string, score: number, total: number, seconds: number, localXp: number) {
+        update((s) => ({ practisedToday: true, ...(isAuthed() ? {} : { xp: s.xp + localXp }) }));
+        if (isAuthed()) quiet(api.attempt(setId, score, total, seconds), setXp);
+      },
+
+      /** Finishing something opened from a course lesson counts that lesson as done. */
+      lessonDone(lessonId: string | number | undefined) {
+        const id = Number(lessonId);
+        if (isAuthed() && Number.isFinite(id) && id > 0) quiet(api.lessonDone(id), setXp);
+      },
+
+      readNotification(id: string) {
+        update((s) => ({ notifRead: { ...s.notifRead, [id]: true } }));
+        if (isAuthed()) quiet(api.readNotifications({ ids: [id] }));
+      },
+
+      readAllNotifications(ids: string[]) {
+        update({ notifRead: Object.fromEntries(ids.map((i) => [i, true])) });
+        if (isAuthed()) quiet(api.readNotifications({ all: true }));
+      },
+
+      saveProfile(patch: { name?: string; stage?: string | null; interests?: string[]; dailyMin?: number; reminder?: string; language?: string }) {
+        update(patch);
+        if (!isAuthed()) return;
+        const body = {
+          ...(patch.name !== undefined ? { name: patch.name } : {}),
+          ...(patch.stage ? { stage: patch.stage } : {}),
+          ...(patch.interests ? { interests: patch.interests } : {}),
+          ...(patch.dailyMin ? { daily_min: patch.dailyMin } : {}),
+          ...(patch.reminder ? { reminder: patch.reminder } : {}),
+          ...(patch.language ? { language: patch.language } : {}),
+        };
+        if (Object.keys(body).length) quiet(api.updateMe(body));
+      },
+
+      async logOut() {
+        if (isAuthed()) update({ saved: {}, liked: {}, notesRead: {}, notifRead: {}, xp: 0, streak: null, name: '', stage: null, interests: [] });
+        await setTokens(null);
+        signOut();
+      },
+
+      /** Deletes on the server first; only clears the phone when that worked (or there is no server). */
+      async deleteAccount(): Promise<boolean> {
+        if (isAuthed()) {
+          try {
+            await api.deleteMe();
+          } catch (e) {
+            toast((e as Error).message);
+            return false;
+          }
+        }
+        await setTokens(null);
+        deleteAccount();
+        return true;
+      },
+    }),
+    [toggle, toast, quiet, reels, patchReel, setXp, update, signOut, deleteAccount],
+  );
+}

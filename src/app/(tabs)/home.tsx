@@ -2,11 +2,13 @@ import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Card, FadeIn, IconButton, ProgressBar, Row, Screen, SectionHeader, Tap, Txt, type IconName } from '@/components/ui';
-import { courseById, courses, notifications, streakDays, weekMinutes } from '@/data/content';
+import { currentLesson, weekMinutes } from '@/data/content';
 import { images } from '@/data/images';
-import { useApp } from '@/store/AppStore';
+import { useContent } from '@/store/ContentStore';
+import { lessonHref, lessonVerb } from '@/store/lessonRoute';
+import { useApp, useStreak } from '@/store/AppStore';
 import { brand, font } from '@/theme/tokens';
 
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -14,10 +16,11 @@ const TODAY = 3;
 
 export default function Home() {
   const { colors: c, state, isDark } = useApp();
+  const { courses, notes, exercises, notifications, coverOf, source, refreshing, refresh } = useContent();
   const hour = new Date().getHours();
   const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const name = state.name || 'Learner';
-  const streak = streakDays(state.practisedToday);
+  const streak = useStreak();
   const unread = notifications.filter((n) => !state.notifRead[n.id]).length;
   const interests = state.interests.length ? state.interests : ['C++', 'Data Science'];
 
@@ -28,23 +31,37 @@ export default function Home() {
     { label: 'Reels', icon: 'film', bg: c.greenSoft, fg: c.greenText, go: () => router.navigate('/reels') },
   ];
 
-  const plan = [
-    { title: 'Variables & types', type: 'Watch', meta: '5 min', state: 'done' as const, go: () => router.push('/course/cpp') },
-    { title: 'Pointers, visually', type: 'Watch', meta: '6 min', state: 'current' as const, go: () => router.push('/player/cpp') },
-    { title: 'Pointers practice', type: 'Practise', meta: '4 questions · 5 min', state: state.practisedToday ? ('done' as const) : ('todo' as const), go: () => router.push('/exercise/cpp') },
-    { title: 'Big-O cheat sheet', type: 'Read', meta: '2 min', state: state.notesRead.d1 ? ('done' as const) : ('todo' as const), go: () => router.push('/note/d1') },
-  ];
-  const planDone = plan.filter((p) => p.state === 'done').length;
 
   const wmax = Math.max(...weekMinutes, state.dailyMin) * 1.2;
   const total = weekMinutes.reduce((a, b) => a + b, 0);
   const goalY = (state.dailyMin / wmax) * 88;
 
-  const myCourses: [string, number][] = [['cpp', 3], ['ds', 6], ['da', 2]];
+  // Courses in progress first; with no progress yet, the learner's interests.
+  const started = courses.filter((x) => x.done > 0 && x.done < x.lessons).sort((a, b) => b.done / b.lessons - a.done / a.lessons);
+  const myCourses = (started.length ? started : [...courses].sort((a, b) => Number(interests.includes(b.tag)) - Number(interests.includes(a.tag)))).slice(0, 3);
+
+  // Today's plan: the next lesson in the main course, one practice set, one quick read.
+  type PlanItem = { title: string; type: string; meta: string; state: 'done' | 'current' | 'todo'; go: () => void };
+  const focus = myCourses[0];
+  const next = focus ? currentLesson(focus).lesson : null;
+  const practice = exercises.find((e) => e.status !== 'Done') ?? exercises[0];
+  const reading = notes.find((n) => !state.notesRead[n.id]) ?? notes[0];
+  const plan: PlanItem[] = [];
+  if (focus && next) {
+    const href = lessonHref(focus, next, { notes, exercises });
+    plan.push({ title: next.title, type: lessonVerb[next.type], meta: next.meta, state: next.state === 'done' ? 'done' : 'current', go: () => (href ? router.push(href) : router.push(`/course/${focus.id}`)) });
+  }
+  if (practice) {
+    plan.push({ title: practice.title, type: 'Practise', meta: `${practice.questions.length} questions`, state: state.practisedToday ? 'done' : 'todo', go: () => router.push(`/exercise/${practice.id}`) });
+  }
+  if (reading) {
+    plan.push({ title: reading.title, type: 'Read', meta: reading.read, state: state.notesRead[reading.id] ? 'done' : 'todo', go: () => router.push(`/note/${reading.id}`) });
+  }
+  const planDone = plan.filter((p) => p.state === 'done').length;
   const picks = [...courses].sort((a, b) => Number(interests.includes(b.tag)) - Number(interests.includes(a.tag))).slice(0, 4);
 
   return (
-    <Screen bottomSpace={110}>
+    <Screen bottomSpace={110} refreshControl={source === 'sample' ? undefined : <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={brand.primary} colors={[brand.primary]} />}>
       <Row gap={12}>
         <Pressable onPress={() => router.navigate('/settings')} accessibilityRole="button" accessibilityLabel="Open settings">
           <Image source={images.avatarUser} style={{ width: 44, height: 44, borderRadius: 22 }} />
@@ -140,16 +157,17 @@ export default function Home() {
 
       <SectionHeader title="Continue learning" action="See all" onAction={() => router.navigate('/library?tab=video')} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }} snapToInterval={292} decelerationRate="fast">
-        {myCourses.map(([id, done]) => {
-          const course = courseById(id);
-          const pct = done / course.lessons;
+        {myCourses.map((course) => {
+          const id = course.id;
+          const done = course.done;
+          const pct = course.lessons ? done / course.lessons : 0;
           return (
             <Tap key={id} onPress={() => router.push(`/course/${id}`)} accessibilityRole="button" accessibilityLabel={`${course.title}, ${Math.round(pct * 100)} percent`}>
               <Card style={{ width: 280, padding: 12, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-                <Image source={images.cover[course.id]} style={{ width: 72, height: 72, borderRadius: 16 }} contentFit="cover" />
+                <Image source={coverOf(course.id)} style={{ width: 72, height: 72, borderRadius: 16 }} contentFit="cover" />
                 <View style={{ flex: 1, gap: 6 }}>
                   <Txt variant="title" numberOfLines={2} style={{ fontSize: 14.5 }}>{course.title}</Txt>
-                  <Txt variant="caption" muted>Lesson {done + 1} of {course.lessons}</Txt>
+                  <Txt variant="caption" muted>{done ? `Lesson ${Math.min(done + 1, course.lessons)} of ${course.lessons}` : `${course.lessons} lessons · Start`}</Txt>
                   <Row gap={8}>
                     <View style={{ flex: 1 }}><ProgressBar value={pct} /></View>
                     <Txt variant="caption" color={c.primaryText} style={{ fontFamily: font.bold }}>{Math.round(pct * 100)}%</Txt>
@@ -166,7 +184,7 @@ export default function Home() {
         {picks.map((course) => (
           <Tap key={course.id} onPress={() => router.push(`/course/${course.id}`)} style={{ width: '47.5%' }} accessibilityRole="button" accessibilityLabel={course.title}>
             <Card style={{ overflow: 'hidden' }}>
-              <Image source={images.cover[course.id]} style={{ height: 96 }} contentFit="cover" />
+              <Image source={coverOf(course.id)} style={{ height: 96 }} contentFit="cover" />
               <View style={{ padding: 12, gap: 4 }}>
                 <Txt variant="overline" color={c.purpleText} style={{ fontSize: 10.5 }}>{course.tag}</Txt>
                 <Txt variant="title" numberOfLines={2} style={{ fontSize: 14 }}>{course.title}</Txt>

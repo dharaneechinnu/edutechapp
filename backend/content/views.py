@@ -1,0 +1,135 @@
+from django.db.models import Count, Prefetch, Q
+from rest_framework import generics
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from accounts.serializers import MeSerializer
+
+from .models import Course, ExerciseSet, Lesson, Module, Note, Notification, Reel, Video
+from .serializers import (
+    CourseSerializer,
+    Ctx,
+    ExerciseSerializer,
+    NoteSerializer,
+    NotificationSerializer,
+    ReelSerializer,
+    VideoSerializer,
+)
+
+
+def courses_qs():
+    lessons = Lesson.objects.select_related("video", "note", "exercise")
+    return Course.objects.live().prefetch_related(
+        Prefetch("modules", queryset=Module.objects.prefetch_related(Prefetch("lessons", queryset=lessons))),
+        "notes",
+    )
+
+
+def reels_qs():
+    return (
+        Reel.objects.live()
+        .select_related("course")
+        .annotate(
+            n_likes=Count("likes", distinct=True),
+            n_shares=Count("shares", distinct=True),
+            n_comments=Count("comments", filter=Q(comments__is_hidden=False), distinct=True),
+        )
+    )
+
+
+def videos_qs():
+    return Video.objects.live().select_related("course")
+
+
+def notes_qs():
+    return Note.objects.live().select_related("course")
+
+
+def exercises_qs():
+    return ExerciseSet.objects.live().prefetch_related("questions")
+
+
+class ContentMixin:
+    """Content is public. Signed-in users also get their likes, saves and progress."""
+
+    permission_classes = [AllowAny]
+
+    def get_serializer_context(self):
+        return {**super().get_serializer_context(), "ctx": Ctx(self.request.user)}
+
+
+class CourseList(ContentMixin, generics.ListAPIView):
+    serializer_class = CourseSerializer
+    queryset = courses_qs()
+
+
+class CourseDetail(ContentMixin, generics.RetrieveAPIView):
+    serializer_class = CourseSerializer
+    queryset = courses_qs()
+    lookup_field = "slug"
+
+
+class ReelList(ContentMixin, generics.ListAPIView):
+    serializer_class = ReelSerializer
+    queryset = reels_qs()
+
+
+class ReelDetail(ContentMixin, generics.RetrieveAPIView):
+    serializer_class = ReelSerializer
+    queryset = reels_qs()
+    lookup_field = "slug"
+
+
+class VideoList(ContentMixin, generics.ListAPIView):
+    serializer_class = VideoSerializer
+    queryset = videos_qs()
+
+
+class NoteList(ContentMixin, generics.ListAPIView):
+    serializer_class = NoteSerializer
+    queryset = notes_qs()
+
+
+class NoteDetail(ContentMixin, generics.RetrieveAPIView):
+    serializer_class = NoteSerializer
+    queryset = notes_qs()
+    lookup_field = "slug"
+
+
+class ExerciseList(ContentMixin, generics.ListAPIView):
+    serializer_class = ExerciseSerializer
+    queryset = exercises_qs()
+
+
+class ExerciseDetail(ContentMixin, generics.RetrieveAPIView):
+    serializer_class = ExerciseSerializer
+    queryset = exercises_qs()
+    lookup_field = "slug"
+
+
+class Bootstrap(APIView):
+    """Everything the app needs on launch, in one request."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        ctx = Ctx(request.user)
+        c = {"request": request, "ctx": ctx}
+        data = {
+            "courses": CourseSerializer(courses_qs(), many=True, context=c).data,
+            "videos": VideoSerializer(videos_qs(), many=True, context=c).data,
+            "notes": NoteSerializer(notes_qs(), many=True, context=c).data,
+            "reels": ReelSerializer(reels_qs(), many=True, context=c).data,
+            "exercises": ExerciseSerializer(exercises_qs(), many=True, context=c).data,
+            "notifications": NotificationSerializer(Notification.objects.filter(is_published=True)[:30], many=True, context=c).data,
+            "me": None,
+        }
+        if ctx.authed:
+            data["me"] = {
+                **MeSerializer(request.user).data,
+                "saved": sorted(ctx.saved),
+                "liked": [r["id"] for r in data["reels"] if r["liked"]],
+                "notesRead": sorted(ctx.read),
+            }
+        return Response(data)

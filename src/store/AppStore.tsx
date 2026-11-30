@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useColorScheme } from 'react-native';
+import { streakDays } from '@/data/content';
 import { dark, light, type Palette } from '@/theme/tokens';
 
 export type ThemePref = 'system' | 'light' | 'dark';
@@ -28,6 +29,8 @@ export type AppState = {
   freezeOn: boolean;
   practisedToday: boolean;
   xp: number;
+  /** Day streak from the server; null in offline demo mode. */
+  streak: number | null;
   lastResult: { setId: string; score: number; total: number; seconds: number } | null;
 };
 
@@ -53,6 +56,7 @@ const initial: AppState = {
   freezeOn: false,
   practisedToday: false,
   xp: 180,
+  streak: null,
   lastResult: null,
 };
 
@@ -60,7 +64,7 @@ const STORAGE_KEY = 'curiomate:state:v1';
 // Fields that survive an app restart.
 const PERSISTED: (keyof AppState)[] = [
   'signedIn', 'onboarded', 'phone', 'name', 'stage', 'interests', 'dailyMin', 'reminder', 'themePref', 'saved', 'liked',
-  'notesRead', 'downloads', 'notifRead', 'notifOn', 'language', 'privacy', 'freezeOn', 'xp',
+  'notesRead', 'downloads', 'notifRead', 'notifOn', 'language', 'privacy', 'freezeOn', 'xp', 'streak',
 ];
 
 type Ctx = {
@@ -145,3 +149,9 @@ export function useApp() {
 }
 
 export const useColors = () => useApp().colors;
+
+/** Server streak when signed in to the API; the demo streak otherwise. */
+export function useStreak() {
+  const { state } = useApp();
+  return state.streak ?? streakDays(state.practisedToday);
+}
