@@ -30,7 +30,7 @@ export default function Result() {
   useEffect(() => {
     if (!applied.current) {
       applied.current = true;
-      learn.finishPractice(set.id, r.score, r.total, r.seconds, earned);
+      learn.finishPractice(set.id, r.answers ?? [], r.seconds, earned);
       learn.lessonDone(lesson);
     }
     Animated.parallel([

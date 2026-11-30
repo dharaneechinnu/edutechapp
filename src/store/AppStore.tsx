@@ -31,7 +31,7 @@ export type AppState = {
   xp: number;
   /** Day streak from the server; null in offline demo mode. */
   streak: number | null;
-  lastResult: { setId: string; score: number; total: number; seconds: number } | null;
+  lastResult: { setId: string; score: number; total: number; seconds: number; answers?: number[] } | null;
 };
 
 const initial: AppState = {

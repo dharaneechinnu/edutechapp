@@ -57,9 +57,9 @@ export function useActions() {
         else if (percent >= 100) update((s) => ({ xp: s.xp + 20 }));
       },
 
-      finishPractice(setId: string, score: number, total: number, seconds: number, localXp: number) {
+      finishPractice(setId: string, answers: number[], seconds: number, localXp: number) {
         update((s) => ({ practisedToday: true, ...(isAuthed() ? {} : { xp: s.xp + localXp }) }));
-        if (isAuthed()) quiet(api.attempt(setId, score, total, seconds), setXp);
+        if (isAuthed() && answers.length) quiet(api.attempt(setId, answers, seconds), setXp);
       },
 
       /** Finishing something opened from a course lesson counts that lesson as done. */

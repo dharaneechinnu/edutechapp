@@ -37,8 +37,9 @@ export default function Home() {
   const goalY = (state.dailyMin / wmax) * 88;
 
   // Courses in progress first; with no progress yet, the learner's interests.
-  const started = courses.filter((x) => x.done > 0 && x.done < x.lessons).sort((a, b) => b.done / b.lessons - a.done / a.lessons);
-  const myCourses = (started.length ? started : [...courses].sort((a, b) => Number(interests.includes(b.tag)) - Number(interests.includes(a.tag)))).slice(0, 3);
+  const withLessons = courses.filter((x) => x.lessons > 0);
+  const started = withLessons.filter((x) => x.done > 0 && x.done < x.lessons).sort((a, b) => b.done / b.lessons - a.done / a.lessons);
+  const myCourses = (started.length ? started : [...withLessons].sort((a, b) => Number(interests.includes(b.tag)) - Number(interests.includes(a.tag)))).slice(0, 3);
 
   // Today's plan: the next lesson in the main course, one practice set, one quick read.
   type PlanItem = { title: string; type: string; meta: string; state: 'done' | 'current' | 'todo'; go: () => void };
