@@ -54,8 +54,9 @@ export const api = {
   setSaved: (key: string, saved: boolean) => request<{ saved: boolean }>('/saved/', { method: 'POST', body: { key, saved } }),
   noteRead: (note: string) => request<XpResult>(`/notes/${note}/read/`, { method: 'POST' }),
   videoProgress: (video: string, percent: number) => request<XpResult & { percent: number }>(`/videos/${video}/progress/`, { method: 'POST', body: { percent } }),
-  attempt: (set: string, score: number, total: number, seconds: number) =>
-    request<XpResult & { streak: number }>(`/exercises/${set}/attempts/`, { method: 'POST', body: { score, total, seconds } }),
+  /** The server grades the answers; the app's own score is only for showing the result. */
+  attempt: (set: string, answers: number[], seconds: number) =>
+    request<XpResult & { score: number; total: number }>(`/exercises/${set}/attempts/`, { method: 'POST', body: { answers, seconds } }),
   lessonDone: (lesson: number) => request<XpResult>(`/lessons/${lesson}/done/`, { method: 'POST' }),
   readNotifications: (body: { ids: string[] } | { all: true }) => request<{ ok: boolean }>('/notifications/read/', { method: 'POST', body }),
 };

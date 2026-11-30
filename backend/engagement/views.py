@@ -21,6 +21,28 @@ def live_reel(slug):
     return get_object_or_404(Reel.objects.live(), slug=slug)
 
 
+# ---------- lesson order ----------
+# A lesson counts as done only when every lesson before it in the course is done (the app shows the rest as locked).
+
+def unlocked(user, lesson: Lesson) -> bool:
+    ordered = Lesson.objects.filter(module__course_id=lesson.module.course_id).order_by("module__order", "module_id", "order", "id")
+    done = set(LessonDone.objects.filter(user=user, lesson__module__course_id=lesson.module.course_id).values_list("lesson_id", flat=True))
+    for item in ordered.values_list("id", flat=True):
+        if item == lesson.id:
+            return True
+        if item not in done:
+            return False
+    return False
+
+
+def complete(user, lesson: Lesson) -> bool:
+    """Mark a lesson done if it's unlocked. Returns True when it's newly done."""
+    if LessonDone.objects.filter(user=user, lesson=lesson).exists() or not unlocked(user, lesson):
+        return False
+    _, new = LessonDone.objects.get_or_create(user=user, lesson=lesson)
+    return new
+
+
 # ---------- reels: like, share, quick check ----------
 
 class LikeView(APIView):
@@ -151,8 +173,8 @@ class NoteReadView(APIView):
         _, first = NoteRead.objects.get_or_create(user=request.user, note=note)
         earned = XP_NOTE if first else 0
         if first:
-            for lesson in note.lessons.all():
-                LessonDone.objects.get_or_create(user=request.user, lesson=lesson)
+            for lesson in note.lessons.select_related("module"):
+                complete(request.user, lesson)
         request.user.mark_active(earned)
         return Response({"read": True, "xp_earned": earned, "xp": request.user.xp, "streak": request.user.streak})
 
@@ -173,31 +195,27 @@ class VideoProgressView(APIView):
             row.percent = max(row.percent, percent)
             row.save(update_fields=["percent", "updated"])
             if finished_now:
-                for lesson in video.lessons.all():
-                    _, new = LessonDone.objects.get_or_create(user=request.user, lesson=lesson)
-                    earned += XP_LESSON if new else 0
+                for lesson in video.lessons.select_related("module"):
+                    earned += XP_LESSON if complete(request.user, lesson) else 0
         request.user.mark_active(earned)
         return Response({"percent": row.percent, "xp_earned": earned, "xp": request.user.xp, "streak": request.user.streak})
 
 
 class LessonDoneView(APIView):
     def post(self, request, pk):
-        lesson = get_object_or_404(Lesson, pk=pk, module__course__is_published=True)
-        _, new = LessonDone.objects.get_or_create(user=request.user, lesson=lesson)
-        earned = XP_LESSON if new else 0
+        lesson = get_object_or_404(Lesson.objects.select_related("module"), pk=pk, module__course__is_published=True)
+        if not LessonDone.objects.filter(user=request.user, lesson=lesson).exists() and not unlocked(request.user, lesson):
+            return Response({"detail": "Finish the lessons before this one first."}, status=status.HTTP_403_FORBIDDEN)
+        earned = XP_LESSON if complete(request.user, lesson) else 0
         request.user.mark_active(earned)
         return Response({"done": True, "xp_earned": earned, "xp": request.user.xp, "streak": request.user.streak})
 
 
 class AttemptIn(serializers.Serializer):
-    score = serializers.IntegerField(min_value=0)
-    total = serializers.IntegerField(min_value=1)
-    seconds = serializers.IntegerField(min_value=0, required=False, default=0)
+    """The learner's chosen option for each question, in order. The server grades them."""
 
-    def validate(self, data):
-        if data["score"] > data["total"]:
-            raise serializers.ValidationError("score cannot be more than total.")
-        return data
+    answers = serializers.ListField(child=serializers.IntegerField(min_value=0), max_length=200)
+    seconds = serializers.IntegerField(min_value=0, required=False, default=0)
 
 
 class AttemptView(APIView):
@@ -206,14 +224,19 @@ class AttemptView(APIView):
         s = AttemptIn(data=request.data)
         s.is_valid(raise_exception=True)
         d = s.validated_data
-        total = ex.questions.count() or d["total"]
-        score = min(d["score"], total)
+        questions = list(ex.questions.all())
+        if not questions:
+            return Response({"detail": "This activity has no questions yet."}, status=status.HTTP_400_BAD_REQUEST)
+        if len(d["answers"]) != len(questions):
+            return Response({"answers": [f"Send one answer for each of the {len(questions)} questions."]}, status=status.HTTP_400_BAD_REQUEST)
+        total = len(questions)
+        score = sum(1 for q, a in zip(questions, d["answers"]) if a == q.answer)
         # XP only for beating your own best on this set, so repeating a set can't farm XP.
         best = Attempt.objects.filter(user=request.user, exercise=ex).aggregate(m=Max("xp_earned"))["m"] or 0
         earned = max(0, round(ex.xp * score / total) - best)
         Attempt.objects.create(user=request.user, exercise=ex, score=score, total=total, seconds=d["seconds"], xp_earned=earned)
-        for lesson in ex.lessons.all():
-            LessonDone.objects.get_or_create(user=request.user, lesson=lesson)
+        for lesson in ex.lessons.select_related("module"):
+            complete(request.user, lesson)
         request.user.mark_active(earned)
         return Response({"score": score, "total": total, "xp_earned": earned, "xp": request.user.xp, "streak": request.user.streak})
 

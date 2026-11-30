@@ -223,7 +223,9 @@ export const currentLesson = (c: Course) => {
       if (l.state === 'current') return { lesson: l, number: n };
     }
   }
-  return { lesson: c.modules[0].lessons[0], number: 1 };
+  // A course with no lessons yet (possible from the CMS) gets a harmless placeholder.
+  const first = c.modules.find((m) => m.lessons.length)?.lessons[0];
+  return { lesson: first ?? { title: 'Lessons coming soon', type: 'video' as const, meta: '', state: 'locked' as const }, number: first ? 1 : 0 };
 };
 
 export const tracks = ['C++', 'DSA', 'Python', 'Data Science', 'Data Analysis', 'SQL', 'Full Stack', 'React', 'AI Engineering', 'Machine Learning', 'Java', 'Git & GitHub'];

@@ -109,6 +109,26 @@ class ApiTests(TestCase):
         Comment.objects.update(is_hidden=True)
         self.assertEqual(anon.get("/api/reels/r1/comments/").data["count"], 0)
 
+    def test_lessons_unlock_in_order(self):
+        self.login()
+        course = Course.objects.filter(is_published=True, modules__lessons__isnull=False).distinct().first()
+        lessons = list(Lesson.objects.filter(module__course=course).order_by("module__order", "module_id", "order", "id"))
+        first, second, third = lessons[:3]
+        self.assertEqual(self.c.post(f"/api/lessons/{third.id}/done/").status_code, 403, "locked lesson")
+        self.assertFalse(LessonDone.objects.filter(lesson=third).exists())
+        r = self.c.post(f"/api/lessons/{first.id}/done/")
+        self.assertEqual((r.status_code, r.data["xp_earned"]), (200, 20))
+        self.assertEqual(self.c.post(f"/api/lessons/{first.id}/done/").data["xp_earned"], 0, "only once")
+        self.assertEqual(self.c.post(f"/api/lessons/{second.id}/done/").status_code, 200, "next one is unlocked")
+        self.assertEqual(self.c.post(f"/api/lessons/{third.id}/done/").status_code, 200)
+
+    def test_linked_content_skips_locked_lessons(self):
+        self.login()
+        lesson = Lesson.objects.filter(video__isnull=False, order__gt=0).select_related("video").first()
+        r = self.c.post(f"/api/videos/{lesson.video.slug}/progress/", {"percent": 100}, format="json")
+        self.assertEqual(r.data["percent"], 100)
+        self.assertFalse(LessonDone.objects.filter(lesson=lesson).exists(), "watching a video can't skip ahead")
+
     def test_saves_and_unknown_items(self):
         self.login()
         self.assertTrue(self.c.post("/api/saved/", {"key": "r:r2"}, format="json").data["saved"])
@@ -119,21 +139,25 @@ class ApiTests(TestCase):
 
     def test_progress_and_xp(self):
         self.login()
-        r = self.c.post("/api/exercises/cpp/attempts/", {"score": 3, "total": 4, "seconds": 90}, format="json")
-        self.assertEqual(r.data["xp_earned"], 30)
+        from content.models import ExerciseSet
+
+        key = list(ExerciseSet.objects.get(slug="cpp").questions.order_by("order").values_list("answer", flat=True))
+        three = key[:3] + [key[3] + 1]  # one wrong answer
+        r = self.c.post("/api/exercises/cpp/attempts/", {"answers": three, "seconds": 90}, format="json")
+        self.assertEqual((r.data["score"], r.data["total"], r.data["xp_earned"]), (3, 4, 30), "server grades the answers")
         self.assertEqual(r.data["streak"], 1)
-        again = self.c.post("/api/exercises/cpp/attempts/", {"score": 3, "total": 4}, format="json")
+        again = self.c.post("/api/exercises/cpp/attempts/", {"answers": three}, format="json")
         self.assertEqual(again.data["xp_earned"], 0, "repeating a set earns nothing")
-        better = self.c.post("/api/exercises/cpp/attempts/", {"score": 4, "total": 4}, format="json")
+        better = self.c.post("/api/exercises/cpp/attempts/", {"answers": key}, format="json")
         self.assertEqual(better.data["xp_earned"], 10, "only the improvement counts")
-        r = self.c.post("/api/exercises/cpp/attempts/", {"score": 9, "total": 4}, format="json")
-        self.assertEqual(r.status_code, 400)
+        # A made-up score is ignored, and the answer count must match.
+        self.assertEqual(self.c.post("/api/exercises/cpp/attempts/", {"score": 4, "total": 4}, format="json").status_code, 400)
+        self.assertEqual(self.c.post("/api/exercises/cpp/attempts/", {"answers": key[:2]}, format="json").status_code, 400)
         r = self.c.post("/api/notes/d1/read/")
         self.assertEqual(r.data["xp_earned"], 10)
         self.assertEqual(self.c.post("/api/notes/d1/read/").data["xp_earned"], 0, "XP for a note only once")
         r = self.c.post("/api/videos/v1/progress/", {"percent": 100}, format="json")
         self.assertEqual(r.data["percent"], 100)
-        self.assertTrue(LessonDone.objects.filter(lesson__video__slug="v1").exists())
         from content.models import Reel
 
         Reel.objects.filter(slug="r2").update(quiz_question="")
@@ -141,6 +165,8 @@ class ApiTests(TestCase):
         r = self.c.post("/api/reels/r1/quiz/", {"answer": 0}, format="json")
         self.assertEqual((r.data["correct"], r.data["xp_earned"]), (True, 5))
         self.assertEqual(self.c.post("/api/reels/r1/quiz/", {"answer": 0}, format="json").data["xp_earned"], 0)
+        first = Lesson.objects.filter(module__course__slug="cpp").order_by("module__order", "order").first()
+        self.assertEqual(self.c.post(f"/api/lessons/{first.id}/done/").status_code, 200)
         course = next(c for c in self.c.get("/api/bootstrap/").data["courses"] if c["id"] == "cpp")
         self.assertGreater(course["done"], 0)
 
