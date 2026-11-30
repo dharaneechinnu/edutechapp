@@ -1,0 +1,55 @@
+import type { Course, ExerciseSet, Note, Notif, Reel, Video } from '@/data/content';
+import { request } from './client';
+
+export type Profile = {
+  id: number;
+  phone: string;
+  name: string;
+  stage: string;
+  interests: string[];
+  daily_min: number;
+  reminder: string;
+  language: string;
+  xp: number;
+  streak: number;
+};
+
+export type Bootstrap = {
+  courses: Course[];
+  videos: Video[];
+  notes: Note[];
+  reels: Reel[];
+  exercises: ExerciseSet[];
+  notifications: Notif[];
+  me: (Profile & { saved: string[]; liked: string[]; notesRead: string[] }) | null;
+};
+
+export type CommentItem = { id: number; text: string; name: string; mine: boolean; time: string };
+type XpResult = { xp_earned: number; xp: number; streak: number };
+
+export const api = {
+  requestOtp: (phone: string) =>
+    request<{ sent: boolean; debug_code?: string }>('/auth/otp/request/', { method: 'POST', body: { phone }, auth: false }),
+  verifyOtp: (phone: string, code: string) =>
+    request<{ access: string; refresh: string; is_new: boolean; user: Profile }>('/auth/otp/verify/', { method: 'POST', body: { phone, code }, auth: false }),
+
+  bootstrap: () => request<Bootstrap>('/bootstrap/'),
+  updateMe: (patch: Partial<Pick<Profile, 'name' | 'stage' | 'interests' | 'daily_min' | 'reminder' | 'language'>>) =>
+    request<Profile>('/me/', { method: 'PATCH', body: patch }),
+  deleteMe: () => request<void>('/me/', { method: 'DELETE' }),
+
+  like: (reel: string, liked: boolean) => request<{ liked: boolean; likes: number }>(`/reels/${reel}/like/`, { method: 'POST', body: { liked } }),
+  share: (reel: string) => request<{ shares: number }>(`/reels/${reel}/share/`, { method: 'POST' }),
+  quiz: (reel: string, answer: number) => request<XpResult & { correct: boolean }>(`/reels/${reel}/quiz/`, { method: 'POST', body: { answer } }),
+  comments: (reel: string) => request<{ count: number; results: CommentItem[] }>(`/reels/${reel}/comments/`),
+  addComment: (reel: string, text: string) => request<CommentItem>(`/reels/${reel}/comments/`, { method: 'POST', body: { text } }),
+  deleteComment: (id: number) => request<void>(`/comments/${id}/`, { method: 'DELETE' }),
+
+  setSaved: (key: string, saved: boolean) => request<{ saved: boolean }>('/saved/', { method: 'POST', body: { key, saved } }),
+  noteRead: (note: string) => request<XpResult>(`/notes/${note}/read/`, { method: 'POST' }),
+  videoProgress: (video: string, percent: number) => request<XpResult & { percent: number }>(`/videos/${video}/progress/`, { method: 'POST', body: { percent } }),
+  attempt: (set: string, score: number, total: number, seconds: number) =>
+    request<XpResult & { streak: number }>(`/exercises/${set}/attempts/`, { method: 'POST', body: { score, total, seconds } }),
+  lessonDone: (lesson: number) => request<XpResult>(`/lessons/${lesson}/done/`, { method: 'POST' }),
+  readNotifications: (body: { ids: string[] } | { all: true }) => request<{ ok: boolean }>('/notifications/read/', { method: 'POST', body }),
+};

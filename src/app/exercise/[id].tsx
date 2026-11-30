@@ -5,12 +5,13 @@ import React, { useEffect, useState } from 'react';
 import { Animated, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, IconButton, ProgressBar, Row, Sheet, Txt } from '@/components/ui';
-import { exerciseById } from '@/data/content';
+import { useContent } from '@/store/ContentStore';
 import { useApp } from '@/store/AppStore';
 import { brand, font } from '@/theme/tokens';
 
 export default function Exercise() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, lesson } = useLocalSearchParams<{ id: string; lesson?: string }>();
+  const { exerciseById } = useContent();
   const set = exerciseById(id ?? 'cpp');
   const { colors: c, update } = useApp();
   const insets = useSafeAreaInsets();
@@ -51,7 +52,7 @@ export default function Exercise() {
       // Runs from the Continue button's press handler, not during render.
       // eslint-disable-next-line react-hooks/purity
       update({ lastResult: { setId: set.id, score: final, total: set.questions.length, seconds: Math.round((Date.now() - started) / 1000) } });
-      router.replace('/result');
+      router.replace({ pathname: '/result', params: lesson ? { lesson } : {} });
       return;
     }
     setI(i + 1);

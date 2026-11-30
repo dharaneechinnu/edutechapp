@@ -1,0 +1,204 @@
+// Small fetch wrapper for the Curiomate API (staff endpoints live under /api/cms/).
+
+const BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
+const KEY = 'curiomate.cms.auth'
+
+type Tokens = { access: string; refresh: string; user: { name: string; email: string } }
+
+export const auth = {
+  get(): Tokens | null {
+    try {
+      const raw = localStorage.getItem(KEY)
+      return raw ? (JSON.parse(raw) as Tokens) : null
+    } catch {
+      return null
+    }
+  },
+  set(t: Tokens | null) {
+    try {
+      if (t) localStorage.setItem(KEY, JSON.stringify(t))
+      else localStorage.removeItem(KEY)
+    } catch {
+      /* storage blocked: session stays in memory only */
+    }
+  },
+}
+
+export class ApiError extends Error {
+  status: number
+  data: unknown
+  constructor(status: number, data: unknown) {
+    super(errorText(data) || `Request failed (${status})`)
+    this.status = status
+    this.data = data
+  }
+}
+
+/** Turn DRF error bodies into one short readable line. */
+function errorText(data: unknown): string {
+  if (!data) return ''
+  if (typeof data === 'string') return data
+  if (Array.isArray(data)) return data.map(errorText).filter(Boolean).join(' ')
+  if (typeof data === 'object') {
+    const d = data as Record<string, unknown>
+    if (typeof d.detail === 'string') return d.detail
+    return Object.entries(d)
+      .map(([k, v]) => `${k === 'non_field_errors' ? '' : k.replace(/_/g, ' ') + ': '}${errorText(v)}`)
+      .join(' · ')
+  }
+  return String(data)
+}
+
+let refreshing: Promise<boolean> | null = null
+
+async function refresh(): Promise<boolean> {
+  const t = auth.get()
+  if (!t) return false
+  refreshing ??= fetch(`${BASE}/api/auth/refresh/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh: t.refresh }),
+  })
+    .then(async (r) => {
+      if (!r.ok) return false
+      const d = await r.json()
+      auth.set({ ...t, access: d.access, refresh: d.refresh ?? t.refresh })
+      return true
+    })
+    .catch(() => false)
+    .finally(() => setTimeout(() => (refreshing = null)))
+  return refreshing
+}
+
+export const onSignedOut = { current: () => {} }
+
+export async function api<T = unknown>(path: string, opts: { method?: string; body?: unknown; retry?: boolean } = {}): Promise<T> {
+  const { method = 'GET', body, retry = true } = opts
+  const t = auth.get()
+  const isForm = body instanceof FormData
+  const res = await fetch(`${BASE}/api${path}`, {
+    method,
+    headers: {
+      ...(t ? { Authorization: `Bearer ${t.access}` } : {}),
+      ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}),
+    },
+    body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
+  })
+  if (res.status === 401 && retry && t) {
+    if (await refresh()) return api<T>(path, { ...opts, retry: false })
+    auth.set(null)
+    onSignedOut.current()
+  }
+  if (res.status === 204) return undefined as T
+  const data = await res.json().catch(() => null)
+  if (!res.ok) throw new ApiError(res.status, data)
+  return data as T
+}
+
+export async function login(email: string, password: string) {
+  const d = await api<Tokens>('/cms/auth/login/', { method: 'POST', body: { email, password }, retry: false })
+  auth.set(d)
+  return d
+}
+
+// ---------- types ----------
+
+export type Stats = { lessons: number; reels: number; likes: number; shares: number; comments: number; learners: number }
+
+export type LessonRow = { id?: number; title: string; type: 'video' | 'doc' | 'activity'; meta: string; video?: string | null; note?: string | null; exercise?: string | null }
+export type ModuleRow = { id?: number; title: string; lessons: LessonRow[] }
+
+export type Course = {
+  id: number
+  slug: string
+  title: string
+  tag: string
+  level: string
+  hours: string
+  cover: string | null
+  outcomes: string[]
+  ideas: string[]
+  code_file: string
+  code_lines: string[]
+  is_published: boolean
+  order: number
+  modules: ModuleRow[]
+  stats: Stats
+  updated: string
+}
+
+export type Reel = {
+  id: number
+  slug: string
+  course: string
+  course_title: string
+  cover: string | null
+  topic: string
+  title: string
+  description: string
+  duration: string
+  video_url: string
+  quiz_question: string
+  quiz_options: string[]
+  quiz_answer: number
+  quiz_why: string
+  is_published: boolean
+  created: string
+  stats: { likes: number; shares: number; comments: number; saves: number; answers: number; correct: number }
+}
+
+export type Question = { kind: 'mcq' | 'fill' | 'tf'; prompt: string; code: string[]; before: string; after: string; options: string[]; answer: number; why: string }
+
+export type Exercise = {
+  id: number
+  slug: string
+  title: string
+  type: 'quiz' | 'code' | 'cards'
+  meta: string
+  xp: number
+  course: string | null
+  is_published: boolean
+  order: number
+  questions: Question[]
+  stats: { attempts: number; learners: number; avg_score: number | null }
+}
+
+export type Comment = { id: number; text: string; is_hidden: boolean; created: string; user_name: string; user_phone: string; reel_slug: string; reel_title: string }
+
+export type Learner = {
+  id: number
+  phone: string
+  name: string
+  stage: string
+  interests: string[]
+  xp: number
+  streak: number
+  last_active: string | null
+  date_joined: string
+  is_active: boolean
+  likes: number
+  comments: number
+  attempts: number
+}
+
+export type Video = { id: number; slug: string; course: string; course_title: string; title: string; duration: string; video_url: string; is_published: boolean; order: number; views: number; completed: number }
+export type Note = { id: number; slug: string; course: string | null; title: string; kind: string; meta: string; read_time: string; tint: string; sections: { heading: string; text?: string; highlight?: string; code?: string[] }[]; takeaway: string; ai: string[]; is_published: boolean; order: number; reads: number }
+export type Notice = { id: number; title: string; sub: string; icon: string; link: string; is_published: boolean; created: string; reads: number }
+
+export type Page<T> = { count: number; next: string | null; previous: string | null; results: T[] }
+
+export type Dashboard = {
+  days: string[]
+  totals: Record<'learners' | 'active_today' | 'courses' | 'reels' | 'activities' | 'likes' | 'shares' | 'comments' | 'attempts', number>
+  series: Record<'likes' | 'shares' | 'comments' | 'signups', number[]>
+  top_reels: { id: number; slug: string; title: string; course: string; likes: number; shares: number; comments: number }[]
+  top_courses: { id: number; slug: string; title: string; learners: number }[]
+  recent_comments: Comment[]
+}
+
+export type Options = {
+  courses: { slug: string; title: string }[]
+  videos: { slug: string; title: string; course__slug: string }[]
+  notes: { slug: string; title: string }[]
+  exercises: { slug: string; title: string }[]
+}

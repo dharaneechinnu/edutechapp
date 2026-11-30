@@ -2,23 +2,32 @@ import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, FadeIn, Row, Sheet, Txt, type IconName } from '@/components/ui';
-import { courseById, videos } from '@/data/content';
-import { images } from '@/data/images';
+import { currentLesson } from '@/data/content';
+import { useActions } from '@/store/actions';
 import { useApp } from '@/store/AppStore';
+import { useContent } from '@/store/ContentStore';
 import { brand, font } from '@/theme/tokens';
 
 const SPEEDS = [1, 1.25, 1.5, 2, 0.75];
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export default function Player() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, video: videoParam, lesson } = useLocalSearchParams<{ id: string; video?: string; lesson?: string }>();
+  const { courseById, videos, coverOf } = useContent();
   const course = courseById(id ?? 'cpp');
-  const video = videos.find((v) => v.course === course.id) ?? videos[0];
+  // The requested video, else the course's current lesson video, else its first video.
+  const current = currentLesson(course).lesson;
+  const video =
+    videos.find((v) => v.id === videoParam) ??
+    videos.find((v) => v.id === current.video) ??
+    videos.find((v) => v.course === course.id) ??
+    videos[0];
   const { colors: c, state, update, toast } = useApp();
+  const learn = useActions();
   const insets = useSafeAreaInsets();
 
   const [mins, secs] = video.duration.split(':').map(Number);
@@ -36,22 +45,44 @@ export default function Player() {
   const dlKey = `vid:${video.id}`;
   const dl = state.downloads[dlKey];
 
-  // Simulated playback clock.
+  // Simulated playback clock (swap for expo-video once lessons have real video links).
+  const timeRef = useRef(time);
+  const actionsRef = useRef(learn);
+  const completed = useRef(video.progress >= 100);
+  useEffect(() => {
+    actionsRef.current = learn;
+  }, [learn]);
+
+  const finish = useCallback(() => {
+    if (completed.current) return;
+    completed.current = true;
+    toast('Lesson complete');
+    actionsRef.current.videoProgress(video.id, 100);
+    actionsRef.current.lessonDone(lesson);
+  }, [toast, video.id, lesson]);
+
   useEffect(() => {
     if (!playing) return;
     const t = setInterval(() => {
-      setTime((s) => {
-        if (s + speed >= total) {
-          setPlaying(false);
-          toast('Lesson complete · +20 XP');
-          update((st) => ({ xp: st.xp + 20 }));
-          return total;
-        }
-        return s + speed;
-      });
+      const next = Math.min(total, timeRef.current + speed);
+      timeRef.current = next;
+      setTime(next);
+      if (next >= total) {
+        setPlaying(false);
+        finish();
+      }
     }, 1000);
     return () => clearInterval(t);
-  }, [playing, speed, total, toast, update]);
+  }, [playing, speed, total, finish]);
+
+  // Save how far the learner got when they leave the player.
+  useEffect(() => {
+    const start = video.progress;
+    return () => {
+      const pct = Math.round((timeRef.current / total) * 100);
+      if (pct > start && pct < 100) actionsRef.current.videoProgress(video.id, pct);
+    };
+  }, [video.id, video.progress, total]);
 
   // Controls fade away while playing.
   useEffect(() => {
@@ -61,7 +92,11 @@ export default function Player() {
     return () => clearTimeout(t);
   }, [controls, playing, fade]);
 
-  const seek = (d: number) => setTime((s) => Math.max(0, Math.min(total, s + d)));
+  const seek = (d: number) => {
+    const next = Math.max(0, Math.min(total, timeRef.current + d));
+    timeRef.current = next;
+    setTime(next);
+  };
   const download = () => {
     if (dl) return toast(dl === 'done' ? 'Already downloaded' : 'Downloading…');
     update((s) => ({ downloads: { ...s.downloads, [dlKey]: 'loading' } }));
@@ -88,7 +123,7 @@ export default function Player() {
       <View style={{ backgroundColor: '#05080F', paddingTop: insets.top }}>
         <View style={{ aspectRatio: 16 / 10, width: '100%' }}>
           <Pressable onPress={() => setControls((v) => !v)} accessibilityRole="button" accessibilityLabel={controls ? 'Hide video controls' : 'Show video controls'} style={{ position: 'absolute', width: '100%', height: '100%' }}>
-            <Image source={images.cover[course.id]} style={{ width: '100%', height: '100%', opacity: 0.85 }} contentFit="cover" />
+            <Image source={coverOf(course.id)} style={{ width: '100%', height: '100%', opacity: 0.85 }} contentFit="cover" />
           </Pressable>
           <Animated.View pointerEvents={controls ? 'box-none' : 'none'} style={{ position: 'absolute', width: '100%', height: '100%', backgroundColor: 'rgba(5,8,15,0.45)', opacity: fade }}>
             <Row style={{ padding: 12, justifyContent: 'space-between' }}>
@@ -103,7 +138,7 @@ export default function Player() {
               <Pressable onPress={() => seek(-10)} accessibilityRole="button" accessibilityLabel="Back 10 seconds" hitSlop={10}>
                 <Feather name="rotate-ccw" size={26} color="#FFFFFF" />
               </Pressable>
-              <Pressable onPress={() => { if (time >= total) setTime(0); setPlaying((p) => !p); setControls(true); }} accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : 'Play'} style={{ width: 68, height: 68, borderRadius: 34, backgroundColor: brand.primary, alignItems: 'center', justifyContent: 'center' }}>
+              <Pressable onPress={() => { if (time >= total) { timeRef.current = 0; setTime(0); } setPlaying((p) => !p); setControls(true); }} accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : 'Play'} style={{ width: 68, height: 68, borderRadius: 34, backgroundColor: brand.primary, alignItems: 'center', justifyContent: 'center' }}>
                 <Feather name={playing ? 'pause' : 'play'} size={28} color="#FFFFFF" style={playing ? undefined : { marginLeft: 3 }} />
               </Pressable>
               <Pressable onPress={() => seek(10)} accessibilityRole="button" accessibilityLabel="Forward 10 seconds" hitSlop={10}>
@@ -163,7 +198,7 @@ export default function Player() {
             <View style={{ borderRadius: 20, backgroundColor: '#0B1220', overflow: 'hidden' }}>
               <Row style={{ paddingHorizontal: 14, height: 42, justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#222C44' }}>
                 <Txt variant="caption" color="#98A2B3" style={{ fontFamily: font.semibold }}>{course.code.file}</Txt>
-                <Pressable onPress={() => { setRan(true); update((s) => ({ xp: s.xp + 2 })); }} accessibilityRole="button" accessibilityLabel="Run code" style={{ height: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: brand.green, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                <Pressable onPress={() => setRan(true)} accessibilityRole="button" accessibilityLabel="Run code" style={{ height: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: brand.green, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                   <Feather name="play" size={12} color="#FFFFFF" />
                   <Txt variant="caption" color="#FFFFFF" style={{ fontFamily: font.bold }}>Run</Txt>
                 </Pressable>

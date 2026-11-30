@@ -1,0 +1,344 @@
+import { BookOpen, FileText, ImagePlus, PlayCircle, Plus, Users, Zap } from 'lucide-react'
+import { useState } from 'react'
+import { api, type Course, type LessonRow, type ModuleRow, type Options } from '../api'
+import { Confirm, Counts, Drawer, Empty, Field, RowTools, Seg, Spinner, Status, StringList, Switch } from '../components/ui'
+import { move, slugify } from '../lib'
+import { useToast } from '../toast'
+import { useData } from '../useData'
+
+const LEVELS = ['Beginner', 'Beginner to pro', 'Intermediate', 'Advanced']
+const TYPE_ICON = { video: PlayCircle, doc: FileText, activity: Zap }
+
+const blank: Partial<Course> = {
+  slug: '',
+  title: '',
+  tag: '',
+  level: 'Beginner',
+  hours: '',
+  cover: null,
+  outcomes: [],
+  ideas: [],
+  code_file: '',
+  code_lines: [],
+  is_published: false,
+  order: 0,
+  modules: [{ title: 'Module 1', lessons: [] }],
+}
+
+export default function Courses() {
+  const { data, error, reload } = useData<Course[]>('/cms/courses/')
+  const { data: opts, reload: reloadOpts } = useData<Options>('/cms/options/')
+  const [editing, setEditing] = useState<Partial<Course> | null>(null)
+
+  return (
+    <>
+      <div className="page-head">
+        <h1>Courses</h1>
+        <button className="btn" onClick={() => setEditing(blank)}>
+          <Plus size={17} /> New course
+        </button>
+      </div>
+      {error ? <div className="error-box">{error}</div> : !data ? <Spinner /> : data.length === 0 ? (
+        <div className="card">
+          <Empty icon={<BookOpen size={30} />} title="No courses yet" />
+        </div>
+      ) : (
+        <div className="grid grid-3">
+          {data.map((c) => (
+            <button key={c.id} className="card" style={{ padding: 0, textAlign: 'left', cursor: 'pointer', overflow: 'hidden' }} onClick={() => setEditing(c)}>
+              <div style={{ position: 'relative', height: 128, background: 'var(--surface-2)' }}>
+                {c.cover ? <img src={c.cover} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /> : null}
+                <div style={{ position: 'absolute', top: 10, left: 10 }}>
+                  <Status live={c.is_published} />
+                </div>
+              </div>
+              <div className="stack" style={{ padding: 16, gap: 8 }}>
+                <div className="small" style={{ color: 'var(--purple-text)', fontWeight: 700 }}>
+                  {c.tag} · {c.level}
+                </div>
+                <h3 style={{ fontSize: 16 }}>{c.title}</h3>
+                <div className="counts num">
+                  <span title="Lessons">
+                    <BookOpen size={14} /> {c.stats.lessons}
+                  </span>
+                  <span title="Learners">
+                    <Users size={14} /> {c.stats.learners}
+                  </span>
+                </div>
+                <div className="row small muted" style={{ borderTop: '1px solid var(--line-soft)', paddingTop: 10 }}>
+                  <span className="grow">{c.stats.reels} reels</span>
+                  <Counts likes={c.stats.likes} shares={c.stats.shares} comments={c.stats.comments} />
+                </div>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+      {editing ? (
+        <CourseForm
+          initial={editing}
+          opts={opts}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null)
+            reload()
+            reloadOpts()
+          }}
+        />
+      ) : null}
+    </>
+  )
+}
+
+function CourseForm({ initial, opts, onClose, onSaved }: { initial: Partial<Course>; opts: Options | null; onClose: () => void; onSaved: () => void }) {
+  const toast = useToast()
+  const isNew = !initial.id
+  const [c, setC] = useState<Partial<Course>>(structuredClone(initial))
+  const [tab, setTab] = useState<'details' | 'lessons' | 'about'>('details')
+  const [file, setFile] = useState<File | null>(null)
+  const [preview, setPreview] = useState<string | null>(initial.cover ?? null)
+  const [removeCover, setRemoveCover] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const [confirm, setConfirm] = useState(false)
+  const set = (patch: Partial<Course>) => setC((x) => ({ ...x, ...patch }))
+  const modules = c.modules ?? []
+  const setModules = (m: ModuleRow[]) => set({ modules: m })
+  const setLesson = (mi: number, li: number, patch: Partial<LessonRow>) =>
+    setModules(modules.map((m, i) => (i !== mi ? m : { ...m, lessons: m.lessons.map((l, k) => (k === li ? { ...l, ...patch } : l)) })))
+
+  const save = async () => {
+    setBusy(true)
+    setErr(null)
+    const fields = {
+      slug: c.slug || slugify(c.title ?? ''),
+      title: c.title,
+      tag: c.tag,
+      level: c.level,
+      hours: c.hours,
+      outcomes: (c.outcomes ?? []).filter((x) => x.trim()),
+      ideas: (c.ideas ?? []).filter((x) => x.trim()),
+      code_file: c.code_file,
+      code_lines: c.code_lines ?? [],
+      is_published: c.is_published,
+      order: c.order ?? 0,
+      modules: modules.map((m) => ({
+        ...m,
+        lessons: m.lessons.filter((l) => l.title.trim()).map((l) => ({
+          ...l,
+          video: l.type === 'video' ? l.video || null : null,
+          note: l.type === 'doc' ? l.note || null : null,
+          exercise: l.type === 'activity' ? l.exercise || null : null,
+        })),
+      })),
+    }
+    let body: unknown = { ...fields, remove_cover: removeCover }
+    if (file) {
+      const fd = new FormData()
+      Object.entries(fields).forEach(([k, v]) => fd.append(k, typeof v === 'object' ? JSON.stringify(v) : String(v ?? '')))
+      fd.append('cover', file)
+      body = fd
+    }
+    try {
+      await api(isNew ? '/cms/courses/' : `/cms/courses/${c.id}/`, { method: isNew ? 'POST' : 'PATCH', body })
+      toast(isNew ? 'Course added' : 'Course saved')
+      onSaved()
+    } catch (e) {
+      setErr((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const remove = async () => {
+    await api(`/cms/courses/${c.id}/`, { method: 'DELETE' })
+    toast('Course deleted')
+    onSaved()
+  }
+
+  const courseVideos = (opts?.videos ?? []).filter((v) => !c.slug || v.course__slug === c.slug)
+
+  return (
+    <Drawer
+      wide
+      title={isNew ? 'New course' : c.title}
+      onClose={onClose}
+      footer={
+        <>
+          {!isNew ? (
+            <button className="btn outline" style={{ marginRight: 'auto', color: 'var(--danger)' }} onClick={() => setConfirm(true)}>
+              Delete
+            </button>
+          ) : null}
+          <button className="btn outline" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="btn" onClick={save} disabled={busy || !c.title?.trim() || !c.tag?.trim()}>
+            {busy ? 'Saving…' : 'Save'}
+          </button>
+        </>
+      }
+    >
+      <Seg
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: 'details', label: 'Details' },
+          { value: 'lessons', label: `Lessons · ${modules.reduce((n, m) => n + m.lessons.length, 0)}` },
+          { value: 'about', label: 'About' },
+        ]}
+      />
+
+      {tab === 'details' && (
+        <>
+          <div className="row" style={{ alignItems: 'stretch', gap: 14 }}>
+            <label className="thumb" style={{ width: 180, height: 112, borderRadius: 14, cursor: 'pointer', overflow: 'hidden', position: 'relative' }} title="Upload cover">
+              {preview ? <img src={preview} alt="Cover" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <ImagePlus size={26} />}
+              <input
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  if (!f) return
+                  setFile(f)
+                  setRemoveCover(false)
+                  setPreview(URL.createObjectURL(f))
+                }}
+              />
+            </label>
+            <div className="stack grow" style={{ gap: 8, justifyContent: 'center' }}>
+              <div style={{ fontWeight: 600 }}>Cover image</div>
+              <div className="small muted">Shown on course cards and as the reel thumbnail.</div>
+              {preview ? (
+                <button
+                  type="button"
+                  className="btn ghost sm"
+                  style={{ alignSelf: 'flex-start', color: 'var(--danger)' }}
+                  onClick={() => {
+                    setPreview(null)
+                    setFile(null)
+                    setRemoveCover(true)
+                  }}
+                >
+                  Remove
+                </button>
+              ) : null}
+            </div>
+          </div>
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <span style={{ fontWeight: 600 }}>Show in app</span>
+            <Switch checked={!!c.is_published} onChange={(v) => set({ is_published: v })} label="Show in app" />
+          </div>
+          <Field label="Title">
+            <input className="input" value={c.title} maxLength={80} onChange={(e) => set({ title: e.target.value, ...(isNew ? { slug: slugify(e.target.value) } : {}) })} />
+          </Field>
+          <div className="grid grid-2">
+            <Field label="Track" hint="e.g. C++, Data Science">
+              <input className="input" value={c.tag} onChange={(e) => set({ tag: e.target.value })} />
+            </Field>
+            <Field label="Level">
+              <select className="select" value={c.level} onChange={(e) => set({ level: e.target.value })}>
+                {LEVELS.map((l) => (
+                  <option key={l}>{l}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Total time" hint="e.g. 3h 20m">
+              <input className="input" value={c.hours} onChange={(e) => set({ hours: e.target.value })} />
+            </Field>
+            <Field label="ID" hint="Used in links">
+              <input className="input mono" value={c.slug} onChange={(e) => set({ slug: slugify(e.target.value) })} />
+            </Field>
+          </div>
+        </>
+      )}
+
+      {tab === 'lessons' && (
+        <>
+          {modules.map((m, mi) => (
+            <div key={m.id ?? `new-${mi}`} className="box">
+              <div className="box-head">
+                <span className="pill blue">Module {mi + 1}</span>
+                <input className="input grow" value={m.title} onChange={(e) => setModules(modules.map((x, i) => (i === mi ? { ...x, title: e.target.value } : x)))} aria-label="Module title" />
+                <RowTools
+                  label="module"
+                  onUp={mi ? () => setModules(move(modules, mi, -1)) : undefined}
+                  onDown={mi < modules.length - 1 ? () => setModules(move(modules, mi, 1)) : undefined}
+                  onDelete={() => setModules(modules.filter((_, i) => i !== mi))}
+                />
+              </div>
+              {m.lessons.map((l, li) => {
+                const Icon = TYPE_ICON[l.type]
+                return (
+                  <div key={l.id ?? `n-${li}`} className="list-row" style={{ flexWrap: 'wrap' }}>
+                    <Icon size={17} style={{ color: 'var(--muted)', flex: 'none' }} />
+                    <select className="select" style={{ width: 112 }} value={l.type} onChange={(e) => setLesson(mi, li, { type: e.target.value as LessonRow['type'] })} aria-label="Type">
+                      <option value="video">Video</option>
+                      <option value="doc">Notes</option>
+                      <option value="activity">Activity</option>
+                    </select>
+                    <input className="input grow" style={{ minWidth: 160 }} value={l.title} placeholder="Lesson title" onChange={(e) => setLesson(mi, li, { title: e.target.value })} aria-label="Lesson title" />
+                    <input className="input" style={{ width: 96 }} value={l.meta} placeholder="6 min" onChange={(e) => setLesson(mi, li, { meta: e.target.value })} aria-label="Length" />
+                    <select
+                      className="select"
+                      style={{ width: 170 }}
+                      aria-label="Opens"
+                      value={(l.type === 'video' ? l.video : l.type === 'doc' ? l.note : l.exercise) ?? ''}
+                      onChange={(e) => setLesson(mi, li, l.type === 'video' ? { video: e.target.value } : l.type === 'doc' ? { note: e.target.value } : { exercise: e.target.value })}
+                    >
+                      <option value="">Opens…</option>
+                      {(l.type === 'video' ? courseVideos : l.type === 'doc' ? opts?.notes ?? [] : opts?.exercises ?? []).map((o) => (
+                        <option key={o.slug} value={o.slug}>
+                          {o.title}
+                        </option>
+                      ))}
+                    </select>
+                    <RowTools
+                      label="lesson"
+                      onUp={li ? () => setModules(modules.map((x, i) => (i === mi ? { ...x, lessons: move(x.lessons, li, -1) } : x))) : undefined}
+                      onDelete={() => setModules(modules.map((x, i) => (i === mi ? { ...x, lessons: x.lessons.filter((_, k) => k !== li) } : x)))}
+                    />
+                  </div>
+                )
+              })}
+              <button
+                type="button"
+                className="btn ghost sm"
+                style={{ alignSelf: 'flex-start' }}
+                onClick={() => setModules(modules.map((x, i) => (i === mi ? { ...x, lessons: [...x.lessons, { title: '', type: 'video', meta: '' }] } : x)))}
+              >
+                <Plus size={15} /> Add lesson
+              </button>
+            </div>
+          ))}
+          <button type="button" className="btn outline" style={{ alignSelf: 'flex-start' }} onClick={() => setModules([...modules, { title: `Module ${modules.length + 1}`, lessons: [] }])}>
+            <Plus size={16} /> Add module
+          </button>
+          {!isNew ? <div className="small muted">Learner progress is kept when you rename or reorder lessons.</div> : null}
+        </>
+      )}
+
+      {tab === 'about' && (
+        <>
+          <Field label="What you'll learn">
+            <StringList value={c.outcomes ?? []} onChange={(v) => set({ outcomes: v })} placeholder="One outcome" />
+          </Field>
+          <Field label="Key ideas" hint="Shown under the video">
+            <StringList value={c.ideas ?? []} onChange={(v) => set({ ideas: v })} placeholder="One idea" />
+          </Field>
+          <div className="section-title">Try the code</div>
+          <Field label="File name">
+            <input className="input mono" value={c.code_file} placeholder="pointers.cpp" onChange={(e) => set({ code_file: e.target.value })} />
+          </Field>
+          <Field label="Code lines" hint="Put the output after // on the last line">
+            <StringList mono value={c.code_lines ?? []} onChange={(v) => set({ code_lines: v })} addLabel="Add line" />
+          </Field>
+        </>
+      )}
+
+      {err ? <div className="error-box">{err}</div> : null}
+      {confirm ? <Confirm title="Delete this course?" text="Its lessons, videos and reels are deleted too." onYes={remove} onNo={() => setConfirm(false)} /> : null}
+    </Drawer>
+  )
+}

@@ -3,7 +3,9 @@ import { router } from 'expo-router';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { BackHeader, Card, FadeIn, Screen, Txt, type IconName } from '@/components/ui';
-import { notifications, type Notif } from '@/data/content';
+import type { Notif } from '@/data/content';
+import { useActions } from '@/store/actions';
+import { useContent } from '@/store/ContentStore';
 import { useApp } from '@/store/AppStore';
 import { brand, font } from '@/theme/tokens';
 
@@ -16,9 +18,11 @@ const ICON: Record<Notif['icon'], { icon: IconName; bg: string }> = {
 };
 
 export default function Notifications() {
-  const { colors: c, state, update } = useApp();
+  const { colors: c, state } = useApp();
+  const { notifications } = useContent();
+  const learn = useActions();
   const unread = notifications.filter((n) => !state.notifRead[n.id]).length;
-  const markAll = () => update((s) => ({ notifRead: Object.fromEntries(notifications.map((n) => [n.id, true])) }));
+  const markAll = () => learn.readAllNotifications(notifications.map((n) => n.id));
 
   return (
     <Screen>
@@ -40,13 +44,13 @@ export default function Notifications() {
               .filter((n) => n.group === g)
               .map((n, i) => {
                 const isUnread = !state.notifRead[n.id];
-                const meta = ICON[n.icon];
+                const meta = ICON[n.icon] ?? ICON.play;
                 return (
                   <Pressable
                     key={n.id}
                     onPress={() => {
-                      update((s) => ({ notifRead: { ...s.notifRead, [n.id]: true } }));
-                      router.push(n.to as never);
+                      learn.readNotification(n.id);
+                      if (n.to) router.push(n.to as never);
                     }}
                     accessibilityRole="button"
                     accessibilityLabel={`${isUnread ? 'Unread. ' : ''}${n.title}. ${n.sub}. ${n.time}`}

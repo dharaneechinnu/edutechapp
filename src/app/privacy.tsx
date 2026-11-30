@@ -2,6 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, Switch, View } from 'react-native';
 import { BackHeader, Card, Screen, Sheet, Txt, Button, type IconName } from '@/components/ui';
+import { useActions } from '@/store/actions';
 import { useApp, type AppState } from '@/store/AppStore';
 import { router } from 'expo-router';
 import { brand } from '@/theme/tokens';
@@ -21,7 +22,8 @@ const POLICY = [
 ];
 
 export default function Privacy() {
-  const { colors: c, state, update, toast, deleteAccount } = useApp();
+  const { colors: c, state, update, toast } = useApp();
+  const account = useActions();
   const [exporting, setExporting] = useState(false);
   const [policy, setPolicy] = useState(false);
   const [del, setDel] = useState(false);
@@ -78,7 +80,7 @@ export default function Privacy() {
       <Sheet visible={del} onClose={() => setDel(false)} label="Delete account">
         <Txt variant="h3">Delete your account?</Txt>
         <Txt muted>Everything is removed and can’t be recovered.</Txt>
-        <Button label="Delete account" variant="danger" onPress={() => { setDel(false); deleteAccount(); router.replace('/login'); }} />
+        <Button label="Delete account" variant="danger" onPress={async () => { if (!(await account.deleteAccount())) return; setDel(false); router.replace('/login'); }} />
         <Button label="Cancel" variant="ghost" onPress={() => setDel(false)} />
       </Sheet>
     </Screen>

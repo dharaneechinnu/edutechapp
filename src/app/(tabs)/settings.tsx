@@ -4,15 +4,19 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, Switch, TextInput, View } from 'react-native';
 import { Button, Card, Row, Screen, Sheet, Txt, type IconName } from '@/components/ui';
-import { dailyGoals, stages, streakDays } from '@/data/content';
+import { dailyGoals, stages } from '@/data/content';
 import { images } from '@/data/images';
-import { useApp, type ThemePref } from '@/store/AppStore';
+import { useActions } from '@/store/actions';
+import { useApp, useStreak, type ThemePref } from '@/store/AppStore';
 import { brand, font } from '@/theme/tokens';
 
 const LANGUAGES = ['English', 'हिन्दी', 'தமிழ்', 'తెలుగు'];
 
 export default function Settings() {
-  const { colors: c, state, update, toast, signOut, deleteAccount } = useApp();
+  const { colors: c, state, update, toast } = useApp();
+  const account = useActions();
+  const streak = useStreak();
+  const [deleting, setDeleting] = useState(false);
   const [editName, setEditName] = useState(false);
   const [draft, setDraft] = useState(state.name);
   const [logout, setLogout] = useState(false);
@@ -28,7 +32,7 @@ export default function Settings() {
   const cycleGoal = () => {
     const i = dailyGoals.findIndex((g) => g.minutes === state.dailyMin);
     const next = dailyGoals[(i + 1) % dailyGoals.length];
-    update({ dailyMin: next.minutes });
+    account.saveProfile({ dailyMin: next.minutes });
     toast(`Daily goal: ${next.minutes} min`);
   };
 
@@ -51,7 +55,7 @@ export default function Settings() {
 
       <Row gap={8} style={{ marginTop: 10 }}>
         {[
-          { v: String(streakDays(state.practisedToday)), l: 'Day streak', go: () => router.push('/streak') },
+          { v: String(streak), l: 'Day streak', go: () => router.push('/streak') },
           { v: String(state.xp), l: 'XP', go: () => router.navigate('/library?tab=activity') },
           { v: String(savedCount), l: 'Saved', go: () => router.navigate('/library?tab=mylist') },
         ].map((s) => (
@@ -128,7 +132,7 @@ export default function Settings() {
           accessibilityLabel="First name"
           style={{ height: 56, borderRadius: 14, borderWidth: 1.5, borderColor: brand.primary, paddingHorizontal: 16, color: c.text, fontSize: 17, fontFamily: font.semibold }}
         />
-        <Button label="Save" disabled={!draft.trim()} onPress={() => { update({ name: draft.trim() }); setEditName(false); toast('Name updated'); }} />
+        <Button label="Save" disabled={!draft.trim()} onPress={() => { account.saveProfile({ name: draft.trim() }); setEditName(false); toast('Name updated'); }} />
       </Sheet>
 
       {/* Language */}
@@ -138,7 +142,7 @@ export default function Settings() {
           {LANGUAGES.map((l) => {
             const on = state.language === l;
             return (
-              <Pressable key={l} onPress={() => { update({ language: l }); setLang(false); }} accessibilityRole="radio" accessibilityState={{ checked: on }} style={{ height: 54, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: c.lineSoft }}>
+              <Pressable key={l} onPress={() => { account.saveProfile({ language: l }); setLang(false); }} accessibilityRole="radio" accessibilityState={{ checked: on }} style={{ height: 54, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: c.lineSoft }}>
                 <Txt variant="bodyStrong" style={{ flex: 1 }}>{l}</Txt>
                 {on ? <Feather name="check" size={20} color={c.primaryText} /> : null}
               </Pressable>
@@ -156,9 +160,9 @@ export default function Settings() {
           <Button
             label="Log out"
             style={{ flex: 1 }}
-            onPress={() => {
+            onPress={async () => {
               setLogout(false);
-              signOut();
+              await account.logOut();
               router.replace('/login');
             }}
           />
@@ -182,9 +186,13 @@ export default function Settings() {
           label="Delete account"
           variant="danger"
           disabled={!understood}
-          onPress={() => {
+          loading={deleting}
+          onPress={async () => {
+            setDeleting(true);
+            const ok = await account.deleteAccount();
+            setDeleting(false);
+            if (!ok) return;
             setDel(false);
-            deleteAccount();
             router.replace('/login');
           }}
         />

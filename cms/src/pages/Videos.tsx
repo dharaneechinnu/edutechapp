@@ -1,0 +1,151 @@
+import { PlayCircle, Plus } from 'lucide-react'
+import { useState } from 'react'
+import { api, type Options, type Video } from '../api'
+import { Confirm, Drawer, Empty, Field, Spinner, Status, Switch } from '../components/ui'
+import { slugify } from '../lib'
+import { useToast } from '../toast'
+import { useData } from '../useData'
+
+export default function Videos() {
+  const { data, error, reload } = useData<Video[]>('/cms/videos/')
+  const { data: opts } = useData<Options>('/cms/options/')
+  const [editing, setEditing] = useState<Partial<Video> | null>(null)
+
+  return (
+    <>
+      <div className="page-head">
+        <h1>Videos</h1>
+        <button className="btn" onClick={() => setEditing({ slug: '', title: '', duration: '5:00', video_url: '', course: opts?.courses[0]?.slug, is_published: true, order: 0 })}>
+          <Plus size={17} /> New video
+        </button>
+      </div>
+      <div className="card">
+        {error ? <div className="error-box">{error}</div> : !data ? <Spinner /> : data.length === 0 ? (
+          <Empty icon={<PlayCircle size={30} />} title="No videos yet" />
+        ) : (
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Video</th>
+                  <th style={{ textAlign: 'right' }}>Started</th>
+                  <th style={{ textAlign: 'right' }}>Finished</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.map((v) => (
+                  <tr key={v.id} className="click" onClick={() => setEditing(v)}>
+                    <td>
+                      <div style={{ fontWeight: 600 }}>{v.title}</div>
+                      <div className="small muted">
+                        {v.duration} · {v.course_title}
+                        {v.video_url ? '' : ' · no video link yet'}
+                      </div>
+                    </td>
+                    <td className="num" style={{ textAlign: 'right' }}>
+                      {v.views}
+                    </td>
+                    <td className="num" style={{ textAlign: 'right' }}>
+                      {v.completed}
+                    </td>
+                    <td>
+                      <Status live={v.is_published} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+      {editing ? <VideoForm initial={editing} opts={opts} onClose={() => setEditing(null)} onSaved={() => (setEditing(null), reload())} /> : null}
+    </>
+  )
+}
+
+function VideoForm({ initial, opts, onClose, onSaved }: { initial: Partial<Video>; opts: Options | null; onClose: () => void; onSaved: () => void }) {
+  const toast = useToast()
+  const isNew = !initial.id
+  const [v, setV] = useState(initial)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const [confirm, setConfirm] = useState(false)
+  const set = (p: Partial<Video>) => setV((x) => ({ ...x, ...p }))
+
+  const save = async () => {
+    setBusy(true)
+    setErr(null)
+    try {
+      await api(isNew ? '/cms/videos/' : `/cms/videos/${v.id}/`, { method: isNew ? 'POST' : 'PATCH', body: { ...v, slug: v.slug || slugify(v.title ?? '') } })
+      toast('Video saved')
+      onSaved()
+    } catch (e) {
+      setErr((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Drawer
+      title={isNew ? 'New video' : v.title}
+      onClose={onClose}
+      footer={
+        <>
+          {!isNew ? (
+            <button className="btn outline" style={{ marginRight: 'auto', color: 'var(--danger)' }} onClick={() => setConfirm(true)}>
+              Delete
+            </button>
+          ) : null}
+          <button className="btn outline" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="btn" onClick={save} disabled={busy || !v.title?.trim()}>
+            {busy ? 'Saving…' : 'Save'}
+          </button>
+        </>
+      }
+    >
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <span style={{ fontWeight: 600 }}>Show in app</span>
+        <Switch checked={!!v.is_published} onChange={(x) => set({ is_published: x })} label="Show in app" />
+      </div>
+      <Field label="Title">
+        <input className="input" value={v.title} onChange={(e) => set({ title: e.target.value, ...(isNew ? { slug: slugify(e.target.value) } : {}) })} />
+      </Field>
+      <div className="grid grid-2">
+        <Field label="Course">
+          <select className="select" value={v.course} onChange={(e) => set({ course: e.target.value })}>
+            {opts?.courses.map((c) => (
+              <option key={c.slug} value={c.slug}>
+                {c.title}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Length" hint="m:ss">
+          <input className="input" value={v.duration} onChange={(e) => set({ duration: e.target.value })} />
+        </Field>
+      </div>
+      <Field label="Video link" hint="MP4 or HLS link from your video host">
+        <input className="input" value={v.video_url} onChange={(e) => set({ video_url: e.target.value })} placeholder="https://…" />
+      </Field>
+      <Field label="ID">
+        <input className="input mono" value={v.slug} onChange={(e) => set({ slug: slugify(e.target.value) })} />
+      </Field>
+      {err ? <div className="error-box">{err}</div> : null}
+      {confirm ? (
+        <Confirm
+          title="Delete this video?"
+          onNo={() => setConfirm(false)}
+          onYes={async () => {
+            await api(`/cms/videos/${v.id}/`, { method: 'DELETE' })
+            toast('Video deleted')
+            onSaved()
+          }}
+        />
+      ) : null}
+    </Drawer>
+  )
+}

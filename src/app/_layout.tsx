@@ -9,6 +9,7 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Toast } from '@/components/ui';
 import { AppProvider, useApp } from '@/store/AppStore';
+import { ContentProvider } from '@/store/ContentStore';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -55,7 +56,9 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AppProvider>
-        <Shell />
+        <ContentProvider>
+          <Shell />
+        </ContentProvider>
       </AppProvider>
     </SafeAreaProvider>
   );
