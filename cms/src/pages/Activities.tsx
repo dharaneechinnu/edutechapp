@@ -1,8 +1,9 @@
 import { Plus, Zap } from 'lucide-react'
 import { useState } from 'react'
 import { api, type Exercise, type Options, type Question } from '../api'
-import { Confirm, Drawer, Empty, Field, RowTools, Spinner, Status, StringList, Switch } from '../components/ui'
-import { move, slugify } from '../lib'
+import { Confirm, Drawer, DrawerCancel, Empty, Field, RowTools, Spinner, Status, StringList, Switch } from '../components/ui'
+import { useDirty } from '../useDirty'
+import { move, openRow, plural, slugify } from '../lib'
 import { useToast } from '../toast'
 import { useCan } from '../useSession'
 import { useData } from '../useData'
@@ -36,8 +37,8 @@ export default function Activities() {
               <thead>
                 <tr>
                   <th>Activity</th>
-                  <th>Type</th>
-                  <th style={{ textAlign: 'right' }}>Attempts</th>
+                  <th className="hide-sm">Type</th>
+                  <th style={{ textAlign: 'right' }} className="hide-sm">Attempts</th>
                   <th style={{ textAlign: 'right' }} className="hide-sm">Learners</th>
                   <th style={{ textAlign: 'right' }}>Avg score</th>
                   <th>Status</th>
@@ -45,19 +46,20 @@ export default function Activities() {
               </thead>
               <tbody>
                 {data.map((e) => (
-                  <tr key={e.id} className="click" onClick={() => setEditing(e)}>
+                  <tr key={e.id} {...openRow(() => setEditing(e))}>
                     <td>
                       <div style={{ fontWeight: 600 }}>{e.title}</div>
                       <div className="small muted">
-                        {e.questions.length} questions · +{e.xp} XP
+                        <span className="show-sm" style={{ textTransform: 'capitalize' }}>{e.type} · </span>
+                        {plural(e.questions.length, 'question')} · +{e.xp} XP
                       </div>
                     </td>
-                    <td>
+                    <td className="hide-sm">
                       <span className={`pill ${TYPE_PILL[e.type]}`} style={{ textTransform: 'capitalize' }}>
                         {e.type}
                       </span>
                     </td>
-                    <td className="num" style={{ textAlign: 'right' }}>
+                    <td className="num hide-sm" style={{ textAlign: 'right' }}>
                       {e.stats.attempts}
                     </td>
                     <td className="num hide-sm" style={{ textAlign: 'right' }}>
@@ -96,6 +98,7 @@ function ActivityForm({ initial, opts, onClose, onSaved, readOnly }: { initial: 
   const toast = useToast()
   const isNew = !initial.id
   const [e, setE] = useState<Partial<Exercise>>(structuredClone(initial))
+  const dirty = useDirty(e)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
@@ -128,8 +131,11 @@ function ActivityForm({ initial, opts, onClose, onSaved, readOnly }: { initial: 
     onSaved()
   }
 
+  const canSave = !(busy || !e.title?.trim() || !qs.length)
   return (
     <Drawer
+      dirty={dirty}
+      onSave={canSave ? save : undefined}
       readOnly={readOnly}
       wide
       title={isNew ? 'New activity' : e.title}
@@ -141,10 +147,8 @@ function ActivityForm({ initial, opts, onClose, onSaved, readOnly }: { initial: 
               Delete
             </button>
           ) : null}
-          <button className="btn outline" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn" onClick={save} disabled={busy || !e.title?.trim() || !qs.length}>
+          <DrawerCancel />
+          <button className="btn" onClick={save} disabled={!canSave}>
             {busy ? 'Saving…' : 'Save'}
           </button>
         </>
@@ -197,8 +201,8 @@ function ActivityForm({ initial, opts, onClose, onSaved, readOnly }: { initial: 
             ))}
           </select>
         </Field>
-        <Field label="ID">
-          <input className="input mono" value={e.slug} onChange={(x) => set({ slug: slugify(x.target.value) })} />
+        <Field label="ID" hint={e.id ? 'Fixed once created · the app links to it' : 'Leave empty to make one from the title'}>
+          <input className="input mono" value={e.slug} readOnly={!!e.id} placeholder={slugify(e.title ?? '') || 'auto'} onChange={(x) => set({ slug: slugify(x.target.value) })} />
         </Field>
       </div>
 

@@ -1,3 +1,4 @@
+import type { KeyboardEvent } from 'react'
 export function move<T>(list: T[], i: number, d: number): T[] {
   const j = i + d
   if (j < 0 || j >= list.length) return list
@@ -15,3 +16,20 @@ export const slugify = (s: string) =>
     .slice(0, 40)
 
 export const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '—')
+
+/** Props that make a table row open its editor by click or keyboard (Enter / Space). */
+export function openRow(open: () => void) {
+  return {
+    className: 'click',
+    tabIndex: 0,
+    onClick: open,
+    onKeyDown: (e: KeyboardEvent) => {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) {
+        e.preventDefault()
+        open()
+      }
+    },
+  }
+}
+
+export const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`

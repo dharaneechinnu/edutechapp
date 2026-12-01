@@ -1,8 +1,9 @@
 import { BookOpen, FileText, ImagePlus, PlayCircle, Plus, Users, Zap } from 'lucide-react'
 import { useState } from 'react'
 import { api, type Course, type Language, type LessonRow, type ModuleRow, type Options, type Tr } from '../api'
-import { Confirm, Counts, Drawer, Empty, Field, RowTools, Seg, Spinner, Status, StringList, Switch } from '../components/ui'
-import { move, slugify } from '../lib'
+import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, RowTools, Seg, Spinner, Status, StringList, Switch } from '../components/ui'
+import { useDirty } from '../useDirty'
+import { move, plural, slugify } from '../lib'
 import { useToast } from '../toast'
 import { useCan } from '../useSession'
 import { useData } from '../useData'
@@ -100,7 +101,7 @@ export default function Courses() {
                   </span>
                 </div>
                 <div className="row small muted" style={{ borderTop: '1px solid var(--line-soft)', paddingTop: 10 }}>
-                  <span className="grow">{c.stats.reels} reels</span>
+                  <span className="grow">{plural(c.stats.reels, 'reel')}</span>
                   <Counts likes={c.stats.likes} shares={c.stats.shares} comments={c.stats.comments} />
                 </div>
               </div>
@@ -133,6 +134,7 @@ function CourseForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Pa
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(initial.cover ?? null)
   const [removeCover, setRemoveCover] = useState(false)
+  const dirty = useDirty(c) || !!file || removeCover
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
@@ -198,8 +200,11 @@ function CourseForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Pa
 
   const courseVideos = (opts?.videos ?? []).filter((v) => !c.slug || v.course__slug === c.slug)
 
+  const canSave = !(busy || missing.length > 0)
   return (
     <Drawer
+      dirty={dirty}
+      onSave={canSave ? save : undefined}
       readOnly={readOnly}
       wide
       title={isNew ? 'New course' : c.title}
@@ -211,10 +216,8 @@ function CourseForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Pa
               Delete
             </button>
           ) : null}
-          <button className="btn outline" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn" onClick={save} disabled={busy || missing.length > 0} title={missing.length ? `English needed: ${missing.join(', ')}` : undefined}>
+          <DrawerCancel />
+          <button className="btn" onClick={save} disabled={!canSave} title={missing.length ? `English needed: ${missing.join(', ')}` : undefined}>
             {busy ? 'Saving…' : 'Save'}
           </button>
         </>
@@ -313,8 +316,8 @@ function CourseForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Pa
             <Field label="Total time" hint="e.g. 3h 20m">
               <input className="input" value={c.hours} onChange={(e) => set({ hours: e.target.value })} />
             </Field>
-            <Field label="ID" hint="Used in links">
-              <input className="input mono" value={c.slug} onChange={(e) => set({ slug: slugify(e.target.value) })} />
+            <Field label="ID" hint={c.id ? 'Fixed once created · the app links to it' : 'Leave empty to make one from the title'}>
+              <input className="input mono" value={c.slug} readOnly={!!c.id} placeholder={slugify(c.title ?? '') || 'auto'} onChange={(e) => set({ slug: slugify(e.target.value) })} />
             </Field>
           </div>
         </>

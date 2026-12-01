@@ -1,8 +1,9 @@
 import { PlayCircle, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { api, type Options, type Video } from '../api'
-import { Confirm, Drawer, Empty, Field, Spinner, Status, Switch } from '../components/ui'
-import { slugify } from '../lib'
+import { Confirm, Drawer, DrawerCancel, Empty, Field, Spinner, Status, Switch } from '../components/ui'
+import { useDirty } from '../useDirty'
+import { openRow, slugify } from '../lib'
 import { useToast } from '../toast'
 import { useCan } from '../useSession'
 import { useData } from '../useData'
@@ -32,14 +33,14 @@ export default function Videos() {
               <thead>
                 <tr>
                   <th>Video</th>
-                  <th style={{ textAlign: 'right' }}>Started</th>
+                  <th style={{ textAlign: 'right' }} className="hide-sm">Started</th>
                   <th style={{ textAlign: 'right' }}>Finished</th>
                   <th>Status</th>
                 </tr>
               </thead>
               <tbody>
                 {data.map((v) => (
-                  <tr key={v.id} className="click" onClick={() => setEditing(v)}>
+                  <tr key={v.id} {...openRow(() => setEditing(v))}>
                     <td>
                       <div style={{ fontWeight: 600 }}>{v.title}</div>
                       <div className="small muted">
@@ -47,7 +48,7 @@ export default function Videos() {
                         {v.video_url ? '' : ' · no video link yet'}
                       </div>
                     </td>
-                    <td className="num" style={{ textAlign: 'right' }}>
+                    <td className="num hide-sm" style={{ textAlign: 'right' }}>
                       {v.views}
                     </td>
                     <td className="num" style={{ textAlign: 'right' }}>
@@ -72,6 +73,7 @@ function VideoForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Par
   const toast = useToast()
   const isNew = !initial.id
   const [v, setV] = useState(initial)
+  const dirty = useDirty(v)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
@@ -91,8 +93,11 @@ function VideoForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Par
     }
   }
 
+  const canSave = !(busy || !v.title?.trim())
   return (
     <Drawer
+      dirty={dirty}
+      onSave={canSave ? save : undefined}
       readOnly={readOnly}
       title={isNew ? 'New video' : v.title}
       onClose={onClose}
@@ -103,10 +108,8 @@ function VideoForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Par
               Delete
             </button>
           ) : null}
-          <button className="btn outline" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn" onClick={save} disabled={busy || !v.title?.trim()}>
+          <DrawerCancel />
+          <button className="btn" onClick={save} disabled={!canSave}>
             {busy ? 'Saving…' : 'Save'}
           </button>
         </>
@@ -136,8 +139,8 @@ function VideoForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Par
       <Field label="Video link" hint="MP4 or HLS link from your video host">
         <input className="input" value={v.video_url} onChange={(e) => set({ video_url: e.target.value })} placeholder="https://…" />
       </Field>
-      <Field label="ID">
-        <input className="input mono" value={v.slug} onChange={(e) => set({ slug: slugify(e.target.value) })} />
+      <Field label="ID" hint={v.id ? 'Fixed once created · the app links to it' : 'Leave empty to make one from the title'}>
+        <input className="input mono" value={v.slug} readOnly={!!v.id} placeholder={slugify(v.title ?? '') || 'auto'} onChange={(e) => set({ slug: slugify(e.target.value) })} />
       </Field>
       {err ? <div className="error-box">{err}</div> : null}
       {confirm ? (

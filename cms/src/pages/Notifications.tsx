@@ -1,7 +1,9 @@
 import { Award, Bell, Code, Film, Flame, PlayCircle, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { api, type Notice } from '../api'
-import { Confirm, Drawer, Empty, Field, Spinner, Status, Switch } from '../components/ui'
+import { Confirm, Drawer, DrawerCancel, Empty, Field, Spinner, Status, Switch } from '../components/ui'
+import { useDirty } from '../useDirty'
+import { openRow } from '../lib'
 import { useToast } from '../toast'
 import { useCan } from '../useSession'
 import { useData } from '../useData'
@@ -48,7 +50,7 @@ export default function Notifications() {
                 {data.map((n) => {
                   const Icon = ICONS[n.icon as keyof typeof ICONS] ?? Bell
                   return (
-                    <tr key={n.id} className="click" onClick={() => setEditing(n)}>
+                    <tr key={n.id} {...openRow(() => setEditing(n))}>
                       <td>
                         <div className="row">
                           <div className="thumb" style={{ width: 38, height: 38 }}>
@@ -56,7 +58,7 @@ export default function Notifications() {
                           </div>
                           <div className="grow">
                             <div style={{ fontWeight: 600 }}>{n.title}</div>
-                            <div className="small muted truncate">
+                            <div className="small muted clamp2">
                               {n.sub} · {new Date(n.created).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
                             </div>
                           </div>
@@ -85,6 +87,7 @@ function NoticeForm({ initial, onClose, onSaved, readOnly }: { initial: Partial<
   const toast = useToast()
   const isNew = !initial.id
   const [n, setN] = useState(initial)
+  const dirty = useDirty(n)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
@@ -104,8 +107,11 @@ function NoticeForm({ initial, onClose, onSaved, readOnly }: { initial: Partial<
     }
   }
 
+  const canSave = !(busy || !n.title?.trim())
   return (
     <Drawer
+      dirty={dirty}
+      onSave={canSave ? save : undefined}
       readOnly={readOnly}
       title={isNew ? 'New notification' : 'Notification'}
       onClose={onClose}
@@ -116,10 +122,8 @@ function NoticeForm({ initial, onClose, onSaved, readOnly }: { initial: Partial<
               Delete
             </button>
           ) : null}
-          <button className="btn outline" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn" onClick={save} disabled={busy || !n.title?.trim()}>
+          <DrawerCancel />
+          <button className="btn" onClick={save} disabled={!canSave}>
             {busy ? 'Saving…' : isNew ? 'Send' : 'Save'}
           </button>
         </>

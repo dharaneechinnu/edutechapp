@@ -1,7 +1,9 @@
 import { Flag as FlagIcon, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { api, type Flag } from '../api'
-import { Confirm, Drawer, Empty, Field, Spinner, StringList, Switch } from '../components/ui'
+import { Confirm, Drawer, DrawerCancel, Empty, Field, Spinner, StringList, Switch } from '../components/ui'
+import { useDirty } from '../useDirty'
+import { openRow } from '../lib'
 import { useToast } from '../toast'
 import { useData } from '../useData'
 
@@ -58,7 +60,7 @@ export default function Flags() {
               </thead>
               <tbody>
                 {data.map((f) => (
-                  <tr key={f.id} className="click" onClick={() => setEditing(f)}>
+                  <tr key={f.id} {...openRow(() => setEditing(f))}>
                     <td>
                       <div style={{ fontWeight: 600 }}>{f.name}</div>
                       <div className="small muted mono">{f.key}</div>
@@ -86,6 +88,7 @@ function FlagForm({ initial, onClose, onSaved }: { initial: Partial<Flag>; onClo
   const toast = useToast()
   const isNew = !initial.id
   const [f, setF] = useState<Partial<Flag>>(structuredClone(initial))
+  const dirty = useDirty(f)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
@@ -105,8 +108,11 @@ function FlagForm({ initial, onClose, onSaved }: { initial: Partial<Flag>; onClo
     }
   }
 
+  const canSave = !(busy || !f.key?.trim() || !f.name?.trim())
   return (
     <Drawer
+      dirty={dirty}
+      onSave={canSave ? save : undefined}
       title={isNew ? 'New flag' : f.name}
       onClose={onClose}
       footer={
@@ -116,10 +122,8 @@ function FlagForm({ initial, onClose, onSaved }: { initial: Partial<Flag>; onClo
               Delete
             </button>
           ) : null}
-          <button className="btn outline" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn" onClick={save} disabled={busy || !f.key?.trim() || !f.name?.trim()}>
+          <DrawerCancel />
+          <button className="btn" onClick={save} disabled={!canSave}>
             {busy ? 'Saving…' : 'Save'}
           </button>
         </>
