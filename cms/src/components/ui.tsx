@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Check, MessageCircle, Plus, Search, Share2, ThumbsUp, Trash2, X } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ToastContext, type ToastCtx } from '../toast'
 import { move } from '../lib'
 
@@ -110,6 +110,21 @@ export function Seg<T extends string>({ value, options, onChange }: { value: T; 
 
 // ---------- side panel (forms) ----------
 
+const DrawerClose = createContext<() => void>(() => {})
+
+/** Cancel button for a Drawer footer. It asks before throwing away unsaved changes. */
+export function DrawerCancel({ label = 'Cancel' }: { label?: string }) {
+  const close = useContext(DrawerClose)
+  return (
+    <button type="button" className="btn outline" onClick={close}>
+      {label}
+    </button>
+  )
+}
+
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
 export function Drawer({
   title,
   onClose,
@@ -117,6 +132,8 @@ export function Drawer({
   footer,
   wide,
   readOnly,
+  dirty,
+  onSave,
 }: {
   title: ReactNode
   onClose: () => void
@@ -125,24 +142,66 @@ export function Drawer({
   wide?: boolean
   /** View-only roles: fields can't be changed and Save/Delete are replaced by Close. */
   readOnly?: boolean
+  /** Unsaved changes: closing asks first. */
+  dirty?: boolean
+  /** Ctrl/Cmd + S runs this (pass undefined while saving isn't allowed). */
+  onSave?: () => void
 }) {
+  const [asking, setAsking] = useState(false)
+  const panel = useRef<HTMLElement>(null)
+  const guard = useRef({ dirty: false, onSave, onClose, asking })
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    guard.current = { dirty: !!dirty && !readOnly, onSave: readOnly ? undefined : onSave, onClose, asking }
+  })
+  const close = useCallback(() => (guard.current.dirty ? setAsking(true) : guard.current.onClose()), [])
+
+  useEffect(() => {
+    const back = document.activeElement as HTMLElement | null
+    // Start in the first field so editors can type straight away.
+    const fields = panel.current?.querySelectorAll<HTMLElement>('.drawer-body input:not([type=radio]):not([type=checkbox]):not([type=file]):not([readonly]), .drawer-body textarea, .drawer-body select')
+    const first = [...(fields ?? [])].find((n) => n.offsetParent !== null)
+    ;(readOnly || !first ? panel.current : first)?.focus({ preventScroll: true })
+    const onKey = (e: KeyboardEvent) => {
+      if (guard.current.asking || document.querySelector(".dialog")) return
+      if (e.key === 'Escape') close()
+      else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault()
+        guard.current.onSave?.()
+      } else if (e.key === 'Tab' && panel.current) {
+        // Keep keyboard focus inside the panel.
+        const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((n) => n.offsetParent !== null)
+        if (!items.length) return
+        const [a, z] = [items[0], items[items.length - 1]]
+        const to = e.shiftKey && document.activeElement === a ? z : !e.shiftKey && document.activeElement === z ? a : null
+        if (to) {
+          e.preventDefault()
+          to.focus()
+        }
+      }
+    }
+    // Leaving the page (refresh, close tab) with unsaved changes asks too.
+    const onUnload = (e: BeforeUnloadEvent) => guard.current.dirty && e.preventDefault()
     window.addEventListener('keydown', onKey)
+    window.addEventListener('beforeunload', onUnload)
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
       window.removeEventListener('keydown', onKey)
+      window.removeEventListener('beforeunload', onUnload)
       document.body.style.overflow = prev
+      back?.focus?.({ preventScroll: true })
     }
-  }, [onClose])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   return (
-    <>
-      <div className="overlay" onClick={onClose} />
-      <aside className={`drawer ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true">
+    <DrawerClose.Provider value={close}>
+      <div className="overlay" onClick={close} />
+      <aside ref={panel} tabIndex={-1} className={`drawer ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
         <div className="drawer-head">
           <h2 className="grow truncate">{title}</h2>
-          <button className="icon-btn" onClick={onClose} aria-label="Close">
+          {dirty && !readOnly ? <span className="pill draft">Unsaved</span> : null}
+          <button className="icon-btn" onClick={close} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -152,28 +211,44 @@ export function Drawer({
         </div>
         {readOnly ? (
           <div className="drawer-foot">
-            <button className="btn outline" onClick={onClose}>
-              Close
-            </button>
+            <DrawerCancel label="Close" />
           </div>
         ) : footer ? (
           <div className="drawer-foot">{footer}</div>
         ) : null}
       </aside>
-    </>
+      {asking ? (
+        <Confirm
+          title="Discard your changes?"
+          text="You have edits that aren't saved yet."
+          action="Discard"
+          cancel="Keep editing"
+          onYes={() => {
+            setAsking(false)
+            onClose()
+          }}
+          onNo={() => setAsking(false)}
+        />
+      ) : null}
+    </DrawerClose.Provider>
   )
 }
 
-export function Confirm({ title, text, action = 'Delete', onYes, onNo }: { title: string; text?: string; action?: string; onYes: () => void; onNo: () => void }) {
+export function Confirm({ title, text, action = 'Delete', cancel = 'Cancel', onYes, onNo }: { title: string; text?: string; action?: string; cancel?: string; onYes: () => void; onNo: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onNo()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onNo])
   return (
     <>
-      <div className="overlay" onClick={onNo} />
-      <div className="dialog" role="alertdialog" aria-modal="true">
+      <div className="overlay" style={{ zIndex: 42 }} onClick={onNo} />
+      <div className="dialog" role="alertdialog" aria-modal="true" aria-label={title} style={{ zIndex: 43 }}>
         <h2>{title}</h2>
         {text ? <div className="muted">{text}</div> : null}
         <div className="row" style={{ justifyContent: 'flex-end', marginTop: 6 }}>
           <button className="btn outline" onClick={onNo}>
-            Cancel
+            {cancel}
           </button>
           <button className="btn danger" onClick={onYes} autoFocus>
             {action}

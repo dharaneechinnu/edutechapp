@@ -1,7 +1,8 @@
 import { Languages as LangIcon, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { api, type Language } from '../api'
-import { Drawer, Field, Spinner, Switch } from '../components/ui'
+import { Drawer, DrawerCancel, Field, Spinner, Switch } from '../components/ui'
+import { useDirty } from '../useDirty'
 import { useToast } from '../toast'
 import { useData } from '../useData'
 
@@ -76,6 +77,7 @@ export default function Languages() {
 function AddLanguage({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const toast = useToast()
   const [l, setL] = useState({ code: '', name: '', native_name: '' })
+  const dirty = useDirty(l)
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const save = async () => {
@@ -91,16 +93,17 @@ function AddLanguage({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
       setBusy(false)
     }
   }
+  const canSave = !(busy || !l.code || !l.name || !l.native_name)
   return (
     <Drawer
+      dirty={dirty}
+      onSave={canSave ? save : undefined}
       title="Add language"
       onClose={onClose}
       footer={
         <>
-          <button className="btn outline" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn" onClick={save} disabled={busy || !l.code || !l.name || !l.native_name}>
+          <DrawerCancel />
+          <button className="btn" onClick={save} disabled={!canSave}>
             Add
           </button>
         </>

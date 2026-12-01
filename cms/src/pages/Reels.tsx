@@ -1,8 +1,9 @@
 import { Bookmark, CheckCircle2, Film, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { api, type Options, type Reel } from '../api'
-import { Confirm, Counts, Drawer, Empty, Field, RowTools, SearchBox, Seg, Spinner, Status, Switch } from '../components/ui'
-import { slugify } from '../lib'
+import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, RowTools, SearchBox, Seg, Spinner, Status, Switch } from '../components/ui'
+import { useDirty } from '../useDirty'
+import { openRow, slugify } from '../lib'
 import { useToast } from '../toast'
 import { useCan } from '../useSession'
 import { useData } from '../useData'
@@ -80,27 +81,30 @@ export default function Reels() {
               <thead>
                 <tr>
                   <th>Reel</th>
-                  <th>Engagement</th>
+                  <th className="hide-sm">Engagement</th>
                   <th className="hide-sm">Saves</th>
-                  <th className="hide-sm">Quick check</th>
+                  <th className="hide-sm" title="How many learners got the reel's quick check right">Quiz right</th>
                   <th>Status</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.id} className="click" onClick={() => setEditing(r)}>
+                  <tr key={r.id} {...openRow(() => setEditing(r))}>
                     <td>
                       <div className="row">
                         {r.cover ? <img className="thumb tall" src={r.cover} alt="" /> : <div className="thumb tall"><Film size={18} /></div>}
                         <div className="grow">
                           <div style={{ fontWeight: 600 }}>{r.title}</div>
-                          <div className="small muted truncate">
+                          <div className="small muted clamp2">
                             {r.topic} · {r.duration} · {r.course_title}
+                          </div>
+                          <div className="show-sm" style={{ marginTop: 4 }}>
+                            <Counts likes={r.stats.likes} shares={r.stats.shares} comments={r.stats.comments} />
                           </div>
                         </div>
                       </div>
                     </td>
-                    <td>
+                    <td className="hide-sm">
                       <Counts likes={r.stats.likes} shares={r.stats.shares} comments={r.stats.comments} />
                     </td>
                     <td className="hide-sm">
@@ -118,7 +122,7 @@ export default function Reels() {
                           </span>
                         </span>
                       ) : (
-                        <span className="muted">—</span>
+                        <span className="small muted">{r.quiz_question ? 'No answers yet' : 'No quiz'}</span>
                       )}
                     </td>
                     <td>
@@ -151,6 +155,7 @@ export default function Reels() {
 function ReelForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Partial<Reel>; opts: Options | null; onClose: () => void; onSaved: () => void; readOnly?: boolean }) {
   const toast = useToast()
   const [r, setR] = useState<Partial<Reel>>({ ...initial, quiz_options: initial.quiz_options?.length ? initial.quiz_options : ['', ''] })
+  const dirty = useDirty(r)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
@@ -185,8 +190,11 @@ function ReelForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Part
     onSaved()
   }
 
+  const canSave = !(busy || !r.title?.trim() || !r.course)
   return (
     <Drawer
+      dirty={dirty}
+      onSave={canSave ? save : undefined}
       readOnly={readOnly}
       title={isNew ? 'New reel' : r.title}
       onClose={onClose}
@@ -197,10 +205,8 @@ function ReelForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Part
               Delete
             </button>
           ) : null}
-          <button className="btn outline" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn" onClick={save} disabled={busy || !r.title?.trim() || !r.course}>
+          <DrawerCancel />
+          <button className="btn" onClick={save} disabled={!canSave}>
             {busy ? 'Saving…' : 'Save'}
           </button>
         </>
@@ -247,8 +253,8 @@ function ReelForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Part
         <Field label="Length" hint="m:ss">
           <input className="input" value={r.duration} onChange={(e) => set({ duration: e.target.value })} pattern="\d{1,2}:\d{2}" />
         </Field>
-        <Field label="ID" hint="Used in links">
-          <input className="input mono" value={r.slug} onChange={(e) => set({ slug: slugify(e.target.value) })} />
+        <Field label="ID" hint={r.id ? 'Fixed once created · the app links to it' : 'Leave empty to make one from the title'}>
+          <input className="input mono" value={r.slug} readOnly={!!r.id} placeholder={slugify(r.title ?? '') || 'auto'} onChange={(e) => set({ slug: slugify(e.target.value) })} />
         </Field>
       </div>
       <Field label="Video link">
