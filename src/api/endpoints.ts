@@ -25,6 +25,28 @@ export type Bootstrap = {
   lang: string;
   languages: AppLanguage[];
   flags: Record<string, boolean>;
+  /** In-app popups, banners and full pages set up in the CMS. */
+  messages?: InAppMessage[];
+};
+
+export type MessageTrigger = 'app_open' | 'screen' | 'lesson_done' | 'course_done' | 'practice_done' | 'streak';
+export type InAppMessage = {
+  id: string;
+  style: 'popup' | 'banner' | 'page';
+  trigger: MessageTrigger;
+  trigger_value: string;
+  title: string;
+  body: string;
+  button_label: string;
+  button_link: string;
+  dismiss_label: string;
+  icon: string;
+  image: string | null;
+  color: 'blue' | 'green' | 'orange' | 'purple';
+  frequency: 'once' | 'daily' | 'always';
+  priority: number;
+  /** Shown only because this phone number is a tester (the message is off or scheduled). */
+  test: boolean;
 };
 
 export type AppLanguage = { code: string; name: string; native_name: string; default?: boolean };
@@ -57,6 +79,8 @@ export const api = {
   /** The server grades the answers; the app's own score is only for showing the result. */
   attempt: (set: string, answers: number[], seconds: number) =>
     request<XpResult & { score: number; total: number }>(`/exercises/${set}/attempts/`, { method: 'POST', body: { answers, seconds } }),
-  lessonDone: (lesson: number) => request<XpResult>(`/lessons/${lesson}/done/`, { method: 'POST' }),
+  lessonDone: (lesson: number) => request<XpResult & { course: string; course_done: boolean }>(`/lessons/${lesson}/done/`, { method: 'POST' }),
+  messages: () => request<{ messages: InAppMessage[] }>('/messages/'),
+  messageEvent: (id: string, kind: 'shown' | 'clicked' | 'dismissed') => request<{ ok: boolean }>(`/messages/${id}/events/`, { method: 'POST', body: { kind } }),
   readNotifications: (body: { ids: string[] } | { all: true }) => request<{ ok: boolean }>('/notifications/read/', { method: 'POST', body }),
 };

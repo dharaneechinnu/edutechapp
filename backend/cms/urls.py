@@ -3,6 +3,8 @@ from rest_framework.routers import DefaultRouter
 
 from security.views import StaffLoginView
 
+from messaging.cms import MessageViewSet
+
 from . import staff, views
 
 router = DefaultRouter()
@@ -15,6 +17,7 @@ router.register("notifications", views.NotificationViewSet, basename="cms-notifi
 router.register("comments", views.CommentViewSet, basename="cms-comment")
 router.register("learners", views.LearnerViewSet, basename="cms-learner")
 router.register("flags", views.FlagViewSet, basename="cms-flag")
+router.register("messages", MessageViewSet, basename="cms-message")
 router.register("languages", views.LanguageViewSet, basename="cms-language")
 router.register("auth-events", views.AuthEventViewSet, basename="cms-auth-event")
 router.register("staff", staff.StaffViewSet, basename="cms-staff")

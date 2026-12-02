@@ -203,12 +203,19 @@ class VideoProgressView(APIView):
 
 class LessonDoneView(APIView):
     def post(self, request, pk):
-        lesson = get_object_or_404(Lesson.objects.select_related("module"), pk=pk, module__course__is_published=True)
+        lesson = get_object_or_404(Lesson.objects.select_related("module__course"), pk=pk, module__course__is_published=True)
         if not LessonDone.objects.filter(user=request.user, lesson=lesson).exists() and not unlocked(request.user, lesson):
             return Response({"detail": "Finish the lessons before this one first."}, status=status.HTTP_403_FORBIDDEN)
         earned = XP_LESSON if complete(request.user, lesson) else 0
         request.user.mark_active(earned)
-        return Response({"done": True, "xp_earned": earned, "xp": request.user.xp, "streak": request.user.streak})
+        course = lesson.module.course
+        total = Lesson.objects.filter(module__course=course).count()
+        done = LessonDone.objects.filter(user=request.user, lesson__module__course=course).count()
+        # course_done lets the app show a "course finished" message set up in the CMS.
+        return Response({
+            "done": True, "xp_earned": earned, "xp": request.user.xp, "streak": request.user.streak,
+            "course": course.slug, "course_done": total > 0 and done >= total,
+        })
 
 
 class AttemptIn(serializers.Serializer):
