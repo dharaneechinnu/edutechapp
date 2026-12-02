@@ -8,6 +8,7 @@ Curiomate is a mobile app for people learning to code and starting tech careers.
 | [CMS guide](cms-guide.md) | Editing safely, keyboard shortcuts, roles, phone use | PR #2 |
 | [In-app messages](in-app-messages.md) | Popups, banners and full pages controlled from the CMS | PR #3 |
 | [Interactive activities](interactive-activities.md) | Coding exercises in HTML, CSS and JS, played in the app's WebView | PR #4 |
+| [AI mentor](ai-mentor.md) | The floating coding mentor, its instructions, and AI providers (Claude, ChatGPT, DeepSeek, Grok, Gemini…) | AI mentor PR |
 | [Certificates](certificates.md) | Course certificates: designs, auto or manual release, project review, verify page | PR #6 |
 
 Setup and API reference: [`README.md`](../README.md), [`backend/README.md`](../backend/README.md), [`cms/README.md`](../cms/README.md).

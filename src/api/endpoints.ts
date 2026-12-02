@@ -69,6 +69,11 @@ export type MyCertificate = {
   completed_at: string;
 };
 
+export type MentorInfo = { enabled: boolean; name: string; greeting: string; suggestions: string[]; screens: string[]; max_chars: number; remaining_today?: number };
+export type MentorContext = { screen?: string; course?: string; lesson?: string; note?: string; video?: string; exercise?: string };
+export type MentorChatMessage = { id: number; role: 'user' | 'assistant'; text: string; created: string };
+export type MentorConversation = { id: number; title: string; context: MentorContext; updated: string; messages?: MentorChatMessage[] };
+
 export type AppLanguage = { code: string; name: string; native_name: string; default?: boolean };
 
 export type CommentItem = { id: number; text: string; name: string; mine: boolean; time: string };
@@ -105,6 +110,12 @@ export const api = {
   lessonDone: (lesson: number) => request<XpResult & { course: string; course_done: boolean }>(`/lessons/${lesson}/done/`, { method: 'POST' }),
   certificates: () => request<{ certificates: MyCertificate[] }>('/certificates/'),
   submitProject: (id: number, url: string, note: string) => request<MyCertificate>(`/certificates/${id}/project/`, { method: 'POST', body: { url, note } }),
+  mentor: () => request<MentorInfo>('/mentor/'),
+  mentorChat: (message: string, conversation: number | null, context: MentorContext) =>
+    request<{ conversation: number; message: MentorChatMessage; remaining_today: number }>('/mentor/chat/', { method: 'POST', body: { message, conversation, context } }),
+  mentorConversations: () => request<{ conversations: MentorConversation[] }>('/mentor/conversations/'),
+  mentorConversation: (id: number) => request<MentorConversation>(`/mentor/conversations/${id}/`),
+  deleteMentorConversation: (id: number) => request<void>(`/mentor/conversations/${id}/`, { method: 'DELETE' }),
   messages: () => request<{ messages: InAppMessage[] }>('/messages/'),
   messageEvent: (id: string, kind: 'shown' | 'clicked' | 'dismissed') => request<{ ok: boolean }>(`/messages/${id}/events/`, { method: 'POST', body: { kind } }),
   readNotifications: (body: { ids: string[] } | { all: true }) => request<{ ok: boolean }>('/notifications/read/', { method: 'POST', body }),
