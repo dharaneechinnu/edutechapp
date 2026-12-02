@@ -23,6 +23,7 @@ urlpatterns = [
     path("api/", include("flags.urls")),
     path("api/", include("messaging.urls")),
     path("api/", include("bundles.urls")),
+    path("api/", include("certificates.urls")),
     path("api/", include("content.urls")),
     path("api/", include("engagement.urls")),
     path("api/cms/", include("cms.urls")),

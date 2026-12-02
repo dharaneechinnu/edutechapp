@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     "flags",         # feature flags
     "messaging",     # in-app popups, banners and full-page messages
     "bundles",       # interactive activities: HTML/CSS/JS played in the app
+    "certificates",  # course certificates: designs, auto / manual release, verify page
     "content",       # courses, lessons, reels, notes, activities
     "engagement",    # likes, shares, comments, saves, progress
     "cms",           # staff-only API for the CMS
@@ -209,3 +210,7 @@ LOGGING = {
 BUNDLE_BASE_URL = env("BUNDLE_BASE_URL", "")
 # A picked folder can hold many files.
 DATA_UPLOAD_MAX_NUMBER_FILES = 450
+
+# ---------- certificates ----------
+# The certificate verify portal (the `portal/` site). Shared links are <PUBLIC_SITE_URL>/c/<code>.
+PUBLIC_SITE_URL = env("PUBLIC_SITE_URL", "http://localhost:5174")

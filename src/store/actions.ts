@@ -11,7 +11,7 @@ import { useContent } from './ContentStore';
  */
 export function useActions() {
   const { update, toggle, toast, signOut, deleteAccount } = useApp();
-  const { reels, patchReel } = useContent();
+  const { reels, patchReel, courses } = useContent();
   const fire = useMessages();
 
   const quiet = useCallback(<T,>(p: Promise<T>, onOk?: (v: T) => void) => {
@@ -79,7 +79,11 @@ export function useActions() {
         if (isAuthed())
           quiet(api.lessonDone(id), (r) => {
             setXp(r);
-            if (r.course_done) fire('course_done', r.course);
+            if (r.course_done) {
+              fire('course_done', r.course);
+              const rule = courses.find((x) => x.id === r.course)?.certificate;
+              if (rule) toast(rule.mode === 'auto' ? 'Course finished! Your certificate is ready in Settings › Certificates' : rule.requires_project ? 'Course finished! Send your project to get the certificate' : 'Course finished! Your certificate is being reviewed');
+            }
           });
       },
 
@@ -130,6 +134,6 @@ export function useActions() {
         return true;
       },
     }),
-    [toggle, toast, quiet, reels, patchReel, setXp, update, signOut, deleteAccount, fire],
+    [toggle, toast, quiet, reels, patchReel, setXp, update, signOut, deleteAccount, fire, courses],
   );
 }

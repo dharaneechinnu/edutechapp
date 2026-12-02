@@ -106,6 +106,7 @@ export default function Settings() {
 
       {/* Library */}
       <Group title="Library">
+        <Item icon="award" tint={c.orangeText} label="Certificates" onPress={() => router.push('/certificates')} />
         <Item icon="bookmark" tint={c.orangeText} label="My List" value={String(savedCount)} onPress={() => router.navigate('/library?tab=mylist')} last={!flag('offline_downloads')} />
         {flag('offline_downloads') ? <Item icon="download" tint={c.primaryText} label="Downloads" value={String(dlCount)} onPress={() => router.navigate('/library?tab=notes')} last /> : null}
       </Group>

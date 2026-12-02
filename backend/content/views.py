@@ -26,7 +26,7 @@ from .serializers import (
 def courses_qs():
     lessons = Lesson.objects.select_related("video", "note", "exercise").prefetch_related("translations__language")
     modules = Module.objects.prefetch_related("translations__language", Prefetch("lessons", queryset=lessons))
-    return Course.objects.live().prefetch_related(Prefetch("modules", queryset=modules), "notes", "translations__language")
+    return Course.objects.live().select_related("certificate_rule").prefetch_related(Prefetch("modules", queryset=modules), "notes", "translations__language")
 
 
 def reels_qs():

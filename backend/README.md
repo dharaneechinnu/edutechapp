@@ -27,6 +27,7 @@ Tests: `python manage.py test tests` (30 tests).
 | `i18n` | Languages; English is required and the fallback |
 | `flags` | Feature flags |
 | `messaging` | In-app messages: popups, banners and full pages controlled from the CMS |
+| `certificates` | Course certificates: designs, auto or manual release (with project review), PNG + PDF, public verify page |
 | `bundles` | Interactive activities: HTML/CSS/JS uploaded or written in the CMS, served in a sandbox to the app's WebView |
 | `content` | Courses → sections → lessons (with translations), videos, notes, reels, activities, notifications |
 | `engagement` | Likes, shares, comments, saves, progress, practice results |
@@ -109,6 +110,10 @@ The app gets messages in `bootstrap/` and from `GET /api/messages/` when it come
 
 An activity of type **Interactive** is web code (HTML, CSS, JS, images…) made in the CMS: written there, or uploaded as a .zip, a folder or files. The app opens it in a WebView on Android and iOS, and it reports back through `Curiomate.complete({score, total})`. Files are checked on upload and served with a sandbox policy so they can't reach anyone's login. Set `BUNDLE_BASE_URL` to serve them from their own domain in production. Full guide: [docs/interactive-activities.md](../docs/interactive-activities.md).
 
+## Certificates
+
+The team uploads a certificate design, places the learner name, course, date and ID on it, and picks it for a course. Each course is **auto release** (issued the moment every lesson is done) or **manual release** (the team reviews it in the CMS, optionally after the learner submits a project link). Certificates are drawn as PNG and PDF with the fonts in `certificates/fonts` (Tamil names included), and anyone can check one on the verify portal (`portal/`) at `<PUBLIC_SITE_URL>/c/<code>`. Full guide: [docs/certificates.md](../docs/certificates.md).
+
 ## Endpoints
 
 All under `/api/`.
@@ -127,10 +132,13 @@ All under `/api/`.
 | POST | `notes/<slug>/read/` `videos/<slug>/progress/` `lessons/<id>/done/` `exercises/<slug>/attempts/` | Progress, XP, streak |
 | POST | `notifications/read/` | Mark read |
 | GET | `messages/` | In-app messages for this person (also in `bootstrap/`) |
+| GET | `certificates/` | My certificates and their status |
+| POST | `certificates/<id>/project/` | `{url, note}`: send the project for review |
+| GET | `certificates/verify/<code>/` | Is this certificate real? Public, used by the verify portal |
 | GET | `bundles/<key>/<path>` | Interactive activity files (sandboxed); `bundles/sdk.js` is the bridge on its own |
 | POST | `messages/<id>/events/` | `{kind: shown \| clicked \| dismissed}` |
 
-**CMS (staff only), under `cms/`:** `auth/login/`, `me/` (my role and permissions), `me/password/`, `staff/` (team: add, change role, turn off, `reset-password/`), `stats/`, `courses/`, `reels/`, `exercises/`, `videos/`, `notes/`, `notifications/`, `comments/`, `learners/`, `flags/`, `messages/` (in-app messages with stats), `exercises/<id>/bundle/` (upload / write / download an Interactive activity's files), `languages/`, `sms/` (provider switch), `auth-events/` (audit log), `options/`.
+**CMS (staff only), under `cms/`:** `auth/login/`, `me/` (my role and permissions), `me/password/`, `staff/` (team: add, change role, turn off, `reset-password/`), `stats/`, `courses/`, `reels/`, `exercises/`, `videos/`, `notes/`, `notifications/`, `comments/`, `learners/`, `flags/`, `messages/` (in-app messages with stats), `certificate-designs/` (+ `<id>/preview/`), `certificate-rules/` (+ `<id>/backfill/`), `certificates/` (+ `approve/`, `reject/`, `revoke/`), `exercises/<id>/bundle/` (upload / write / download an Interactive activity's files), `languages/`, `sms/` (provider switch), `auth-events/` (audit log), `options/`.
 
 ## Production
 
