@@ -28,6 +28,7 @@ In development, Vite forwards `/api` and `/media` to `http://127.0.0.1:8000`. Fo
 | Comments | Search, hide/show, delete |
 | Learners | XP, streak, likes, comments, practice; turn an account off |
 | Notifications | Send a message to every learner, with what it opens in the app |
+| In-app messages | Popups, top banners and full pages in the app (e.g. "You finished C++ & DSA!"). Pick when they show, who sees them and how often, with a live phone preview and tap-rate stats. Guide: [`../docs/in-app-messages.md`](../docs/in-app-messages.md) |
 | Feature flags | Turn features on/off; audience, % rollout, platforms, app version, testers |
 | Languages | Add a language (e.g. Hindi); English is always required |
 | Login & security | Switch the SMS provider for real users; link to demo accounts (Django admin); login activity log |
