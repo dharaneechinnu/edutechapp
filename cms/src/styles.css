@@ -1006,7 +1006,7 @@ table.table {
   border-color: var(--primary);
   background: var(--sel);
 }
-.swatch {
+.color-swatch {
   width: 32px;
   height: 32px;
   border-radius: 50%;
@@ -1014,7 +1014,7 @@ table.table {
   box-shadow: 0 0 0 1.5px var(--line);
   cursor: pointer;
 }
-.swatch[aria-checked='true'] {
+.color-swatch[aria-checked='true'] {
   box-shadow: 0 0 0 2.5px var(--text);
 }
 .icon-choice {
@@ -1039,7 +1039,7 @@ details.more summary {
   color: var(--primary-text);
 }
 .ro .choice,
-.ro .swatch,
+.ro .color-swatch,
 .ro .icon-choice {
   pointer-events: none;
 }
