@@ -1,0 +1,12 @@
+# Curiomate docs
+
+Curiomate is a mobile app for people learning to code and starting tech careers. These guides are for the team that builds and runs it.
+
+| Guide | For | Status |
+| --- | --- | --- |
+| [Feature flags](feature-flags.md) | Turning app features on or off without a release | In `main` |
+| [CMS guide](cms-guide.md) | Editing safely, keyboard shortcuts, roles, phone use | PR #2 |
+| [In-app messages](in-app-messages.md) | Popups, banners and full pages controlled from the CMS | PR #3 |
+| [Interactive activities](interactive-activities.md) | Coding exercises in HTML, CSS and JS, played in the app's WebView | PR #4 |
+
+Setup and API reference: [`README.md`](../README.md), [`backend/README.md`](../backend/README.md), [`cms/README.md`](../cms/README.md).
