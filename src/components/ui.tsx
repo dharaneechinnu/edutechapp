@@ -19,6 +19,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { CONTENT_MAX, useLayout } from '@/layout/useLayout';
 import { useApp, useColors } from '@/store/AppStore';
 import { brand, font, radius } from '@/theme/tokens';
 
@@ -59,6 +60,7 @@ const OUTER_KEYS = [
 
 export function Tap({ style, children, scaleTo = 0.97, ...rest }: PressableProps & { style?: StyleProp<ViewStyle>; scaleTo?: number; children?: React.ReactNode }) {
   const scale = useState(() => new Animated.Value(1))[0];
+  const [hover, setHover] = useState(false);
   const to = (v: number) => Animated.spring(scale, { toValue: v, useNativeDriver: true, speed: 40, bounciness: 6 }).start();
   // Sizing and placement belong on the outer Pressable (the flex child); visuals stay on the inner view.
   const flat: ViewStyle = (StyleSheet.flatten(style as StyleProp<ViewStyle>) as ViewStyle | undefined) ?? {};
@@ -73,8 +75,16 @@ export function Tap({ style, children, scaleTo = 0.97, ...rest }: PressableProps
   if (outer.width !== undefined) inner.width = '100%';
   if (outer.flex !== undefined || outer.flexGrow !== undefined) inner.flexGrow = 1;
   return (
-    <Pressable {...rest} style={outer} onPressIn={(e) => { to(scaleTo); rest.onPressIn?.(e); }} onPressOut={(e) => { to(1); rest.onPressOut?.(e); }}>
-      <Animated.View style={[inner, { transform: [{ scale }] }, rest.disabled ? { opacity: 0.55 } : null]}>{children}</Animated.View>
+    <Pressable
+      {...rest}
+      style={outer}
+      onPressIn={(e) => { to(scaleTo); rest.onPressIn?.(e); }}
+      onPressOut={(e) => { to(1); rest.onPressOut?.(e); }}
+      // Mouse users get a light lift on hover (web and iPad pointer); touch never fires these.
+      onHoverIn={(e) => { setHover(true); rest.onHoverIn?.(e); }}
+      onHoverOut={(e) => { setHover(false); rest.onHoverOut?.(e); }}
+    >
+      <Animated.View style={[inner, { transform: [{ scale }] }, hover && !rest.disabled ? { opacity: 0.9 } : null, rest.disabled ? { opacity: 0.55 } : null]}>{children}</Animated.View>
     </Pressable>
   );
 }
@@ -90,7 +100,11 @@ export function Screen({
 }: ScrollViewProps & { scroll?: boolean; padded?: boolean; bottomSpace?: number; contentStyle?: StyleProp<ViewStyle>; children?: React.ReactNode }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const pad: ViewStyle = { paddingTop: insets.top + 8, paddingHorizontal: padded ? 20 : 0, paddingBottom: insets.bottom + bottomSpace };
+  const { wide, gutter } = useLayout();
+  const pad: ViewStyle = wide
+    ? // Desktop: a centred reading column; the sidebar handles navigation so there is no tab bar to clear.
+      { paddingTop: 28, paddingHorizontal: padded ? gutter : 0, paddingBottom: 48, width: '100%', maxWidth: CONTENT_MAX + (padded ? gutter * 2 : 0), alignSelf: 'center' }
+    : { paddingTop: insets.top + 8, paddingHorizontal: padded ? 20 : 0, paddingBottom: insets.bottom + bottomSpace };
   if (!scroll) return <View style={[{ flex: 1, backgroundColor: c.bg }, pad, contentStyle]}>{children}</View>;
   return (
     <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={[pad, contentStyle]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" {...rest}>
@@ -290,12 +304,22 @@ export function LogoMark({ size = 40, tile = true, inverted = false }: { size?: 
 export function Sheet({ visible, onClose, children, label }: { visible: boolean; onClose: () => void; children?: React.ReactNode; label: string }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const { wide } = useLayout();
+  // Phones get a bottom sheet; wide windows a centred dialog, where a sheet would span the whole screen.
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+    <Modal visible={visible} transparent animationType={wide ? 'fade' : 'slide'} onRequestClose={onClose} statusBarTranslucent>
+      <View style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end', alignItems: wide ? 'center' : 'stretch', padding: wide ? 24 : 0 }}>
         <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: c.overlay }]} onPress={onClose} accessibilityLabel="Close" />
-        <View accessibilityViewIsModal accessibilityLabel={label} style={{ backgroundColor: c.surface, borderTopLeftRadius: 30, borderTopRightRadius: 30, padding: 20, paddingTop: 12, paddingBottom: insets.bottom + 24, gap: 14 }}>
-          <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: c.line }} />
+        <View
+          accessibilityViewIsModal
+          accessibilityLabel={label}
+          style={
+            wide
+              ? { backgroundColor: c.surface, borderRadius: 24, padding: 24, gap: 14, width: '100%', maxWidth: 520, maxHeight: '85%' }
+              : { backgroundColor: c.surface, borderTopLeftRadius: 30, borderTopRightRadius: 30, padding: 20, paddingTop: 12, paddingBottom: insets.bottom + 24, gap: 14 }
+          }
+        >
+          {wide ? null : <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: c.line }} />}
           {children}
         </View>
       </View>
@@ -308,6 +332,7 @@ export function Toast() {
   const { toastMsg, colors: c } = useApp();
   const insets = useSafeAreaInsets();
   const v = useState(() => new Animated.Value(0))[0];
+  const { wide } = useLayout();
   useEffect(() => {
     Animated.timing(v, { toValue: toastMsg ? 1 : 0, duration: 220, useNativeDriver: true }).start();
   }, [toastMsg, v]);
@@ -320,7 +345,8 @@ export function Toast() {
         position: 'absolute',
         left: 20,
         right: 20,
-        bottom: insets.bottom + 100,
+        bottom: wide ? 32 : insets.bottom + 100,
+        ...(wide ? { alignSelf: 'center', left: undefined, right: undefined, maxWidth: 440, minWidth: 320 } : null),
         opacity: v,
         transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }],
         backgroundColor: c.text,

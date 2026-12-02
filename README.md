@@ -21,6 +21,7 @@ Team guides are in [`docs/`](docs/README.md).
 | Part | Folder | Built with |
 | --- | --- | --- |
 | Mobile app | `/` (`src/`) | Expo SDK 57, Expo Router, TypeScript. Runs in **Expo Go** |
+| Web app | `/` (`src/`, same code) | The mobile app in the browser, with a desktop layout and PWA install. See [docs/web-app.md](docs/web-app.md) |
 | API | `backend/` | Django 5.2 + Django REST Framework, JWT |
 | CMS | `cms/` | React + Vite + TypeScript |
 | Certificate verify portal | `portal/` | React + Vite, static site (public) |
@@ -99,6 +100,7 @@ src/
   app/          screens (Expo Router)
   api/          API client (tokens in SecureStore) and endpoints
   components/   shared UI (Txt, Button, Card, Sheet, CommentsSheet…)
+  layout/       responsive layout: breakpoints, desktop sidebar, web keyboard shortcuts
   data/         built-in sample content and images
   store/        app state, content from the API, and actions that sync to it
   theme/        colours (light/dark), fonts, radii

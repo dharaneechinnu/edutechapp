@@ -22,7 +22,16 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro",
+      "name": "Curiomate: learn to code",
+      "shortName": "Curiomate",
+      "description": "Learn to code with short videos, notes, practice and an AI mentor.",
+      "themeColor": "#2F5BEA",
+      "backgroundColor": "#F5F7FA",
+      "display": "standalone",
+      "lang": "en"
     },
     "plugins": [
       "expo-router",
