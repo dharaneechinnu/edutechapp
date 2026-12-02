@@ -29,6 +29,8 @@ export type Course = {
   done: number;
   mix: [number, number, number];
   modules: Module[];
+  /** How this course's certificate is released (from the CMS); none = no certificate. */
+  certificate?: { mode: 'auto' | 'manual'; requires_project: boolean; project_brief: string } | null;
   outcomes: string[];
   noteIds: NoteId[];
   ideas: string[];

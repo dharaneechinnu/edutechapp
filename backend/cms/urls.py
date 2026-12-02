@@ -4,6 +4,7 @@ from rest_framework.routers import DefaultRouter
 from security.views import StaffLoginView
 
 from bundles.cms import BundleView
+from certificates.cms import CertificateViewSet, DesignViewSet, RuleViewSet
 from messaging.cms import MessageViewSet
 
 from . import staff, views
@@ -19,6 +20,9 @@ router.register("comments", views.CommentViewSet, basename="cms-comment")
 router.register("learners", views.LearnerViewSet, basename="cms-learner")
 router.register("flags", views.FlagViewSet, basename="cms-flag")
 router.register("messages", MessageViewSet, basename="cms-message")
+router.register("certificate-designs", DesignViewSet, basename="cms-cert-design")
+router.register("certificate-rules", RuleViewSet, basename="cms-cert-rule")
+router.register("certificates", CertificateViewSet, basename="cms-certificate")
 router.register("languages", views.LanguageViewSet, basename="cms-language")
 router.register("auth-events", views.AuthEventViewSet, basename="cms-auth-event")
 router.register("staff", staff.StaffViewSet, basename="cms-staff")

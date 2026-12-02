@@ -4,6 +4,8 @@ from django.contrib import admin
 from django.http import JsonResponse
 from django.urls import include, path
 
+from certificates.views import verify_page as certificate_page
+
 admin.site.site_header = "Curiomate admin"
 # Django admin is for Super admins only; everyone else uses the CMS.
 admin.site.has_permission = lambda request: request.user.is_active and request.user.is_superuser
@@ -23,6 +25,8 @@ urlpatterns = [
     path("api/", include("flags.urls")),
     path("api/", include("messaging.urls")),
     path("api/", include("bundles.urls")),
+    path("api/", include("certificates.urls")),
+    path("c/<str:code>", certificate_page),
     path("api/", include("content.urls")),
     path("api/", include("engagement.urls")),
     path("api/cms/", include("cms.urls")),

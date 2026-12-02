@@ -49,6 +49,26 @@ export type InAppMessage = {
   test: boolean;
 };
 
+export type CertificateStatus = 'awaiting_project' | 'pending' | 'issued' | 'rejected' | 'revoked';
+export type MyCertificate = {
+  id: number;
+  course: string;
+  course_title: string;
+  status: CertificateStatus;
+  /** Only once issued. */
+  code: string | null;
+  image: string | null;
+  pdf: string | null;
+  verify_url: string | null;
+  issued_at: string | null;
+  project_brief: string;
+  project_url: string;
+  project_note: string;
+  /** Why it was sent back or revoked. */
+  review_note: string;
+  completed_at: string;
+};
+
 export type AppLanguage = { code: string; name: string; native_name: string; default?: boolean };
 
 export type CommentItem = { id: number; text: string; name: string; mine: boolean; time: string };
@@ -83,6 +103,8 @@ export const api = {
   attemptWeb: (set: string, score: number, total: number, seconds: number) =>
     request<XpResult & { score: number; total: number }>(`/exercises/${set}/attempts/`, { method: 'POST', body: { score, total, seconds } }),
   lessonDone: (lesson: number) => request<XpResult & { course: string; course_done: boolean }>(`/lessons/${lesson}/done/`, { method: 'POST' }),
+  certificates: () => request<{ certificates: MyCertificate[] }>('/certificates/'),
+  submitProject: (id: number, url: string, note: string) => request<MyCertificate>(`/certificates/${id}/project/`, { method: 'POST', body: { url, note } }),
   messages: () => request<{ messages: InAppMessage[] }>('/messages/'),
   messageEvent: (id: string, kind: 'shown' | 'clicked' | 'dismissed') => request<{ ok: boolean }>(`/messages/${id}/events/`, { method: 'POST', body: { kind } }),
   readNotifications: (body: { ids: string[] } | { all: true }) => request<{ ok: boolean }>('/notifications/read/', { method: 'POST', body }),

@@ -1388,3 +1388,146 @@ details.more summary {
     position: static;
   }
 }
+
+/* ---------- certificates ---------- */
+.count-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  margin-left: 6px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.review-list {
+  display: flex;
+  flex-direction: column;
+}
+.review {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.review:last-child {
+  border-bottom: 0;
+}
+.review-actions {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.project-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.quote {
+  margin-top: 4px;
+  color: var(--text-2);
+}
+.choice-row.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--text-2);
+  cursor: pointer;
+}
+.chip.on {
+  border-color: var(--primary);
+  background: var(--sel);
+  color: var(--primary-text);
+}
+.cert-canvas {
+  position: relative;
+  width: 100%;
+  flex: none; /* keep its height inside the scrolling editor */
+  container-type: inline-size;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  user-select: none;
+  touch-action: none;
+  background: #fff;
+}
+.cert-canvas:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.cert-canvas img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+.cert-field {
+  position: absolute;
+  white-space: nowrap;
+  line-height: 1.1;
+  cursor: grab;
+  padding: 0.2cqw 0.6cqw;
+  border-radius: 4px;
+  outline: 1.5px dashed rgba(47, 91, 234, 0.45);
+}
+.cert-field.on {
+  outline: 2px solid #2f5bea;
+  background: rgba(47, 91, 234, 0.08);
+}
+.cert-preview,
+.cert-thumb {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+.cert-thumb {
+  max-width: 320px;
+}
+.design-card {
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+.design-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 297 / 210;
+  object-fit: cover;
+  border-bottom: 1px solid var(--line-soft);
+}
+.ro .chip,
+.ro .cert-field,
+.ro .choice {
+  pointer-events: none;
+}
+@media (max-width: 820px) {
+  .review {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .review-actions .btn {
+    flex: 1;
+  }
+  .choice-row.two {
+    grid-template-columns: 1fr;
+  }
+}
