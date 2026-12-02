@@ -1,0 +1,38 @@
+# CMS guide
+
+The CMS is where the Curiomate team builds lessons for people learning to code: courses (C++ & DSA, Python, SQL, full-stack web, AI engineering), reels, practice sets, notes and videos. This page covers how editing works. The list of pages is in [`cms/README.md`](../cms/README.md).
+
+## Editing
+
+- **Open:** click a row or a course card, or move to a row with `Tab` and press `Enter`.
+- **Save:** the **Save** button, or `Ctrl` + `S` (`⌘` + `S` on a Mac).
+- **Close:** `Esc`, the ✕, **Cancel**, or clicking outside the panel.
+  - If you changed something, an **Unsaved** badge shows and the CMS asks **Discard your changes?** first.
+  - Refreshing or closing the tab with unsaved changes also asks.
+- **IDs** (like `cpp` or `r1`) are made from the title when you create an item and can't change afterwards. The app links to them, and learners' saved items use them.
+
+## Roles
+
+| Role | Can do |
+| --- | --- |
+| Content viewer | See everything; editors open read-only |
+| Content admin | Create, edit and delete content; moderate comments |
+| Admin | Everything in the CMS, including learners, settings and team |
+| Super admin | Everything, plus Django admin |
+
+## On a phone
+
+- The ☰ button at the top opens the full menu.
+- Tables show the important numbers (likes, status, scores) under each title, with no sideways scrolling.
+
+## Comments
+
+- **Hide** removes a comment from the app but keeps it. **Show** brings it back.
+- **Delete** removes it for good.
+- Hidden comments are marked **Hidden from learners**.
+
+## Accessibility
+
+- Every page and editor works with the keyboard alone.
+- Focus moves into an editor when it opens and returns when it closes.
+- The CMS respects your system's light/dark setting and "reduce motion" setting.
