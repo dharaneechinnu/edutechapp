@@ -72,25 +72,27 @@ export default function Comments() {
                 <tr>
                   <th>Comment</th>
                   <th className="hide-sm">Reel</th>
-                  <th style={{ width: 96 }} />
+                  <th style={{ width: 1 }} aria-label="Actions" />
                 </tr>
               </thead>
               <tbody>
                 {data.results.map((c) => (
-                  <tr key={c.id} style={{ opacity: c.is_hidden ? 0.55 : 1 }}>
+                  <tr key={c.id}>
                     <td>
-                      <div style={{ fontWeight: 600 }}>
-                        {c.text} {c.is_hidden ? <span className="pill draft">Hidden</span> : null}
+                      <div style={{ fontWeight: 600, opacity: c.is_hidden ? 0.55 : 1 }}>
+                        {c.text} {c.is_hidden ? <span className="pill draft">Hidden from learners</span> : null}
                       </div>
                       <div className="small muted">
+                        <span className="show-sm">{c.reel_title} · </span>
                         {c.user_name} · {new Date(c.created).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
                       </div>
                     </td>
                     <td className="hide-sm muted">{c.reel_title}</td>
                     <td>
-                      <div className="row" style={{ gap: 2, justifyContent: 'flex-end' }} hidden={!canModerate}>
-                        <button className="icon-btn" onClick={() => toggle(c)} title={c.is_hidden ? 'Show' : 'Hide'} aria-label={c.is_hidden ? 'Show comment' : 'Hide comment'}>
-                          {c.is_hidden ? <Eye size={17} /> : <EyeOff size={17} />}
+                      <div className="row" style={{ gap: 4, justifyContent: 'flex-end', flexWrap: 'nowrap' }} hidden={!canModerate}>
+                        <button className="btn outline sm" onClick={() => toggle(c)} title={c.is_hidden ? 'Learners will see it again' : 'Learners stop seeing it; you can undo'} aria-label={c.is_hidden ? 'Show comment' : 'Hide comment'}>
+                          {c.is_hidden ? <Eye size={15} /> : <EyeOff size={15} />}
+                          <span className="hide-sm">{c.is_hidden ? 'Show' : 'Hide'}</span>
                         </button>
                         <button className="icon-btn danger" onClick={() => setDel(c)} title="Delete" aria-label="Delete comment">
                           <Trash2 size={17} />

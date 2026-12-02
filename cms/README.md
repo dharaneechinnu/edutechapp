@@ -1,6 +1,6 @@
 # Curiomate CMS
 
-Web dashboard for the Curiomate team: add and edit content, and see how learners react.
+Web dashboard for the Curiomate team. Curiomate teaches people to code and build tech careers (C++ & DSA, Python and data science, SQL and data analysis, full-stack web, AI engineering). The CMS is where the team writes those lessons, practice sets and reels, and sees how learners react.
 
 ## Run it
 
@@ -36,5 +36,11 @@ In development, Vite forwards `/api` and `/media` to `http://127.0.0.1:8000`. Fo
 **Roles:** the menu, buttons and editors follow your role. Content viewers see everything read-only. Content admins edit content but don't see Learners, Settings or Team. Admins and Super admins see everything. New members must set their own password at first sign-in.
 
 "Show in app" off = draft (learners don't see it).
+
+**Working faster and safely** (details in [`../docs/cms-guide.md`](../docs/cms-guide.md)):
+- Closing an editor with unsaved changes asks first. Refreshing the page warns too.
+- `Ctrl`/`⌘` + `S` saves the open editor. `Enter` on a highlighted row opens it. `Esc` closes.
+- IDs are fixed once an item is created, because the app links to them.
+- On a phone, the ☰ button opens the full menu.
 
 Checks: `npm run build` (types + build), `npm run lint`.

@@ -1,8 +1,9 @@
 import { FileText, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { api, type Note, type Options } from '../api'
-import { Confirm, Drawer, Empty, Field, RowTools, Spinner, Status, StringList, Switch } from '../components/ui'
-import { move, slugify } from '../lib'
+import { Confirm, Drawer, DrawerCancel, Empty, Field, RowTools, Spinner, Status, StringList, Switch } from '../components/ui'
+import { useDirty } from '../useDirty'
+import { move, openRow, slugify } from '../lib'
 import { useToast } from '../toast'
 import { useCan } from '../useSession'
 import { useData } from '../useData'
@@ -47,7 +48,7 @@ export default function Notes() {
               </thead>
               <tbody>
                 {data.map((n) => (
-                  <tr key={n.id} className="click" onClick={() => setEditing(n)}>
+                  <tr key={n.id} {...openRow(() => setEditing(n))}>
                     <td>
                       <div style={{ fontWeight: 600 }}>{n.title}</div>
                       <div className="small muted">
@@ -79,6 +80,7 @@ function NoteForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Part
   const toast = useToast()
   const isNew = !initial.id
   const [n, setN] = useState<Partial<Note>>(structuredClone(initial))
+  const dirty = useDirty(n)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
@@ -110,8 +112,11 @@ function NoteForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Part
     }
   }
 
+  const canSave = !(busy || !n.title?.trim())
   return (
     <Drawer
+      dirty={dirty}
+      onSave={canSave ? save : undefined}
       readOnly={readOnly}
       wide
       title={isNew ? 'New note' : n.title}
@@ -123,10 +128,8 @@ function NoteForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Part
               Delete
             </button>
           ) : null}
-          <button className="btn outline" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn" onClick={save} disabled={busy || !n.title?.trim()}>
+          <DrawerCancel />
+          <button className="btn" onClick={save} disabled={!canSave}>
             {busy ? 'Saving…' : 'Save'}
           </button>
         </>
@@ -170,8 +173,8 @@ function NoteForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Part
             ))}
           </select>
         </Field>
-        <Field label="ID">
-          <input className="input mono" value={n.slug} onChange={(e) => set({ slug: slugify(e.target.value) })} />
+        <Field label="ID" hint={n.id ? 'Fixed once created · the app links to it' : 'Leave empty to make one from the title'}>
+          <input className="input mono" value={n.slug} readOnly={!!n.id} placeholder={slugify(n.title ?? '') || 'auto'} onChange={(e) => set({ slug: slugify(e.target.value) })} />
         </Field>
       </div>
 

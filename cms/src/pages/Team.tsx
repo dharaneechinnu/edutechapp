@@ -1,8 +1,9 @@
 import { KeyRound, Plus, UserCog } from 'lucide-react'
 import { useState } from 'react'
 import { api, ROLE_LABEL, type Role, type StaffMember } from '../api'
-import { Drawer, Empty, Field, Spinner, Switch } from '../components/ui'
-import { fmtDate } from '../lib'
+import { Drawer, DrawerCancel, Empty, Field, Spinner, Switch } from '../components/ui'
+import { useDirty } from '../useDirty'
+import { fmtDate, openRow } from '../lib'
 import { useSession } from '../useSession'
 import { useToast } from '../toast'
 import { useData } from '../useData'
@@ -54,7 +55,7 @@ export default function Team() {
                 </thead>
                 <tbody>
                   {data.map((m) => (
-                    <tr key={m.id} className={m.can_manage ? 'click' : ''} onClick={() => m.can_manage && setEditing(m)} style={{ opacity: m.is_active ? 1 : 0.5 }}>
+                    <tr key={m.id} {...(m.can_manage ? openRow(() => setEditing(m)) : {})} style={{ opacity: m.is_active ? 1 : 0.5 }}>
                       <td>
                         <div style={{ fontWeight: 600 }}>
                           {m.name || m.email} {m.id === me.id ? <span className="pill draft">You</span> : null}
@@ -129,6 +130,7 @@ function RolePicker({ roles, value, onChange }: { roles: Role[]; value: Role; on
 function AddMember({ roles, onClose, onSaved }: { roles: Role[]; onClose: () => void; onSaved: () => void }) {
   const toast = useToast()
   const [f, setF] = useState({ name: '', email: '', role: roles[roles.length - 1], password: tempPassword() })
+  const dirty = useDirty({ name: f.name, email: f.email, role: f.role })
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const save = async () => {
@@ -144,16 +146,17 @@ function AddMember({ roles, onClose, onSaved }: { roles: Role[]; onClose: () => 
       setBusy(false)
     }
   }
+  const canSave = !(busy || !f.name.trim() || !f.email.trim())
   return (
     <Drawer
+      dirty={dirty}
+      onSave={canSave ? save : undefined}
       title="Add team member"
       onClose={onClose}
       footer={
         <>
-          <button className="btn outline" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn" onClick={save} disabled={busy || !f.name.trim() || !f.email.trim()}>
+          <DrawerCancel />
+          <button className="btn" onClick={save} disabled={!canSave}>
             {busy ? 'Adding…' : 'Add'}
           </button>
         </>
@@ -186,6 +189,7 @@ function EditMember({ m, roles, onClose, onSaved }: { m: StaffMember; roles: Rol
   const toast = useToast()
   const [role, setRole] = useState<Role>(m.role)
   const [active, setActive] = useState(m.is_active)
+  const dirty = useDirty([role, active])
   const [reset, setReset] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -205,16 +209,17 @@ function EditMember({ m, roles, onClose, onSaved }: { m: StaffMember; roles: Rol
     }
   }
 
+  const canSave = !(busy)
   return (
     <Drawer
+      dirty={dirty}
+      onSave={canSave ? save : undefined}
       title={m.name || m.email}
       onClose={onClose}
       footer={
         <>
-          <button className="btn outline" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn" onClick={save} disabled={busy}>
+          <DrawerCancel />
+          <button className="btn" onClick={save} disabled={!canSave}>
             {busy ? 'Saving…' : 'Save'}
           </button>
         </>
