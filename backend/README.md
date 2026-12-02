@@ -1,6 +1,6 @@
 # Curiomate API (Django + DRF)
 
-One API for the mobile app and the CMS.
+One API for the Curiomate mobile app (for people learning to code) and the CMS the team uses to make its lessons.
 
 ## Run it (development)
 
@@ -16,7 +16,7 @@ python manage.py runserver 0.0.0.0:8000
 
 `seed_demo` prints the CMS login and the demo account logins. Set your own admin login with `CURIOMATE_ADMIN_EMAIL` / `CURIOMATE_ADMIN_PASSWORD` (10+ characters).
 
-Tests: `python manage.py test tests` (30 tests).
+Tests: `python manage.py test tests`.
 
 ## Apps
 
@@ -87,6 +87,8 @@ Code: `security/sms.py`, one class per provider.
 - Add a language in the CMS (Languages) or Django admin; it shows up in the course editor and the app with no code change.
 
 ## Feature flags
+
+Full guide: [docs/feature-flags.md](../docs/feature-flags.md).
 
 A flag has a key (for example `reel_comments`), an on/off switch, an audience (everyone / learners / staff), a % rollout (stable per learner), platforms, a minimum app version and testers (phones that always get it). The app reads `GET /api/flags/` and the `flags` in `bootstrap/`. Manage flags in the CMS or Django admin.
 

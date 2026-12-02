@@ -1,0 +1,51 @@
+# Feature flags
+
+Turn parts of the app on or off for everyone, or for some learners, without shipping a new app. Use them to try a new practice screen with 20% of learners first, hide a feature that has a bug, or launch something to Android before iOS.
+
+## Flags the app uses today
+
+| Key | What it controls | Default |
+| --- | --- | --- |
+| `reel_comments` | Comment button and list on reels | On, everyone |
+| `ask_ai` | **Ask AI** on notes and **Ask a doubt** in the video player | On, everyone |
+| `offline_downloads` | Download notes and videos (Library, player, Settings › Downloads) | On, Android and iOS |
+| `streak_freeze` | Protect one missed day on the Streak screen | On, signed-in learners |
+| `new_practice_ui` | A trial practice layout (not used by the app yet) | Off, 20% rollout |
+
+`python manage.py seed_demo` creates these.
+
+## Who gets a flag
+
+Rules are checked in this order:
+
+1. **On** switch off → off for everyone.
+2. **Testers** (phone numbers) → on for them, whatever the other rules say.
+3. **Audience:** everyone, learners only, or staff only.
+4. **Platforms:** Android, iOS, web (empty = all).
+5. **Minimum app version**, e.g. `1.2.0`. Older apps get it off.
+6. **Rollout %:** each person lands in a stable bucket from 0 to 99, so they never flip between on and off. When you raise 20% to 50%, the first 20% stay in.
+   - Signed-in learners are bucketed by account.
+   - Guests are bucketed by device.
+
+## Change one
+
+- **CMS → Feature flags:** a switch on each row for quick on/off. Click a row to edit the audience, rollout, platforms, version and testers. Admins and Super admins can do this.
+- **Django admin → Feature flags:** for Super admins.
+
+The app picks up changes on its next launch or refresh (pull down on Home).
+
+## Use one in app code
+
+```tsx
+const { flag } = useContent();
+if (flag('reel_comments')) { /* show the comment button */ }
+flag('new_feature', false); // second argument = value before the server answers, or if the flag doesn't exist
+```
+
+A flag the server doesn't know returns that second argument, which is **on** by default. Pass `false` for anything that should stay hidden until you create the flag.
+
+## For developers
+
+- **Backend:** `backend/flags`. The `FeatureFlag.is_on_for()` model method holds the rules. `GET /api/flags/` returns `{ "flags": { "key": true } }` for the caller, and the same map is inside `/api/bootstrap/`.
+- **Request headers:** the app sends `X-App-Platform`, `X-App-Version` and `X-Device-Id`, which the rules use.
+- **CMS API:** `/api/cms/flags/`.
