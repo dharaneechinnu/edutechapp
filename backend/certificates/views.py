@@ -1,4 +1,4 @@
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -86,19 +86,18 @@ def public(cert: Certificate, request) -> dict:
 
 
 class Verify(APIView):
-    """GET /api/certificates/verify/<code>/ → is this certificate real? Anyone can check."""
+    """GET /api/certificates/verify/<code>/ → is this certificate real? Used by the verify portal; anyone can call it."""
 
     permission_classes = [AllowAny]
+    authentication_classes = []  # public and cookie-free
 
     def get(self, request, code):
-        cert = Certificate.objects.filter(code=code.upper(), status__in=["issued", "revoked"]).first()
+        cert = Certificate.objects.filter(code=code.upper()[:20], status__in=["issued", "revoked"]).first()
         if not cert:
-            return Response({"valid": False, "detail": "No certificate with this ID."}, status=status.HTTP_404_NOT_FOUND)
-        return Response(public(cert, request))
-
-
-def verify_page(request, code):
-    """/c/<code>: the page a learner shares on LinkedIn or a CV."""
-    cert = Certificate.objects.filter(code=code.upper(), status__in=["issued", "revoked"]).first()
-    ctx = {"cert": public(cert, request) if cert else None, "code": code.upper(), "url": request.build_absolute_uri()}
-    return render(request, "certificates/verify.html", ctx, status=200 if cert else 404)
+            r = Response({"valid": False, "detail": "No certificate with this ID."}, status=status.HTTP_404_NOT_FOUND)
+        else:
+            r = Response(public(cert, request))
+        # The portal lives on its own domain; this data is public, so any site may read it.
+        r["Access-Control-Allow-Origin"] = "*"
+        r["Cache-Control"] = "no-store"  # a revoke must show at once
+        return r
