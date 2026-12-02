@@ -7,6 +7,7 @@ Bite-size tech learning for school and college students: C++ & DSA, Data Science
 | Mobile app | `/` (`src/`) | Expo SDK 57, Expo Router, TypeScript. Runs in **Expo Go** |
 | API | `backend/` | Django 5.2 + Django REST Framework, JWT |
 | CMS | `cms/` | React + Vite + TypeScript |
+| Certificate verify portal | `portal/` | React + Vite, static site (public) |
 
 ## Run everything locally
 

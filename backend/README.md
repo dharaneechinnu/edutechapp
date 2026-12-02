@@ -112,7 +112,7 @@ An activity of type **Interactive** is web code (HTML, CSS, JS, images…) made 
 
 ## Certificates
 
-The team uploads a certificate design, places the learner name, course, date and ID on it, and picks it for a course. Each course is **auto release** (issued the moment every lesson is done) or **manual release** (the team reviews it in the CMS, optionally after the learner submits a project link). Certificates are drawn as PNG and PDF with the fonts in `certificates/fonts` (Tamil names included), and anyone can check one at `/c/<code>`. Full guide: [docs/certificates.md](../docs/certificates.md).
+The team uploads a certificate design, places the learner name, course, date and ID on it, and picks it for a course. Each course is **auto release** (issued the moment every lesson is done) or **manual release** (the team reviews it in the CMS, optionally after the learner submits a project link). Certificates are drawn as PNG and PDF with the fonts in `certificates/fonts` (Tamil names included), and anyone can check one on the verify portal (`portal/`) at `<PUBLIC_SITE_URL>/c/<code>`. Full guide: [docs/certificates.md](../docs/certificates.md).
 
 ## Endpoints
 
@@ -134,7 +134,7 @@ All under `/api/`.
 | GET | `messages/` | In-app messages for this person (also in `bootstrap/`) |
 | GET | `certificates/` | My certificates and their status |
 | POST | `certificates/<id>/project/` | `{url, note}`: send the project for review |
-| GET | `certificates/verify/<code>/` | Is this certificate real? (anyone). Page: `/c/<code>` |
+| GET | `certificates/verify/<code>/` | Is this certificate real? Public, used by the verify portal |
 | GET | `bundles/<key>/<path>` | Interactive activity files (sandboxed); `bundles/sdk.js` is the bridge on its own |
 | POST | `messages/<id>/events/` | `{kind: shown \| clicked \| dismissed}` |
 

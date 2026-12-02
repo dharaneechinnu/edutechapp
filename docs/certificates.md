@@ -1,6 +1,6 @@
 # Certificates
 
-Learners who finish a course get a certificate they can share on LinkedIn or a CV. Anyone can check it is real on its verify page.
+Learners who finish a course get a certificate they can share on LinkedIn or a CV. Anyone can check it is real on the verify portal.
 
 The team decides, per course, how it's released:
 
@@ -55,9 +55,18 @@ These are frozen when the certificate is issued.
 
 The PNG and PDF are made on the server, so they look the same everywhere.
 
-## Verify page
+## Verify portal
 
-`https://<api>/c/<code>` shows the name, course, date and the certificate image. It has link-preview tags for LinkedIn and WhatsApp, and says clearly if the certificate was revoked or doesn't exist. Set `PUBLIC_SITE_URL` so shared links use your public address.
+The **verify portal** is a separate public website in `portal/` (React, static hosting). Employers, colleges and recruiters use it to check a certificate.
+
+- **`/`:** type a certificate ID. It auto-formats as `CM-XXXX-XXXX`.
+- **`/c/<ID>`:** the result.
+  - **Valid:** a "Verified" banner, the certificate image, name, course, issue date and ID, plus **Add to LinkedIn** (fills in LinkedIn's "Add certification" form), **Copy link** and **Image**.
+  - **Revoked:** a red banner.
+  - **Unknown ID:** a "not found" page with the search box.
+- **Live check:** every visit calls `GET /api/certificates/verify/<ID>/`, so a revoke shows at once.
+
+Set `PUBLIC_SITE_URL` on the API to the portal's address (for example `https://verify.curiomate.app`). It's required in production, and certificate links in the app and CMS use it. See [`portal/README.md`](../portal/README.md) to run and deploy it.
 
 ## For developers
 
