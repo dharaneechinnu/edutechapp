@@ -7,6 +7,7 @@ import { Card, FadeIn, IconButton, ProgressBar, Row, Screen, SectionHeader, Tap,
 import { currentLesson, weekMinutes } from '@/data/content';
 import { images } from '@/data/images';
 import { NextSessionCard } from '@/cohorts/NextSessionCard';
+import { cell, useLayout } from '@/layout/useLayout';
 import { useContent } from '@/store/ContentStore';
 import { lessonHref, lessonVerb } from '@/store/lessonRoute';
 import { useApp, useStreak } from '@/store/AppStore';
@@ -22,6 +23,7 @@ export default function Home() {
   const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const name = state.name || 'Learner';
   const streak = useStreak();
+  const { wide, cols } = useLayout();
   const unread = notifications.filter((n) => !state.notifRead[n.id]).length;
   const interests = state.interests.length ? state.interests : ['C++', 'Data Science'];
 
@@ -60,7 +62,7 @@ export default function Home() {
     plan.push({ title: reading.title, type: 'Read', meta: reading.read, state: state.notesRead[reading.id] ? 'done' : 'todo', go: () => router.push(`/note/${reading.id}`) });
   }
   const planDone = plan.filter((p) => p.state === 'done').length;
-  const picks = [...courses].sort((a, b) => Number(interests.includes(b.tag)) - Number(interests.includes(a.tag))).slice(0, 4);
+  const picks = [...courses].sort((a, b) => Number(interests.includes(b.tag)) - Number(interests.includes(a.tag))).slice(0, wide ? cols * 2 : 4);
 
   return (
     <Screen bottomSpace={110} refreshControl={source === 'sample' ? undefined : <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={brand.primary} colors={[brand.primary]} />}>
@@ -76,6 +78,7 @@ export default function Home() {
         <IconButton icon="bell" label={unread ? `Notifications, ${unread} unread` : 'Notifications'} badge={unread || undefined} onPress={() => router.push('/notifications')} />
       </Row>
 
+      {wide ? null : (
       <FadeIn delay={40}>
         <Row style={{ marginTop: 18, justifyContent: 'space-between' }} gap={8}>
           {shortcuts.map((s) => (
@@ -88,7 +91,11 @@ export default function Home() {
           ))}
         </Row>
       </FadeIn>
+      )}
 
+      {/* Desktop: plan and week on the left, courses in progress on the right. Phones: one column. */}
+      <View style={wide ? { flexDirection: 'row', gap: 28, alignItems: 'flex-start', marginTop: 8 } : undefined}>
+      <View style={wide ? { flex: 1.6, minWidth: 0 } : undefined}>
       <View style={{ marginTop: 18 }}><NextSessionCard /></View>
       <SectionHeader title="Today's plan" style={{ marginTop: 22 }} />
       <FadeIn delay={80}>
@@ -131,7 +138,7 @@ export default function Home() {
             <Row gap={6}>
               <Tap onPress={() => router.push('/streak')} accessibilityRole="button" accessibilityLabel={`${streak} day streak, open streak`} style={{ height: 34, paddingHorizontal: 10, borderRadius: 17, backgroundColor: c.warm, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                 <Feather name="zap" size={14} color={c.orangeText} />
-                <Txt variant="caption" color={c.orangeText} style={{ fontFamily: font.bold, fontSize: 13 }}>{streak} days</Txt>
+                <Txt variant="caption" color={c.orangeText} style={{ fontFamily: font.bold, fontSize: 13 }}>{streak} {streak === 1 ? 'day' : 'days'}</Txt>
               </Tap>
               <Tap onPress={() => router.navigate('/library?tab=activity')} accessibilityRole="button" accessibilityLabel={`${state.xp} XP, open activity`} style={{ height: 34, paddingHorizontal: 10, borderRadius: 17, backgroundColor: c.purpleSoft, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                 <Feather name="award" size={14} color={c.purpleText} />
@@ -158,15 +165,25 @@ export default function Home() {
         </Card>
       </FadeIn>
 
-      <SectionHeader title="Continue learning" action="See all" onAction={() => router.navigate('/library?tab=video')} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }} snapToInterval={292} decelerationRate="fast">
+      </View>
+      <View style={wide ? { flex: 1, minWidth: 300 } : undefined}>
+      <SectionHeader title="Continue learning" action="See all" onAction={() => router.navigate('/library?tab=video')} style={wide ? { marginTop: 18 } : undefined} />
+      <ScrollView
+        horizontal={!wide}
+        scrollEnabled={!wide}
+        showsHorizontalScrollIndicator={false}
+        style={wide ? undefined : { marginHorizontal: -20 }}
+        contentContainerStyle={wide ? { gap: 12 } : { paddingHorizontal: 20, gap: 12 }}
+        snapToInterval={wide ? undefined : 292}
+        decelerationRate="fast"
+      >
         {myCourses.map((course) => {
           const id = course.id;
           const done = course.done;
           const pct = course.lessons ? done / course.lessons : 0;
           return (
             <Tap key={id} onPress={() => router.push(`/course/${id}`)} accessibilityRole="button" accessibilityLabel={`${course.title}, ${Math.round(pct * 100)} percent`}>
-              <Card style={{ width: 280, padding: 12, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+              <Card style={{ width: wide ? '100%' : 280, padding: 12, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
                 <Image source={coverOf(course.id)} style={{ width: 72, height: 72, borderRadius: 16 }} contentFit="cover" />
                 <View style={{ flex: 1, gap: 6 }}>
                   <Txt variant="title" numberOfLines={2} style={{ fontSize: 14.5 }}>{course.title}</Txt>
@@ -181,13 +198,15 @@ export default function Home() {
           );
         })}
       </ScrollView>
+      </View>
+      </View>
 
       <SectionHeader title="Recommended for you" />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         {picks.map((course) => (
-          <Tap key={course.id} onPress={() => router.push(`/course/${course.id}`)} style={{ width: '47.5%' }} accessibilityRole="button" accessibilityLabel={course.title}>
+          <Tap key={course.id} onPress={() => router.push(`/course/${course.id}`)} style={{ width: cell(wide ? cols : 2, 12) }} accessibilityRole="button" accessibilityLabel={course.title}>
             <Card style={{ overflow: 'hidden' }}>
-              <Image source={coverOf(course.id)} style={{ height: 96 }} contentFit="cover" />
+              <Image source={coverOf(course.id)} style={{ height: wide ? 132 : 96 }} contentFit="cover" />
               <View style={{ padding: 12, gap: 4 }}>
                 <Txt variant="overline" color={c.purpleText} style={{ fontSize: 10.5 }}>{course.tag}</Txt>
                 <Txt variant="title" numberOfLines={2} style={{ fontSize: 14 }}>{course.title}</Txt>
