@@ -9,7 +9,7 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Toast } from '@/components/ui';
 import { Sidebar } from '@/layout/Sidebar';
-import { useLayout } from '@/layout/useLayout';
+import { TABLET, useLayout } from '@/layout/useLayout';
 import { useWebShortcuts } from '@/layout/useWebShortcuts';
 import { MentorButton } from '@/mentor/MentorButton';
 import { MentorProvider } from '@/mentor/MentorProvider';
@@ -39,7 +39,10 @@ function Shell() {
   const sidebar = wide && signedIn;
   useWebShortcuts(signedIn);
   // Screens that draw their own layout (no <Screen>) get a centred reading column on wide windows.
-  const column = (max: number) => (wide ? { backgroundColor: colors.bg, width: '100%' as const, maxWidth: max, alignSelf: 'center' as const } : { backgroundColor: colors.bg });
+  // Padding (not maxWidth) so the screen still fills the window and its edges match the page background.
+  const { width } = useLayout();
+  const free = width - (sidebar ? (full ? 248 : 76) : 0);
+  const column = (max: number) => (wide || width >= TABLET ? { backgroundColor: colors.bg, paddingHorizontal: Math.max(0, (free - max) / 2) } : { backgroundColor: colors.bg });
 
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(colors.bg).catch(() => {});
@@ -67,7 +70,7 @@ function Shell() {
         <Stack.Screen name="player/[id]" options={{ animation: 'slide_from_bottom', contentStyle: column(1080) }} />
         <Stack.Screen name="note/[id]" options={{ contentStyle: column(820) }} />
         <Stack.Screen name="search" options={{ contentStyle: column(960) }} />
-        <Stack.Screen name="exercise/[id]" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
+        <Stack.Screen name="exercise/[id]" options={{ animation: 'slide_from_bottom', gestureEnabled: false, contentStyle: column(820) }} />
         <Stack.Screen name="result" options={{ animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="mentor" options={{ animation: 'slide_from_bottom', contentStyle: column(820) }} />
       </Stack>

@@ -6,6 +6,11 @@ export const WIDE = 1024;
 export const FULL = 1280;
 /** Reading width for page content on wide screens. */
 export const CONTENT_MAX = 1120;
+/** Tablets (and phones in landscape) keep the mobile layout, centred at this width. */
+export const TABLET = 640;
+export const TABLET_MAX = 720;
+/** Column width for list, form and detail pages (settings, notifications, certificates…). */
+export const NARROW = 760;
 
 /**
  * One source of truth for responsive layout. Phones (and the web on a phone) get the mobile layout unchanged;

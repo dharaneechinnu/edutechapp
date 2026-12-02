@@ -19,7 +19,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { CONTENT_MAX, useLayout } from '@/layout/useLayout';
+import { CONTENT_MAX, TABLET, TABLET_MAX, useLayout } from '@/layout/useLayout';
 import { useApp, useColors } from '@/store/AppStore';
 import { brand, font, radius } from '@/theme/tokens';
 
@@ -96,15 +96,29 @@ export function Screen({
   padded = true,
   bottomSpace = 32,
   contentStyle,
+  maxWidth,
   ...rest
-}: ScrollViewProps & { scroll?: boolean; padded?: boolean; bottomSpace?: number; contentStyle?: StyleProp<ViewStyle>; children?: React.ReactNode }) {
+}: ScrollViewProps & {
+  scroll?: boolean;
+  padded?: boolean;
+  bottomSpace?: number;
+  contentStyle?: StyleProp<ViewStyle>;
+  /** Narrower column for list and form pages (settings, notifications…) on tablets and desktops. */
+  maxWidth?: number;
+  children?: React.ReactNode;
+}) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { wide, gutter } = useLayout();
+  const { wide, width, gutter } = useLayout();
+  const tablet = !wide && width >= TABLET;
+  const max = Math.min(maxWidth ?? CONTENT_MAX, tablet ? TABLET_MAX : CONTENT_MAX) + (padded ? gutter * 2 : 0);
   const pad: ViewStyle = wide
     ? // Desktop: a centred reading column; the sidebar handles navigation so there is no tab bar to clear.
-      { paddingTop: 28, paddingHorizontal: padded ? gutter : 0, paddingBottom: 48, width: '100%', maxWidth: CONTENT_MAX + (padded ? gutter * 2 : 0), alignSelf: 'center' }
-    : { paddingTop: insets.top + 8, paddingHorizontal: padded ? 20 : 0, paddingBottom: insets.bottom + bottomSpace };
+      { paddingTop: 28, paddingHorizontal: padded ? gutter : 0, paddingBottom: 48, width: '100%', maxWidth: max, alignSelf: 'center' }
+    : tablet
+      ? // Tablets and phones in landscape: the mobile layout, centred instead of stretched.
+        { paddingTop: insets.top + 16, paddingHorizontal: padded ? gutter : 0, paddingBottom: insets.bottom + bottomSpace, width: '100%', maxWidth: max, alignSelf: 'center' }
+      : { paddingTop: insets.top + 8, paddingHorizontal: padded ? 20 : 0, paddingBottom: insets.bottom + bottomSpace };
   if (!scroll) return <View style={[{ flex: 1, backgroundColor: c.bg }, pad, contentStyle]}>{children}</View>;
   return (
     <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={[pad, contentStyle]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" {...rest}>
