@@ -128,22 +128,22 @@ class CertificateTests(TestCase):
 
     # ---------- verify ----------
 
-    def test_verify_page_and_revoke(self):
+    @override_settings(PUBLIC_SITE_URL="https://verify.example.com")
+    def test_verify_api_and_revoke(self):
         c = self.learner()
         self.finish(c, "cpp")
         code = self.mine(c)["cpp"]["code"]
         anon = APIClient()
         r = anon.get(f"/api/certificates/verify/{code.lower()}/")
         self.assertEqual((r.data["valid"], r.data["name"]), (True, "Priya Raman"))
-        page = anon.get(f"/c/{code}")
-        self.assertContains(page, "Verified certificate")
-        self.assertContains(page, 'property="og:image"')
-        self.assertEqual(anon.get("/c/CM-NOPE-NOPE").status_code, 404)
+        self.assertEqual(r["Access-Control-Allow-Origin"], "*", "the portal on its own domain can read it")
+        self.assertEqual(self.mine(c)["cpp"]["verify_url"], f"https://verify.example.com/c/{code}")
+        self.assertEqual(anon.get("/api/certificates/verify/CM-NOPE-NOPE/").status_code, 404)
         cert = Certificate.objects.get(code=code)
         cms = self.staff(self.editor)
         cms.post(f"/api/cms/certificates/{cert.id}/revoke/", {"note": "Copied work"}, format="json")
-        self.assertFalse(anon.get(f"/api/certificates/verify/{code}/").data["valid"])
-        self.assertContains(anon.get(f"/c/{code}"), "Revoked")
+        revoked = anon.get(f"/api/certificates/verify/{code}/").data
+        self.assertEqual((revoked["valid"], revoked["status"], revoked["image"]), (False, "revoked", None))
 
     # ---------- CMS ----------
 

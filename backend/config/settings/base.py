@@ -212,5 +212,5 @@ BUNDLE_BASE_URL = env("BUNDLE_BASE_URL", "")
 DATA_UPLOAD_MAX_NUMBER_FILES = 450
 
 # ---------- certificates ----------
-# Where shared certificate links point (the API serves /c/<code>), e.g. https://api.curiomate.app
-PUBLIC_SITE_URL = env("PUBLIC_SITE_URL", "")
+# The certificate verify portal (the `portal/` site). Shared links are <PUBLIC_SITE_URL>/c/<code>.
+PUBLIC_SITE_URL = env("PUBLIC_SITE_URL", "http://localhost:5174")

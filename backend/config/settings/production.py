@@ -23,6 +23,9 @@ if SMS_PROVIDER == "console":  # noqa: F405
 # Behind a load balancer: trust one proxy hop for the client IP (rate limits, audit log).
 REST_FRAMEWORK["NUM_PROXIES"] = int(env("NUM_PROXIES", "1"))  # noqa: F405
 
+# Certificate links must point at the live verify portal, not at localhost.
+PUBLIC_SITE_URL = env("PUBLIC_SITE_URL", required=True)  # e.g. https://verify.curiomate.app
+
 # Hide the Django admin behind a path only staff know.
 ADMIN_URL = env("ADMIN_URL", required=True)
 

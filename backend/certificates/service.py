@@ -18,8 +18,8 @@ log = logging.getLogger(__name__)
 
 
 def verify_url(code: str, request=None) -> str:
-    base = getattr(settings, "PUBLIC_SITE_URL", "") or (request.build_absolute_uri("/") if request else "/")
-    return f"{base.rstrip('/')}/c/{code}"
+    """The certificate's page on the verify portal (portal/), which anyone can open."""
+    return f"{settings.PUBLIC_SITE_URL.rstrip('/')}/c/{code}"
 
 
 def finished(user, course) -> bool:
