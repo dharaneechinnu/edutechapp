@@ -1,6 +1,22 @@
 # Curiomate
 
-Bite-size tech learning for school and college students: C++ & DSA, Data Science, Data Analysis, Full Stack and AI Engineering.
+A mobile app for people learning to code and building a tech career: school and college students, career switchers and working developers picking up a new skill.
+
+**Tracks:** C++ & DSA · Python for Data Science · Data Analysis (Excel, SQL, Power BI) · Full Stack Web (MERN) · AI Engineering with LLMs.
+
+**How learners learn:**
+- Short video lessons and notes with code samples.
+- Practice sets: multiple choice, fill in the code, true/false.
+- 60-second coding reels with a quick check.
+- A streak and XP to keep practising every day.
+
+Content is in English and Tamil.
+
+**How the team runs it:**
+- Content is made in a web CMS.
+- Features are switched on or off with [feature flags](docs/feature-flags.md), so most changes don't need an app release.
+
+Team guides are in [`docs/`](docs/README.md).
 
 | Part | Folder | Built with |
 | --- | --- | --- |
@@ -51,7 +67,7 @@ Scan the QR code with **Expo Go** (Android) or the Camera app (iOS). Your phone 
 - Content made in the CMS (courses, reels, activities, videos, notes, notifications) shows in the app on next refresh.
 - **Certificates:** finishing a course that has one gives a certificate (straight away, or after the team reviews a project). See them in **Settings › Certificates**, share the verify link or download the PDF. See [docs/certificates.md](docs/certificates.md).
 - **Languages:** pick English or Tamil in Settings. Courses show in that language, and anything untranslated shows in English.
-- **Feature flags** from the CMS turn features on or off: reel comments, Ask AI, downloads, streak freeze.
+- **Feature flags** from the CMS turn features on or off: reel comments, Ask AI, downloads, streak freeze. See [docs/feature-flags.md](docs/feature-flags.md).
 
 ## Checks
 
@@ -69,7 +85,7 @@ cd backend && python manage.py test tests          # API
 | Onboarding | Name, stage, interests, daily goal and reminder, then plan ready |
 | Tabs | Home, Library, Practise (centre button), Reels, Settings |
 | Library | Video, Notes (offline download), Reels, My List, Activity (exercises, flashcard) |
-| Learning | Course, video player, note reader, exercise (MCQ, fill-in, true/false), result |
+| Learning | Course, video player, note reader (code samples), exercise (MCQ, fill in the code, true/false), result |
 | More | Notifications, Streak, Privacy, Search |
 
 Theme (Light, Dark, System) is in **Settings › Appearance**.
