@@ -65,6 +65,12 @@ export function useActions() {
         fire('practice_done', setId);
       },
 
+      finishWebActivity(setId: string, score: number, total: number, seconds: number, localXp: number) {
+        update((s) => ({ practisedToday: true, ...(isAuthed() ? {} : { xp: s.xp + localXp }) }));
+        if (isAuthed()) quiet(api.attemptWeb(setId, score, total, seconds), setXp);
+        fire('practice_done', setId);
+      },
+
       /** Finishing something opened from a course lesson counts that lesson as done. */
       lessonDone(lessonId: string | number | undefined) {
         const id = Number(lessonId);
