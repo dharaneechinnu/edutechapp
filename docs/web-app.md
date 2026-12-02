@@ -14,7 +14,15 @@ What the web needs differently is **layout and input** (wide screens, mouse, key
 
 ## What changes on a wide screen
 
-Phones, including the web on a phone, keep the mobile layout unchanged. From **1024px** wide:
+Every screen is designed for three sizes:
+
+| Size | Width | Layout |
+| --- | --- | --- |
+| Phone | under 640px | The mobile app as is: bottom tabs, full-width screens. Same on Android, iOS and a phone browser |
+| Tablet | 640–1023px | Mobile layout and bottom tabs, with content centred at 720px instead of stretched |
+| Laptop and desktop | 1024px and up | Sidebar, wide layouts, grids, mouse and keyboard support (below) |
+
+From **1024px** wide:
 
 | Area | Phone | Laptop and desktop |
 | --- | --- | --- |
@@ -24,13 +32,16 @@ Phones, including the web on a phone, keep the mobile layout unchanged. From **1
 | Course | Bottom "Continue" bar, About tab | Lessons on the left, a sticky panel on the right with Up next, the Continue button and "You will learn" |
 | Video player | Full-width video | Centred video card, capped at 60% of the window height so lesson details stay visible |
 | Reels | Full screen | Phone-shaped 9:16 feed in the middle of a dark backdrop, like short-video sites on desktop |
-| Notes, search, AI mentor | Full width | Centred column (820–960px) |
+| Notes, search, AI mentor, practice | Full width | Centred column (820–960px) |
+| Library | Stacked lists | Videos, notes, saved items and activities in 2–3 column grids; reels in 5–6 columns |
+| Settings, notifications, privacy, streak, cohorts, a cohort, certificates | Full width | Narrow 760px column, the comfortable width for lists and forms |
+| Sign in, OTP, onboarding | Full screen with photo | Split screen: brand panel on the left (what Curiomate is, four key features), the form in a 440px column on the right. Type or paste the OTP on the keyboard; the on-screen keypad is for touch screens only |
 | Bottom sheets | Slide up from the bottom | Centred dialogs (max 520px) |
 | In-app messages | Popup, banner, full page | Popup max 440px; banner in the top-right corner; full page in a 560px column |
 | Toasts | Above the tab bar | Centred at the bottom |
 | AI mentor button | Above the tab bar | Bottom-right corner |
 
-Sign-in, onboarding, practice and results stay full-window without the sidebar, so learners can focus.
+Sign-in, onboarding, practice and results have no sidebar, so learners can focus.
 
 ### Mouse and keyboard
 
@@ -59,13 +70,15 @@ There is no service worker yet, so the web app needs a connection. Offline downl
 | --- | --- |
 | `src/layout/useLayout.ts` | Breakpoints (`WIDE` 1024, `FULL` 1280, `CONTENT_MAX` 1120), `useLayout()` and the `cell()` grid helper. Use these, not raw widths |
 | `src/layout/Sidebar.tsx` | Desktop navigation |
+| `src/layout/AuthFrame.tsx` | Split-screen frame for sign-in and onboarding |
+| `src/layout/Grid.tsx` | A list that becomes an N-column grid |
 | `src/layout/useWebShortcuts.ts` | Keyboard shortcuts (web only) |
 | `src/app/_layout.tsx` | Puts the sidebar next to the screen stack on wide windows; centres screens that draw their own layout |
 | `src/components/ui.tsx` | `Screen` centres content on wide windows; `Tap` hover; `Sheet` as a dialog; `Toast` position |
 | `public/index.html` | HTML template: manifest link, Apple meta tags, focus ring, scrollbars |
 | `app.json` → `expo.web` | Title, description, theme colour, `output: "single"` |
 
-**When you build a new screen:** use `<Screen>` and it is centred for you. If the screen draws its own layout, add `contentStyle: column(<max width>)` to its `Stack.Screen` in `src/app/_layout.tsx`. For grids, use `const { wide, cols } = useLayout()` and `width: cell(cols, gap)`.
+**When you build a new screen:** use `<Screen>` and it is centred for you (add `maxWidth={NARROW}` for list and form pages). If the screen draws its own layout, add `contentStyle: column(<max width>)` to its `Stack.Screen` in `src/app/_layout.tsx`. For grids, wrap the list in `<Grid cols={…} gap={…}>`, or use `const { wide, cols } = useLayout()` with `width: cell(cols, gap)`. Text inputs inside a row need `minWidth: 0` on the web, or they push their neighbours out.
 
 ## Run and deploy
 

@@ -2,10 +2,11 @@ import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Animated, Pressable, View } from 'react-native';
+import { Animated, Platform, Pressable, View } from 'react-native';
 import { hasApi, setTokens } from '@/api/client';
 import { api } from '@/api/endpoints';
 import { IconButton, Row, Screen, Txt } from '@/components/ui';
+import { useLayout } from '@/layout/useLayout';
 import { useApp } from '@/store/AppStore';
 import { brand, font, radius } from '@/theme/tokens';
 
@@ -16,6 +17,7 @@ export default function Otp() {
   const { colors: c, state, update } = useApp();
   const params = useLocalSearchParams<{ demo?: string; length?: string }>();
   const len = Math.min(8, Math.max(4, Number(params.length) || 4));
+  const { wide } = useLayout();
   const [code, setCode] = useState('');
   const [resend, setResend] = useState(30);
   const [verified, setVerified] = useState<null | { newUser: boolean }>(null);
@@ -98,6 +100,29 @@ export default function Otp() {
     else if (k) setCode((v) => (v.length < len ? v + k : v));
   };
 
+  // Laptops: type or paste the code on the keyboard (the on-screen keypad is for touch screens).
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (/^[0-9]$/.test(e.key)) press(e.key);
+      else if (e.key === 'Backspace') press('del');
+    };
+    const onPaste = (e: ClipboardEvent) => {
+      const digits = (e.clipboardData?.getData('text') ?? '').replace(/\D/g, '').slice(0, len);
+      if (digits.length === len && status === 'idle') {
+        setError(null);
+        setCode(digits);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('paste', onPaste);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('paste', onPaste);
+    };
+  });
+
   const paste = () => {
     if (status !== 'idle' || !demoCode) return;
     setError(null);
@@ -176,6 +201,9 @@ export default function Otp() {
       {!hasApi ? <Txt variant="small" muted style={{ marginTop: 6 }}>Demo: type any 4 digits.</Txt> : null}
 
       <View style={{ flex: 1 }} />
+      {wide ? (
+        <Txt variant="small" muted style={{ textAlign: 'center', marginBottom: 24 }}>Type or paste the code on your keyboard.</Txt>
+      ) : (
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {KEYS.map((k, i) => (
           <Pressable
@@ -190,6 +218,7 @@ export default function Otp() {
           </Pressable>
         ))}
       </View>
+      )}
     </Screen>
   );
 }
