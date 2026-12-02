@@ -13,6 +13,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.core.files import File
+from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
@@ -101,6 +102,7 @@ class Command(BaseCommand):
         self._tamil(courses)
         self._flags()
         self._demo_accounts()
+        call_command("seed_certificates", stdout=self.stdout)
         self._admin()
         self._team()
         if not opts["no_activity"]:

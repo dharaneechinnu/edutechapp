@@ -9,6 +9,7 @@ import { Button, Card, FadeIn, IconButton, ProgressBar, Row, Txt, type IconName 
 import { currentLesson, type Lesson, type LessonType } from '@/data/content';
 import { useActions } from '@/store/actions';
 import { useApp } from '@/store/AppStore';
+import { CourseCertificateCard } from '@/certificates/CourseCertificateCard';
 import { useContent } from '@/store/ContentStore';
 import { lessonHref } from '@/store/lessonRoute';
 import { brand, font } from '@/theme/tokens';
@@ -91,6 +92,7 @@ export default function CourseScreen() {
         <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
           {tab === 'lessons' && (
             <FadeIn key="lessons" style={{ gap: 18 }}>
+              <CourseCertificateCard course={course} />
               {course.modules.map((m, mi) => (
                 <View key={m.title}>
                   <Txt variant="overline" muted style={{ marginLeft: 4, marginBottom: 8 }}>Module {mi + 1} · {m.title}</Txt>
@@ -184,10 +186,6 @@ export default function CourseScreen() {
                   </View>
                 ))}
               </Row>
-              <Card style={{ padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <Feather name="award" size={22} color={c.orangeText} />
-                <Txt variant="bodyStrong" style={{ flex: 1 }}>Certificate when you finish</Txt>
-              </Card>
             </FadeIn>
           )}
         </View>

@@ -302,3 +302,55 @@ export type InAppMessage = MessageText & {
   stats: { shown: number; clicked: number; dismissed: number; people: number; click_rate: number | null }
   updated: string
 }
+
+// ---------- certificates ----------
+
+export type CertField = { key: 'name' | 'course' | 'date' | 'code' | 'hours' | 'verify'; x: number; y: number; size: number; color: string; align: 'left' | 'center' | 'right'; font: 'sans' | 'serif'; bold: boolean }
+export type CertDesign = { id: number; name: string; background: string; width: number; height: number; layout: CertField[]; courses: string[]; updated: string }
+export type CertStatus = 'awaiting_project' | 'pending' | 'issued' | 'rejected' | 'revoked'
+export type CertRule = {
+  id: number
+  course: string
+  course_title: string
+  design: number
+  design_name: string
+  mode: 'auto' | 'manual'
+  requires_project: boolean
+  project_brief: string
+  is_active: boolean
+  stats: Record<CertStatus, number> & { finished_without: number }
+}
+export type CertItem = {
+  id: number
+  code: string
+  status: CertStatus
+  learner: { name: string; phone: string }
+  course: string
+  course_name: string
+  mode: 'auto' | 'manual' | null
+  learner_name: string
+  project_url: string
+  project_note: string
+  review_note: string
+  completed_at: string
+  submitted_at: string | null
+  issued_at: string | null
+  image: string | null
+  pdf: string | null
+  verify_url: string | null
+}
+
+/** POST that returns an image (e.g. a certificate preview) as an object URL. */
+export async function apiImage(path: string, body: unknown): Promise<string> {
+  const t = auth.get()
+  const res = await fetch(`${BASE}/api${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(t ? { Authorization: `Bearer ${t.access}` } : {}) },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) {
+    const j = await res.json().catch(() => ({}))
+    throw new Error(j.detail || j.layout?.[0] || 'Preview failed')
+  }
+  return URL.createObjectURL(await res.blob())
+}
