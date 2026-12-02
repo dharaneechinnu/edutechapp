@@ -5,6 +5,7 @@ from security.views import StaffLoginView
 
 from bundles.cms import BundleView
 from ai_providers.cms import ProviderKinds, ProviderViewSet, UsageView
+from cohorts.cms import CohortViewSet
 from certificates.cms import CertificateViewSet, DesignViewSet, RuleViewSet
 from mentor.cms import MentorSettingsView
 from messaging.cms import MessageViewSet
@@ -22,6 +23,7 @@ router.register("comments", views.CommentViewSet, basename="cms-comment")
 router.register("learners", views.LearnerViewSet, basename="cms-learner")
 router.register("flags", views.FlagViewSet, basename="cms-flag")
 router.register("messages", MessageViewSet, basename="cms-message")
+router.register("cohorts", CohortViewSet, basename="cms-cohort")
 router.register("ai-providers", ProviderViewSet, basename="cms-ai-provider")
 router.register("certificate-designs", DesignViewSet, basename="cms-cert-design")
 router.register("certificate-rules", RuleViewSet, basename="cms-cert-rule")

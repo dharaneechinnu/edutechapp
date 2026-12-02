@@ -6,6 +6,7 @@ import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Card, FadeIn, IconButton, ProgressBar, Row, Screen, SectionHeader, Tap, Txt, type IconName } from '@/components/ui';
 import { currentLesson, weekMinutes } from '@/data/content';
 import { images } from '@/data/images';
+import { NextSessionCard } from '@/cohorts/NextSessionCard';
 import { useContent } from '@/store/ContentStore';
 import { lessonHref, lessonVerb } from '@/store/lessonRoute';
 import { useApp, useStreak } from '@/store/AppStore';
@@ -88,6 +89,7 @@ export default function Home() {
         </Row>
       </FadeIn>
 
+      <View style={{ marginTop: 18 }}><NextSessionCard /></View>
       <SectionHeader title="Today's plan" style={{ marginTop: 22 }} />
       <FadeIn delay={80}>
         <Card style={{ overflow: 'hidden' }}>

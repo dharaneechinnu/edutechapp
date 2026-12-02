@@ -391,3 +391,30 @@ export type MentorConfig = {
   updated: string
 }
 export type AIUsage = { providers: { provider: string; calls: number; failed: number; input_tokens: number; output_tokens: number; avg_ms: number | null }[]; mentor_today: number; learners_today: number }
+
+// ---------- cohorts ----------
+
+export type CohortSession = { id: number; title: string; description: string; starts_at: string; duration_minutes: number; meeting_url: string; recording_url: string }
+export type CohortPost = { id: number; text: string; pinned: boolean; created: string }
+export type Cohort = {
+  id: number
+  name: string
+  course: string
+  course_title: string
+  description: string
+  starts_on: string
+  ends_on: string
+  capacity: number
+  join_mode: 'code' | 'closed'
+  join_code: string
+  mentor_name: string
+  community_url: string
+  is_active: boolean
+  phase: 'upcoming' | 'running' | 'finished'
+  week: number | null
+  member_count: number
+  sessions: CohortSession[]
+  posts: CohortPost[]
+  updated: string
+}
+export type CohortMemberRow = { user_id: number; rank: number; name: string; full_name: string; phone: string; done: number; total: number; percent: number; streak: number }
