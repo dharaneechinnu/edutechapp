@@ -298,9 +298,11 @@ function ActivityTab() {
   useEffect(() => {
     Animated.spring(flip, { toValue: flipped ? 1 : 0, useNativeDriver: true, friction: 7 }).start();
   }, [flipped, flip]);
-  const list = exercises.filter((e) => filter === 'All' || e.type === filter.toLowerCase());
-  const typeIcon: Record<string, IconName> = { quiz: 'help-circle', code: 'code', cards: 'layers' };
-  const typeColor: Record<string, string> = { quiz: brand.purple, code: brand.orange, cards: brand.primary };
+  const FILTER_TYPE: Record<string, string> = { Quiz: 'quiz', Code: 'code', Cards: 'cards', Interactive: 'web' };
+  const list = exercises.filter((e) => filter === 'All' || e.type === FILTER_TYPE[filter]);
+  const typeIcon: Record<string, IconName> = { quiz: 'help-circle', code: 'code', cards: 'layers', web: 'mouse-pointer' };
+  const typeColor: Record<string, string> = { quiz: brand.purple, code: brand.orange, cards: brand.primary, web: brand.green };
+  const todayStats = today?.type === 'web' ? ['Interactive', `+${today.xp} XP`] : [`${today?.questions.length ?? 0} Qs`, `~${Math.max(1, Math.round((today?.questions.length ?? 0) * 1.2))} min`, `+${today?.xp ?? 0} XP`];
   const statusColor = (s: string) => (s === 'Today' ? c.purpleText : s === 'Done' ? c.muted : c.orangeText);
 
   return (
@@ -329,7 +331,7 @@ function ActivityTab() {
         </View>
         <Txt variant="h2" color="#FFFFFF" style={{ fontSize: 25, lineHeight: 30 }}>{today?.title}</Txt>
         <Row gap={16}>
-          {[`${today?.questions.length ?? 0} Qs`, `~${Math.max(1, Math.round((today?.questions.length ?? 0) * 1.2))} min`, `+${today?.xp ?? 0} XP`].map((t) => <Txt key={t} variant="caption" color="#FFFFFF" style={{ fontFamily: font.bold, fontSize: 13 }}>{t}</Txt>)}
+          {todayStats.map((t) => <Txt key={t} variant="caption" color="#FFFFFF" style={{ fontFamily: font.bold, fontSize: 13 }}>{t}</Txt>)}
         </Row>
         <View style={{ alignSelf: 'flex-start', height: 46, paddingHorizontal: 22, borderRadius: 23, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Feather name="play" size={15} color={brand.purple} />
@@ -337,7 +339,7 @@ function ActivityTab() {
         </View>
       </Tap>
 
-      <View style={{ marginTop: 18 }}><ChipRow options={['All', 'Quiz', 'Code', 'Cards']} value={filter} onChange={setFilter} /></View>
+      <View style={{ marginTop: 18 }}><ChipRow options={exercises.some((e) => e.type === 'web') ? ['All', 'Quiz', 'Code', 'Cards', 'Interactive'] : ['All', 'Quiz', 'Code', 'Cards']} value={filter} onChange={setFilter} /></View>
       <View style={{ marginTop: 14, gap: 10 }}>
         {list.map((e) => (
           <Tap key={e.id} onPress={() => router.push(`/exercise/${e.id}`)} accessibilityRole="button" accessibilityLabel={e.title}>

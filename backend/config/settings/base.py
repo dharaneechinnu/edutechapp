@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     "i18n",          # languages and English fallback
     "flags",         # feature flags
     "messaging",     # in-app popups, banners and full-page messages
+    "bundles",       # interactive activities: HTML/CSS/JS played in the app
     "content",       # courses, lessons, reels, notes, activities
     "engagement",    # likes, shares, comments, saves, progress
     "cms",           # staff-only API for the CMS
@@ -201,3 +202,10 @@ LOGGING = {
         "curiomate.security": {"handlers": ["console"], "level": "INFO", "propagate": False},
     },
 }
+
+
+# ---------- interactive activity bundles ----------
+# Activity files can be served from a separate domain (recommended in production), e.g. https://play.curiomate.app
+BUNDLE_BASE_URL = env("BUNDLE_BASE_URL", "")
+# A picked folder can hold many files.
+DATA_UPLOAD_MAX_NUMBER_FILES = 450

@@ -104,7 +104,7 @@ class ExerciseViewSet(Staff, viewsets.ModelViewSet):
         ref = OuterRef("pk")
         pct = ExpressionWrapper(100.0 * F("score") / F("total"), output_field=FloatField())
         avg = Attempt.objects.filter(exercise=ref).order_by().values("exercise").annotate(a=Avg(pct)).values("a")[:1]
-        qs = ExerciseSet.objects.select_related("course").prefetch_related("questions").annotate(
+        qs = ExerciseSet.objects.select_related("course", "bundle").prefetch_related("questions").annotate(
             n_attempts=sub_count(Attempt.objects.filter(exercise=ref), "exercise"),
             n_learners=sub_count(Attempt.objects.filter(exercise=ref), "exercise", "user"),
             avg_pct=Subquery(avg, output_field=FloatField()),

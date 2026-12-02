@@ -31,7 +31,7 @@ export type AppState = {
   xp: number;
   /** Day streak from the server; null in offline demo mode. */
   streak: number | null;
-  lastResult: { setId: string; score: number; total: number; seconds: number; answers?: number[] } | null;
+  lastResult: { setId: string; score: number; total: number; seconds: number; answers?: number[]; web?: boolean } | null;
   /** In-app message id → when this phone last showed it (for "once" and "daily"). */
   msgSeen: Record<string, number>;
 };

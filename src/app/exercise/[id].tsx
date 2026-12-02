@@ -5,6 +5,8 @@ import React, { useEffect, useState } from 'react';
 import { Animated, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, IconButton, ProgressBar, Row, Sheet, Txt } from '@/components/ui';
+import { WebActivityScreen } from '@/activity/WebActivityScreen';
+import type { ExerciseSet } from '@/data/content';
 import { useContent } from '@/store/ContentStore';
 import { useApp } from '@/store/AppStore';
 import { brand, font } from '@/theme/tokens';
@@ -13,6 +15,11 @@ export default function Exercise() {
   const { id, lesson } = useLocalSearchParams<{ id: string; lesson?: string }>();
   const { exerciseById } = useContent();
   const set = exerciseById(id ?? 'cpp');
+  // Interactive activities from the CMS play in a WebView; the rest are question sets.
+  return set.type === 'web' ? <WebActivityScreen set={set} lesson={lesson} /> : <Quiz set={set} lesson={lesson} />;
+}
+
+function Quiz({ set, lesson }: { set: ExerciseSet; lesson?: string }) {
   const { colors: c, update } = useApp();
   const insets = useSafeAreaInsets();
   const [i, setI] = useState(0);
@@ -51,8 +58,6 @@ export default function Exercise() {
   const next = () => {
     if (last) {
       const final = score; // already includes this answer
-      // Runs from the Continue button's press handler, not during render.
-      // eslint-disable-next-line react-hooks/purity
       update({ lastResult: { setId: set.id, score: final, total: set.questions.length, seconds: Math.round((Date.now() - started) / 1000), answers } });
       router.replace({ pathname: '/result', params: lesson ? { lesson } : {} });
       return;

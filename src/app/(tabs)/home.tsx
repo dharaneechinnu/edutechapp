@@ -53,7 +53,7 @@ export default function Home() {
     plan.push({ title: next.title, type: lessonVerb[next.type], meta: next.meta, state: next.state === 'done' ? 'done' : 'current', go: () => (href ? router.push(href) : router.push(`/course/${focus.id}`)) });
   }
   if (practice) {
-    plan.push({ title: practice.title, type: 'Practise', meta: `${practice.questions.length} questions`, state: state.practisedToday ? 'done' : 'todo', go: () => router.push(`/exercise/${practice.id}`) });
+    plan.push({ title: practice.title, type: 'Practise', meta: practice.type === 'web' ? 'Interactive' : `${practice.questions.length} questions`, state: state.practisedToday ? 'done' : 'todo', go: () => router.push(`/exercise/${practice.id}`) });
   }
   if (reading) {
     plan.push({ title: reading.title, type: 'Read', meta: reading.read, state: state.notesRead[reading.id] ? 'done' : 'todo', go: () => router.push(`/note/${reading.id}`) });

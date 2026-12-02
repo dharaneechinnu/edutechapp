@@ -225,9 +225,24 @@ class AttemptIn(serializers.Serializer):
     seconds = serializers.IntegerField(min_value=0, required=False, default=0)
 
 
+class WebAttemptIn(serializers.Serializer):
+    """What an Interactive activity reports through Curiomate.complete()."""
+
+    score = serializers.IntegerField(min_value=0, max_value=1000)
+    total = serializers.IntegerField(min_value=1, max_value=1000)
+    seconds = serializers.IntegerField(min_value=0, required=False, default=0)
+
+    def validate(self, d):
+        if d["score"] > d["total"]:
+            raise serializers.ValidationError("score cannot be more than total.")
+        return d
+
+
 class AttemptView(APIView):
     def post(self, request, slug):
         ex = get_object_or_404(ExerciseSet.objects.live().prefetch_related("questions"), slug=slug)
+        if ex.type == "web":
+            return self.web(request, ex)
         s = AttemptIn(data=request.data)
         s.is_valid(raise_exception=True)
         d = s.validated_data
@@ -246,6 +261,20 @@ class AttemptView(APIView):
             complete(request.user, lesson)
         request.user.mark_active(earned)
         return Response({"score": score, "total": total, "xp_earned": earned, "xp": request.user.xp, "streak": request.user.streak})
+
+    def web(self, request, ex):
+        s = WebAttemptIn(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        # The activity runs on the phone, so its score can't be checked here.
+        # XP is for finishing it, once; the score is kept for the CMS stats only.
+        done_before = Attempt.objects.filter(user=request.user, exercise=ex).exists()
+        earned = 0 if done_before else ex.xp
+        Attempt.objects.create(user=request.user, exercise=ex, score=d["score"], total=d["total"], seconds=d["seconds"], xp_earned=earned)
+        for lesson in ex.lessons.select_related("module"):
+            complete(request.user, lesson)
+        request.user.mark_active(earned)
+        return Response({"score": d["score"], "total": d["total"], "xp_earned": earned, "xp": request.user.xp, "streak": request.user.streak})
 
 
 class NotificationReadView(APIView):

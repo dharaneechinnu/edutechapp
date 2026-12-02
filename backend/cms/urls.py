@@ -3,6 +3,7 @@ from rest_framework.routers import DefaultRouter
 
 from security.views import StaffLoginView
 
+from bundles.cms import BundleView
 from messaging.cms import MessageViewSet
 
 from . import staff, views
@@ -29,5 +30,6 @@ urlpatterns = [
     path("stats/", views.StatsView.as_view()),
     path("options/", views.Options.as_view()),
     path("sms/", views.SmsView.as_view()),
+    path("exercises/<int:pk>/bundle/", BundleView.as_view()),
     *router.urls,
 ]
