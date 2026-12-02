@@ -275,13 +275,19 @@ class QuestionCms(serializers.ModelSerializer):
 
 class ExerciseCms(serializers.ModelSerializer):
     course = SlugRef(Course, required=False, allow_null=True)
-    questions = QuestionCms(many=True)
+    questions = QuestionCms(many=True, required=False)
     stats = serializers.SerializerMethodField()
+    bundle = serializers.SerializerMethodField()
 
     class Meta:
         model = ExerciseSet
-        fields = ["id", "slug", "title", "type", "meta", "xp", "course", "is_published", "order", "questions", "stats", "updated"]
+        fields = ["id", "slug", "title", "type", "meta", "xp", "course", "is_published", "order", "questions", "stats", "bundle", "updated"]
         read_only_fields = ["updated"]
+
+    def get_bundle(self, e):
+        from bundles.links import bundle_info
+
+        return bundle_info(getattr(e, "bundle", None), self.context.get("request")) if e.type == "web" else None
 
     def get_stats(self, e):
         avg = getattr(e, "avg_pct", None)
@@ -291,14 +297,18 @@ class ExerciseCms(serializers.ModelSerializer):
             "avg_score": round(avg) if avg is not None else None,
         }
 
-    def validate_questions(self, qs):
-        if not qs:
-            raise serializers.ValidationError("Add at least one question.")
-        return qs
+    def validate(self, data):
+        kind = data.get("type", getattr(self.instance, "type", "quiz"))
+        if kind == "web":
+            data["questions"] = []  # an Interactive activity is its own files, no questions
+        elif "questions" in data or not self.instance:
+            if not data.get("questions"):
+                raise serializers.ValidationError({"questions": "Add at least one question."})
+        return data
 
     @transaction.atomic
     def create(self, validated):
-        qs = validated.pop("questions")
+        qs = validated.pop("questions", [])
         ex = super().create(validated)
         Question.objects.bulk_create([Question(exercise=ex, order=i, **q) for i, q in enumerate(qs)])
         return ex

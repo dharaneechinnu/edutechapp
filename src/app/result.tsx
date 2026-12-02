@@ -22,7 +22,8 @@ export default function Result() {
   const r = state.lastResult ?? { setId: 'cpp', score: 3, total: 4, seconds: 95 };
   const set = exerciseById(r.setId);
   const pct = r.score / r.total;
-  const earned = Math.round(set.xp * pct);
+  // Interactive activities give their XP for finishing, the first time.
+  const earned = r.web ? (set.status === 'Done' ? 0 : set.xp) : Math.round(set.xp * pct);
   const ring = useState(() => new Animated.Value(0))[0];
   const pop = useState(() => new Animated.Value(0))[0];
   const applied = useRef(false);
@@ -30,7 +31,8 @@ export default function Result() {
   useEffect(() => {
     if (!applied.current) {
       applied.current = true;
-      learn.finishPractice(set.id, r.answers ?? [], r.seconds, earned);
+      if (r.web) learn.finishWebActivity(set.id, r.score, r.total, r.seconds, earned);
+      else learn.finishPractice(set.id, r.answers ?? [], r.seconds, earned);
       learn.lessonDone(lesson);
     }
     Animated.parallel([
