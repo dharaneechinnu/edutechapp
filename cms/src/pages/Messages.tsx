@@ -344,7 +344,7 @@ function MessageForm({ initial, opts, onClose, onSaved, readOnly }: { initial: P
             <span>Colour</span>
             <div className="row" role="radiogroup" aria-label="Colour">
               {Object.entries(MESSAGE_COLORS).map(([k, c]) => (
-                <button key={k} type="button" role="radio" aria-checked={m.color === k} aria-label={c.label} title={c.label} className="swatch" style={{ background: c.main }} onClick={() => set({ color: k as InAppMessage['color'] })} />
+                <button key={k} type="button" role="radio" aria-checked={m.color === k} aria-label={c.label} title={c.label} className="color-swatch" style={{ background: c.main }} onClick={() => set({ color: k as InAppMessage['color'] })} />
               ))}
             </div>
           </div>
