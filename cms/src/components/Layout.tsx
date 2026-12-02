@@ -1,4 +1,4 @@
-import { Bell, BookOpen, FileText, Film, Flag, Languages, LayoutDashboard, LogOut, Menu, MessageCircle, Monitor, Moon, PlayCircle, ShieldCheck, Sun, UserCog, Users, X, Zap } from 'lucide-react'
+import { Bell, BookOpen, FileText, Film, Flag, Languages, LayoutDashboard, LogOut, Megaphone, Menu, MessageCircle, Monitor, Moon, PlayCircle, ShieldCheck, Sun, UserCog, Users, X, Zap } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { auth } from '../api'
@@ -26,6 +26,7 @@ const NAV: { group: string | null; items: NavItem[] }[] = [
       { to: '/comments', label: 'Comments', icon: MessageCircle, area: 'comments' },
       { to: '/learners', label: 'Learners', icon: Users, area: 'learners' },
       { to: '/notifications', label: 'Notifications', icon: Bell, area: 'content' },
+      { to: '/messages', label: 'In-app messages', icon: Megaphone, area: 'content' },
     ],
   },
   {

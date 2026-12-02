@@ -6,6 +6,7 @@ from rest_framework.views import APIView
 
 from accounts.serializers import MeSerializer
 from flags.service import flags_for
+from messaging.service import messages_for
 from i18n.lang import request_language
 from i18n.models import Language
 from i18n.views import LanguageOut
@@ -130,6 +131,7 @@ class Bootstrap(APIView):
             "lang": lang,
             "languages": LanguageOut(Language.objects.filter(is_active=True), many=True).data,
             "flags": flags_for(request),
+            "messages": messages_for(request),
         }
         if ctx.authed:
             data["me"] = {

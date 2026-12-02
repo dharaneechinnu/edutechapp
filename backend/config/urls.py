@@ -21,6 +21,7 @@ urlpatterns = [
     path("api/", include("accounts.urls")),
     path("api/", include("i18n.urls")),
     path("api/", include("flags.urls")),
+    path("api/", include("messaging.urls")),
     path("api/", include("content.urls")),
     path("api/", include("engagement.urls")),
     path("api/cms/", include("cms.urls")),
