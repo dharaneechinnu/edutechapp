@@ -72,6 +72,9 @@ export function LineChart({ days, series, table }: { days: string[]; series: Ser
     .map((s) => ({ s, y: y(s.values[s.values.length - 1] ?? 0) }))
     .sort((a, b) => a.y - b.y)
   for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14
+  // If pushing labels down ran them past the bottom axis, slide the whole stack back up.
+  const overflow = ends.length ? ends[ends.length - 1].y - (PAD.top + ih - 4) : 0
+  if (overflow > 0) ends.forEach((e) => (e.y -= overflow))
 
   const onMove = (e: React.PointerEvent<SVGRectElement>) => {
     const box = e.currentTarget.getBoundingClientRect()
@@ -92,8 +95,8 @@ export function LineChart({ days, series, table }: { days: string[]; series: Ser
           </g>
         ))}
         {days.map((d, i) =>
-          (i % labelEvery === 0 && days.length - 1 - i > labelEvery / 2) || i === days.length - 1 ? (
-            <text key={d} className="axis" x={x(i)} y={H - 6} textAnchor="middle">
+          (i % labelEvery === 0 && days.length - 1 - i >= labelEvery) || i === days.length - 1 ? (
+            <text key={d} className="axis" x={x(i)} y={H - 6} textAnchor={i === days.length - 1 ? 'end' : i === 0 ? 'start' : 'middle'}>
               {dayLabel(d)}
             </text>
           ) : null,

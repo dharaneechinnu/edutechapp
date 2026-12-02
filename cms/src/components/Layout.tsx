@@ -1,6 +1,6 @@
-import { Bell, BookOpen, FileText, Film, Flag, Languages, LayoutDashboard, LogOut, MessageCircle, Monitor, Moon, PlayCircle, ShieldCheck, Sun, UserCog, Users, Zap } from 'lucide-react'
+import { Bell, BookOpen, FileText, Film, Flag, Languages, LayoutDashboard, LogOut, Menu, MessageCircle, Monitor, Moon, PlayCircle, ShieldCheck, Sun, UserCog, Users, X, Zap } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { auth } from '../api'
 import { useSession, type Area } from '../useSession'
 import { applyTheme, readTheme, THEME_KEY, type Theme } from '../theme'
@@ -55,6 +55,21 @@ export function Layout() {
   const navigate = useNavigate()
   const [theme, setTheme] = useState<Theme>(readTheme)
   const { me, can } = useSession()
+  const { pathname } = useLocation()
+  const [menu, setMenu] = useState(false)
+  const here = NAV.flatMap((g) => g.items).find((i) => (i.to === '/' ? pathname === '/' : pathname.startsWith(i.to)))
+
+  // The browser tab shows the page you're on.
+  useEffect(() => {
+    document.title = here ? `${here.label} · Curiomate CMS` : 'Curiomate CMS'
+  }, [here])
+
+  useEffect(() => {
+    if (!menu) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menu])
 
   useEffect(() => {
     applyTheme(theme)
@@ -67,17 +82,28 @@ export function Layout() {
 
   return (
     <div className="shell">
-      <aside className="sidebar">
+      <header className="topbar">
+        <button className="icon-btn" onClick={() => setMenu(true)} aria-label="Open menu" aria-expanded={menu} aria-controls="sidebar">
+          <Menu size={20} />
+        </button>
+        <Logo size={26} />
+        <span className="grow truncate topbar-title">{here?.label ?? 'Curiomate CMS'}</span>
+      </header>
+      {menu ? <div className="overlay nav-overlay" onClick={() => setMenu(false)} /> : null}
+      <aside id="sidebar" className={`sidebar ${menu ? 'open' : ''}`}>
         <div className="brand">
           <Logo />
           Curiomate <small>CMS</small>
+          <button className="icon-btn menu-close" onClick={() => setMenu(false)} aria-label="Close menu">
+            <X size={18} />
+          </button>
         </div>
         <nav className="nav" aria-label="Main">
           {NAV.map((g) => ({ ...g, items: g.items.filter((i) => can(i.area)) })).filter((g) => g.items.length).map((g) => (
             <div key={g.group ?? 'top'} style={{ display: 'contents' }}>
               {g.group ? <div className="nav-group">{g.group}</div> : null}
               {g.items.map(({ to, label, icon: Icon }) => (
-                <NavLink key={to} to={to} end={to === '/'} title={label}>
+                <NavLink key={to} to={to} end={to === '/'} title={label} onClick={() => setMenu(false)}>
                   <Icon size={18} />
                   <span>{label}</span>
                 </NavLink>
