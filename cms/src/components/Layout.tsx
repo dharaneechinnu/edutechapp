@@ -1,4 +1,4 @@
-import { Award, Bell, BookOpen, FileText, Film, Flag, Languages, LayoutDashboard, LogOut, Megaphone, Menu, MessageCircle, Monitor, Moon, PlayCircle, ShieldCheck, Sun, UserCog, Users, X, Zap } from 'lucide-react'
+import { Award, Bell, BookOpen, Bot, FileText, Film, Flag, Languages, LayoutDashboard, LogOut, Megaphone, Menu, MessageCircle, Monitor, Moon, PlayCircle, ShieldCheck, Sun, UserCog, Users, X, Zap } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { auth } from '../api'
@@ -33,6 +33,7 @@ const NAV: { group: string | null; items: NavItem[] }[] = [
   {
     group: 'Settings',
     items: [
+      { to: '/ai-mentor', label: 'AI mentor', icon: Bot, area: 'content' },
       { to: '/team', label: 'Team', icon: UserCog, area: 'team' },
       { to: '/flags', label: 'Feature flags', icon: Flag, area: 'settings' },
       { to: '/languages', label: 'Languages', icon: Languages, area: 'settings' },
