@@ -48,6 +48,7 @@ Scan the QR code with **Expo Go** (Android) or the Camera app (iOS). Your phone 
 - Course progress (done / current / locked lessons) comes from the server.
 - Reels have comments: list, add, delete your own. Staff can hide or delete any comment in the CMS.
 - Content made in the CMS (courses, reels, activities, videos, notes, notifications) shows in the app on next refresh.
+- **Certificates:** finishing a course that has one gives a certificate (straight away, or after the team reviews a project). See them in **Settings › Certificates**, share the verify link or download the PDF. See [docs/certificates.md](docs/certificates.md).
 - **Languages:** pick English or Tamil in Settings. Courses show in that language, and anything untranslated shows in English.
 - **Feature flags** from the CMS turn features on or off: reel comments, Ask AI, downloads, streak freeze.
 

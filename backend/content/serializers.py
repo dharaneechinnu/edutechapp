@@ -46,10 +46,18 @@ class CourseSerializer(serializers.ModelSerializer):
     modules = serializers.SerializerMethodField()
     noteIds = serializers.SerializerMethodField()
     code = serializers.SerializerMethodField()
+    certificate = serializers.SerializerMethodField()
 
     class Meta:
         model = Course
-        fields = ["id", "title", "tag", "level", "hours", "cover", "lessons", "done", "mix", "modules", "outcomes", "noteIds", "ideas", "code"]
+        fields = ["id", "title", "tag", "level", "hours", "cover", "lessons", "done", "mix", "modules", "outcomes", "noteIds", "ideas", "code", "certificate"]
+
+    def get_certificate(self, c):
+        """How this course's certificate is released, or None when it has none."""
+        rule = getattr(c, "certificate_rule", None)
+        if not rule or not rule.is_active:
+            return None
+        return {"mode": rule.mode, "requires_project": rule.requires_project, "project_brief": rule.project_brief}
 
     def _all_lessons(self, c):
         return [lesson for m in c.modules.all() for lesson in m.lessons.all()]
