@@ -1,6 +1,8 @@
 import { Plus, Zap } from 'lucide-react'
 import { useState } from 'react'
 import { api, type Exercise, type Options, type Question } from '../api'
+import { uploadBundle, type PendingBundle } from '../bundleUpload'
+import { BundleEditor } from '../components/BundleEditor'
 import { Confirm, Drawer, DrawerCancel, Empty, Field, RowTools, Spinner, Status, StringList, Switch } from '../components/ui'
 import { useDirty } from '../useDirty'
 import { move, openRow, plural, slugify } from '../lib'
@@ -8,7 +10,8 @@ import { useToast } from '../toast'
 import { useCan } from '../useSession'
 import { useData } from '../useData'
 
-const TYPE_PILL = { quiz: 'purple', code: 'orange', cards: 'blue' } as const
+const TYPE_PILL = { quiz: 'purple', code: 'orange', cards: 'blue', web: 'live' } as const
+const TYPE_LABEL = { quiz: 'Quiz', code: 'Code', cards: 'Cards', web: 'Interactive' } as const
 const newQuestion = (): Question => ({ kind: 'mcq', prompt: '', code: [], before: '', after: '', options: ['', ''], answer: 0, why: '' })
 const blank: Partial<Exercise> = { slug: '', title: '', type: 'quiz', meta: '', xp: 20, course: null, is_published: false, order: 0, questions: [newQuestion()] }
 
@@ -50,14 +53,12 @@ export default function Activities() {
                     <td>
                       <div style={{ fontWeight: 600 }}>{e.title}</div>
                       <div className="small muted">
-                        <span className="show-sm" style={{ textTransform: 'capitalize' }}>{e.type} · </span>
-                        {plural(e.questions.length, 'question')} · +{e.xp} XP
+                        <span className="show-sm">{TYPE_LABEL[e.type]} · </span>
+                        {e.type === 'web' ? (e.bundle ? `v${e.bundle.version} · ${plural(e.bundle.files, 'file')}` : 'no files yet') : plural(e.questions.length, 'question')} · +{e.xp} XP
                       </div>
                     </td>
                     <td className="hide-sm">
-                      <span className={`pill ${TYPE_PILL[e.type]}`} style={{ textTransform: 'capitalize' }}>
-                        {e.type}
-                      </span>
+                      <span className={`pill ${TYPE_PILL[e.type]}`}>{TYPE_LABEL[e.type]}</span>
                     </td>
                     <td className="num hide-sm" style={{ textAlign: 'right' }}>
                       {e.stats.attempts}
@@ -96,9 +97,11 @@ export default function Activities() {
 
 function ActivityForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Partial<Exercise>; opts: Options | null; onClose: () => void; onSaved: () => void; readOnly?: boolean }) {
   const toast = useToast()
-  const isNew = !initial.id
   const [e, setE] = useState<Partial<Exercise>>(structuredClone(initial))
-  const dirty = useDirty(e)
+  const isNew = !e.id
+  const [pending, setPending] = useState<PendingBundle | null>(null)
+  const dirty = useDirty(e) || !!pending
+  const web = e.type === 'web'
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
@@ -111,11 +114,22 @@ function ActivityForm({ initial, opts, onClose, onSaved, readOnly }: { initial: 
     setErr(null)
     const body = {
       ...e,
+      bundle: undefined,
       slug: e.slug || slugify(e.title ?? ''),
-      questions: qs.map((q) => ({ ...q, options: q.kind === 'tf' ? ['True', 'False'] : q.options.map((o) => o.trim()).filter(Boolean) })),
+      questions: web ? [] : qs.map((q) => ({ ...q, options: q.kind === 'tf' ? ['True', 'False'] : q.options.map((o) => o.trim()).filter(Boolean) })),
     }
     try {
-      await api(isNew ? '/cms/exercises/' : `/cms/exercises/${e.id}/`, { method: isNew ? 'POST' : 'PATCH', body })
+      const saved = await api<Exercise>(isNew ? '/cms/exercises/' : `/cms/exercises/${e.id}/`, { method: isNew ? 'POST' : 'PATCH', body })
+      // Files go up after the activity exists. If they're refused, the activity stays open to fix them.
+      if (web && pending) {
+        setE((x) => ({ ...x, id: saved.id, slug: saved.slug }))
+        try {
+          await uploadBundle(saved.id, pending)
+        } catch (x) {
+          setErr(`Activity saved, but the files weren't: ${(x as Error).message}`)
+          return
+        }
+      }
       toast(isNew ? 'Activity added' : 'Activity saved')
       onSaved()
     } catch (x) {
@@ -131,7 +145,7 @@ function ActivityForm({ initial, opts, onClose, onSaved, readOnly }: { initial: 
     onSaved()
   }
 
-  const canSave = !(busy || !e.title?.trim() || !qs.length)
+  const canSave = !(busy || !e.title?.trim() || (!web && !qs.length))
   return (
     <Drawer
       dirty={dirty}
@@ -183,6 +197,7 @@ function ActivityForm({ initial, opts, onClose, onSaved, readOnly }: { initial: 
             <option value="quiz">Quiz</option>
             <option value="code">Code</option>
             <option value="cards">Cards</option>
+            <option value="web">Interactive (HTML, CSS, JS)</option>
           </select>
         </Field>
         <Field label="XP">
@@ -206,8 +221,28 @@ function ActivityForm({ initial, opts, onClose, onSaved, readOnly }: { initial: 
         </Field>
       </div>
 
-      <div className="section-title">Questions</div>
-      {qs.map((q, i) => (
+      {web ? (
+        <>
+          <div className="section-title">Activity files</div>
+          {e.is_published && !e.bundle && !pending ? <div className="box warn small">Learners see it once its files are uploaded.</div> : null}
+          <BundleEditor exerciseId={e.id} bundle={e.bundle} pending={pending} onPending={setPending} readOnly={readOnly} />
+          <details className="more">
+            <summary>How an activity talks to the app</summary>
+            <div className="small" style={{ marginTop: 8, lineHeight: 1.6 }}>
+              Every page gets a <span className="mono">Curiomate</span> object:
+              <ul className="file-list">
+                <li><span className="mono">Curiomate.complete({'{'} score: 3, total: 4 {'}'})</span> when the learner finishes. The app shows the result and gives the XP above, once.</li>
+                <li><span className="mono">Curiomate.progress(0.5)</span> fills the app's progress bar.</li>
+                <li><span className="mono">Curiomate.close()</span> leaves without finishing.</li>
+                <li><span className="mono">Curiomate.user.name</span>, <span className="mono">Curiomate.user.language</span> and <span className="mono">Curiomate.theme</span> (light or dark).</li>
+              </ul>
+              It runs in a locked sandbox: no logins, cookies or storage from the app, and no pop-up windows. Pictures, fonts and scripts from https:// websites still load.
+            </div>
+          </details>
+        </>
+      ) : null}
+      {!web ? <div className="section-title">Questions</div> : null}
+      {(web ? [] : qs).map((q, i) => (
         <div key={i} className="box">
           <div className="box-head">
             <span className="pill purple">Q{i + 1}</span>
@@ -265,9 +300,11 @@ function ActivityForm({ initial, opts, onClose, onSaved, readOnly }: { initial: 
           <input className="input" value={q.why} placeholder="Why it's right (shown after answering)" onChange={(x) => setQ(i, { why: x.target.value })} aria-label="Explanation" />
         </div>
       ))}
-      <button type="button" className="btn outline" style={{ alignSelf: 'flex-start' }} onClick={() => set({ questions: [...qs, newQuestion()] })}>
-        <Plus size={16} /> Add question
-      </button>
+      {!web ? (
+        <button type="button" className="btn outline" style={{ alignSelf: 'flex-start' }} onClick={() => set({ questions: [...qs, newQuestion()] })}>
+          <Plus size={16} /> Add question
+        </button>
+      ) : null}
       {err ? <div className="error-box">{err}</div> : null}
       {confirm ? <Confirm title="Delete this activity?" text="Learner results for it are removed too." onYes={remove} onNo={() => setConfirm(false)} /> : null}
     </Drawer>

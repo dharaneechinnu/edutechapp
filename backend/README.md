@@ -27,6 +27,7 @@ Tests: `python manage.py test tests` (30 tests).
 | `i18n` | Languages; English is required and the fallback |
 | `flags` | Feature flags |
 | `messaging` | In-app messages: popups, banners and full pages controlled from the CMS |
+| `bundles` | Interactive activities: HTML/CSS/JS uploaded or written in the CMS, served in a sandbox to the app's WebView |
 | `content` | Courses → sections → lessons (with translations), videos, notes, reels, activities, notifications |
 | `engagement` | Likes, shares, comments, saves, progress, practice results |
 | `cms` | Staff-only API for the CMS |
@@ -104,6 +105,10 @@ Show a popup, a top banner or a full page (like a "course finished" page) in the
 
 The app gets messages in `bootstrap/` and from `GET /api/messages/` when it comes back to the foreground after 5 minutes.
 
+## Interactive activities
+
+An activity of type **Interactive** is web code (HTML, CSS, JS, images…) made in the CMS: written there, or uploaded as a .zip, a folder or files. The app opens it in a WebView on Android and iOS, and it reports back through `Curiomate.complete({score, total})`. Files are checked on upload and served with a sandbox policy so they can't reach anyone's login. Set `BUNDLE_BASE_URL` to serve them from their own domain in production. Full guide: [docs/interactive-activities.md](../docs/interactive-activities.md).
+
 ## Endpoints
 
 All under `/api/`.
@@ -122,9 +127,10 @@ All under `/api/`.
 | POST | `notes/<slug>/read/` `videos/<slug>/progress/` `lessons/<id>/done/` `exercises/<slug>/attempts/` | Progress, XP, streak |
 | POST | `notifications/read/` | Mark read |
 | GET | `messages/` | In-app messages for this person (also in `bootstrap/`) |
+| GET | `bundles/<key>/<path>` | Interactive activity files (sandboxed); `bundles/sdk.js` is the bridge on its own |
 | POST | `messages/<id>/events/` | `{kind: shown \| clicked \| dismissed}` |
 
-**CMS (staff only), under `cms/`:** `auth/login/`, `me/` (my role and permissions), `me/password/`, `staff/` (team: add, change role, turn off, `reset-password/`), `stats/`, `courses/`, `reels/`, `exercises/`, `videos/`, `notes/`, `notifications/`, `comments/`, `learners/`, `flags/`, `messages/` (in-app messages with stats), `languages/`, `sms/` (provider switch), `auth-events/` (audit log), `options/`.
+**CMS (staff only), under `cms/`:** `auth/login/`, `me/` (my role and permissions), `me/password/`, `staff/` (team: add, change role, turn off, `reset-password/`), `stats/`, `courses/`, `reels/`, `exercises/`, `videos/`, `notes/`, `notifications/`, `comments/`, `learners/`, `flags/`, `messages/` (in-app messages with stats), `exercises/<id>/bundle/` (upload / write / download an Interactive activity's files), `languages/`, `sms/` (provider switch), `auth-events/` (audit log), `options/`.
 
 ## Production
 

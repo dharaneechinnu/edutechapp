@@ -158,7 +158,7 @@ export type Exercise = {
   id: number
   slug: string
   title: string
-  type: 'quiz' | 'code' | 'cards'
+  type: 'quiz' | 'code' | 'cards' | 'web'
   meta: string
   xp: number
   course: string | null
@@ -166,7 +166,27 @@ export type Exercise = {
   order: number
   questions: Question[]
   stats: { attempts: number; learners: number; avg_score: number | null }
+  /** Interactive activities only: the uploaded web files. */
+  bundle?: BundleInfo | null
 }
+
+export type BundleInfo = { url: string; version: number; source: 'upload' | 'code'; files: number; paths: string[]; size: number; updated: string }
+export type BundleCode = { html: string; css: string; js: string }
+
+/** Download a file the API sends (e.g. a bundle .zip) with the signed-in token. */
+export async function apiDownload(path: string, filename: string) {
+  const t = auth.get()
+  const res = await fetch(`${BASE}/api${path}`, { headers: t ? { Authorization: `Bearer ${t.access}` } : {} })
+  if (!res.ok) throw new Error('Download failed')
+  const url = URL.createObjectURL(await res.blob())
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 2000)
+}
+
+export const API_BASE = BASE
 
 export type Comment = { id: number; text: string; is_hidden: boolean; created: string; user_name: string; user_phone: string; reel_slug: string; reel_title: string }
 

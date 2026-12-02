@@ -3,6 +3,8 @@
 from django.utils import timezone
 from rest_framework import serializers
 
+from bundles.links import bundle_url
+
 from i18n.lang import DEFAULT, pick
 
 from .models import Course, ExerciseSet, Note, Notification, Question, Reel, Video
@@ -187,10 +189,15 @@ class ExerciseSerializer(serializers.ModelSerializer):
     id = serializers.CharField(source="slug")
     questions = QuestionSerializer(many=True)
     status = serializers.SerializerMethodField()
+    bundle_url = serializers.SerializerMethodField()
 
     class Meta:
         model = ExerciseSet
-        fields = ["id", "title", "type", "meta", "xp", "status", "questions"]
+        fields = ["id", "title", "type", "meta", "xp", "status", "questions", "bundle_url"]
+
+    def get_bundle_url(self, e):
+        bundle = getattr(e, "bundle", None) if e.type == "web" else None
+        return bundle_url(bundle, self.context.get("request")) if bundle else None
 
     def get_status(self, e):
         return "Done" if e.id in self.context["ctx"].attempted else "New"

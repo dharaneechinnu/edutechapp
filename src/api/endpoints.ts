@@ -79,6 +79,9 @@ export const api = {
   /** The server grades the answers; the app's own score is only for showing the result. */
   attempt: (set: string, answers: number[], seconds: number) =>
     request<XpResult & { score: number; total: number }>(`/exercises/${set}/attempts/`, { method: 'POST', body: { answers, seconds } }),
+  /** Interactive activities report their own score; the server gives XP for finishing, once. */
+  attemptWeb: (set: string, score: number, total: number, seconds: number) =>
+    request<XpResult & { score: number; total: number }>(`/exercises/${set}/attempts/`, { method: 'POST', body: { score, total, seconds } }),
   lessonDone: (lesson: number) => request<XpResult & { course: string; course_done: boolean }>(`/lessons/${lesson}/done/`, { method: 'POST' }),
   messages: () => request<{ messages: InAppMessage[] }>('/messages/'),
   messageEvent: (id: string, kind: 'shown' | 'clicked' | 'dismissed') => request<{ ok: boolean }>(`/messages/${id}/events/`, { method: 'POST', body: { kind } }),

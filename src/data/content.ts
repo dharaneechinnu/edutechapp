@@ -418,7 +418,17 @@ export type Question =
   | { kind: 'fill'; q: string; before: string; after: string; options: string[]; answer: number; why: string }
   | { kind: 'tf'; q: string; options: string[]; answer: number; why: string };
 
-export type ExerciseSet = { id: string; title: string; type: 'quiz' | 'code' | 'cards'; meta: string; xp: number; status: string; questions: Question[] };
+export type ExerciseSet = {
+  id: string;
+  title: string;
+  /** 'web' = an Interactive activity made in the CMS (HTML, CSS, JS) that opens in a WebView. */
+  type: 'quiz' | 'code' | 'cards' | 'web';
+  meta: string;
+  xp: number;
+  status: string;
+  questions: Question[];
+  bundle_url?: string | null;
+};
 
 const cppQs: Question[] = [
   { kind: 'mcq', q: 'What does p store?', code: ['int x = 7;', 'int* p = &x;'], options: ['The value 7', 'The address of x', 'A copy of x'], answer: 1, why: 'p holds where x lives in memory.' },
