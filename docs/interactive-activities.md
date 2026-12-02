@@ -2,11 +2,19 @@
 
 Make an activity with your own web code in the CMS. Learners open it in the app on **Android and iOS** (and the web build). No app release is needed.
 
+Curiomate is for people learning to code, so interactive activities are where hands-on practice goes beyond multiple choice. Ideas:
+- put lines of code in order
+- drag an array through a sorting algorithm step by step
+- fix the bug in a small program
+- build a SQL query from parts
+- step through what a loop prints
+- a mini code playground
+
 ## Make one
 
 1. CMS → **Activities** → **New activity** → Type **Interactive (HTML, CSS, JS)**.
 2. Add the files in one of two ways:
-   - **Write code**: HTML, CSS and JS boxes. **Start from example** gives a working game to change.
+   - **Write code**: HTML, CSS and JS boxes. **Start from example** gives a working coding exercise (put the lines of a Python function in order) to change.
    - **Upload files**: a `.zip`, a whole folder, or loose files. It needs an `index.html` at the top, or inside one folder.
 3. Check it in the **phone preview** beside the editor. Under it, **What the activity tells the app** shows each message the activity sends.
 4. Turn on **Show in app** and **Save**. Learners get it on their next refresh. Each save is a new version with a new address, so phones never mix old and new files.
