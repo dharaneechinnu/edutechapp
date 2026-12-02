@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { isAuthed, refreshToken, setTokens } from '@/api/client';
 import { api } from '@/api/endpoints';
+import { useMessages } from '@/messages/MessageHost';
 import { useApp } from './AppStore';
 import { useContent } from './ContentStore';
 
@@ -11,6 +12,7 @@ import { useContent } from './ContentStore';
 export function useActions() {
   const { update, toggle, toast, signOut, deleteAccount } = useApp();
   const { reels, patchReel } = useContent();
+  const fire = useMessages();
 
   const quiet = useCallback(<T,>(p: Promise<T>, onOk?: (v: T) => void) => {
     p.then((v) => onOk?.(v)).catch(() => {
@@ -60,12 +62,19 @@ export function useActions() {
       finishPractice(setId: string, answers: number[], seconds: number, localXp: number) {
         update((s) => ({ practisedToday: true, ...(isAuthed() ? {} : { xp: s.xp + localXp }) }));
         if (isAuthed() && answers.length) quiet(api.attempt(setId, answers, seconds), setXp);
+        fire('practice_done', setId);
       },
 
       /** Finishing something opened from a course lesson counts that lesson as done. */
       lessonDone(lessonId: string | number | undefined) {
         const id = Number(lessonId);
-        if (isAuthed() && Number.isFinite(id) && id > 0) quiet(api.lessonDone(id), setXp);
+        if (!Number.isFinite(id) || id <= 0) return;
+        fire('lesson_done', id);
+        if (isAuthed())
+          quiet(api.lessonDone(id), (r) => {
+            setXp(r);
+            if (r.course_done) fire('course_done', r.course);
+          });
       },
 
       readNotification(id: string) {
@@ -115,6 +124,6 @@ export function useActions() {
         return true;
       },
     }),
-    [toggle, toast, quiet, reels, patchReel, setXp, update, signOut, deleteAccount],
+    [toggle, toast, quiet, reels, patchReel, setXp, update, signOut, deleteAccount, fire],
   );
 }

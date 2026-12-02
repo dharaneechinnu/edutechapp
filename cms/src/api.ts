@@ -255,3 +255,30 @@ export type StaffMember = {
   created_by_name: string | null
   can_manage: boolean
 }
+
+export type MessageText = { title: string; body: string; button_label: string; dismiss_label: string }
+
+export type InAppMessage = MessageText & {
+  id: number
+  name: string
+  style: 'popup' | 'banner' | 'page'
+  trigger: 'app_open' | 'screen' | 'lesson_done' | 'course_done' | 'practice_done' | 'streak'
+  trigger_value: string
+  button_link: string
+  translations: Record<string, Partial<MessageText>>
+  icon: string
+  image: string | null
+  color: 'blue' | 'green' | 'orange' | 'purple'
+  audience: 'everyone' | 'learners' | 'guests'
+  platforms: string[]
+  min_app_version: string
+  testers: string[]
+  frequency: 'once' | 'daily' | 'always'
+  priority: number
+  starts_at: string | null
+  ends_at: string | null
+  is_active: boolean
+  status: 'live' | 'scheduled' | 'ended' | 'off'
+  stats: { shown: number; clicked: number; dismissed: number; people: number; click_rate: number | null }
+  updated: string
+}

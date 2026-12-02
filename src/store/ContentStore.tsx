@@ -3,7 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import type { ImageSourcePropType } from 'react-native';
 import { router } from 'expo-router';
 import { hasApi, isAuthed, loadDeviceId, loadTokens, session, setRequestLanguage } from '@/api/client';
-import { api, type AppLanguage, type Bootstrap } from '@/api/endpoints';
+import { api, type AppLanguage, type Bootstrap, type InAppMessage } from '@/api/endpoints';
 import * as sample from '@/data/content';
 import type { Course, ExerciseSet, Note, Notif, Reel, Video } from '@/data/content';
 import { images } from '@/data/images';
@@ -35,6 +35,9 @@ type Ctx = Content & {
   /** Feature flags from the server. Unknown flags use the fallback (on by default). */
   flag: (key: string, fallback?: boolean) => boolean;
   languages: AppLanguage[];
+  /** In-app messages for this person (empty without a server). */
+  messages: InAppMessage[];
+  setMessages: (m: InAppMessage[]) => void;
   patchReel: (id: string, patch: Partial<Reel>) => void;
   courseById: (id: string) => Course;
   noteById: (id: string) => Note;
@@ -71,16 +74,18 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
   const [refreshing, setRefreshing] = useState(false);
   const [flags, setFlags] = useState<Record<string, boolean>>({});
   const [languages, setLanguages] = useState<AppLanguage[]>(DEFAULT_LANGUAGES);
+  const [messages, setMessages] = useState<InAppMessage[]>([]);
   const started = useRef(false);
 
   const apply = useCallback(
     (data: Bootstrap) => {
-      const { me, flags: f, languages: langs, lang: _lang, ...rest } = data;
+      const { me, flags: f, languages: langs, lang: _lang, messages: msgs, ...rest } = data;
       setContent(rest);
       setFlags(f ?? {});
+      setMessages(msgs ?? []);
       if (langs?.length) setLanguages(langs);
       setSource('live');
-      AsyncStorage.setItem(CACHE_KEY, JSON.stringify({ ...rest, flags: f, languages: langs })).catch(() => {});
+      AsyncStorage.setItem(CACHE_KEY, JSON.stringify({ ...rest, flags: f, languages: langs, messages: msgs ?? [] })).catch(() => {});
       if (me) {
         update((s) => ({
           name: me.name || s.name,
@@ -123,9 +128,10 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
       try {
         const raw = await AsyncStorage.getItem(CACHE_KEY);
         if (raw) {
-          const cached = JSON.parse(raw) as Content & { flags?: Record<string, boolean>; languages?: AppLanguage[] };
+          const cached = JSON.parse(raw) as Content & { flags?: Record<string, boolean>; languages?: AppLanguage[]; messages?: InAppMessage[] };
           setContent(cached);
           setFlags(cached.flags ?? {});
+          setMessages(cached.messages ?? []);
           if (cached.languages?.length) setLanguages(cached.languages);
           setSource('cache');
         }
@@ -163,6 +169,8 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
       refresh,
       flag: (key, fallback = true) => flags[key] ?? fallback,
       languages,
+      messages,
+      setMessages,
       patchReel,
       courseById: (id) => content.courses.find((c) => c.id === id) ?? first(content.courses, sample.courses[0]),
       noteById: (id) => content.notes.find((n) => n.id === id) ?? first(content.notes, sample.notes[0]),
@@ -173,7 +181,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
         return bundledCovers[courseId] ?? images.cover.cpp;
       },
     };
-  }, [content, source, refreshing, refresh, patchReel, flags, languages]);
+  }, [content, source, refreshing, refresh, patchReel, flags, languages, messages]);
 
   return <ContentContext.Provider value={value}>{children}</ContentContext.Provider>;
 }

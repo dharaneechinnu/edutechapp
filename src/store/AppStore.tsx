@@ -32,6 +32,8 @@ export type AppState = {
   /** Day streak from the server; null in offline demo mode. */
   streak: number | null;
   lastResult: { setId: string; score: number; total: number; seconds: number; answers?: number[] } | null;
+  /** In-app message id → when this phone last showed it (for "once" and "daily"). */
+  msgSeen: Record<string, number>;
 };
 
 const initial: AppState = {
@@ -58,13 +60,14 @@ const initial: AppState = {
   xp: 180,
   streak: null,
   lastResult: null,
+  msgSeen: {},
 };
 
 const STORAGE_KEY = 'curiomate:state:v1';
 // Fields that survive an app restart.
 const PERSISTED: (keyof AppState)[] = [
   'signedIn', 'onboarded', 'phone', 'name', 'stage', 'interests', 'dailyMin', 'reminder', 'themePref', 'saved', 'liked',
-  'notesRead', 'downloads', 'notifRead', 'notifOn', 'language', 'privacy', 'freezeOn', 'xp', 'streak',
+  'notesRead', 'downloads', 'notifRead', 'notifOn', 'language', 'privacy', 'freezeOn', 'xp', 'streak', 'msgSeen',
 ];
 
 type Ctx = {

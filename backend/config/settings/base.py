@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     "security",      # login (OTP, staff), tokens, rate limits, audit log
     "i18n",          # languages and English fallback
     "flags",         # feature flags
+    "messaging",     # in-app popups, banners and full-page messages
     "content",       # courses, lessons, reels, notes, activities
     "engagement",    # likes, shares, comments, saves, progress
     "cms",           # staff-only API for the CMS

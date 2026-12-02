@@ -26,6 +26,7 @@ Tests: `python manage.py test tests` (30 tests).
 | `security` | Login for real users (SMS) and demo accounts, staff login, tokens, lockouts, audit log, security headers |
 | `i18n` | Languages; English is required and the fallback |
 | `flags` | Feature flags |
+| `messaging` | In-app messages: popups, banners and full pages controlled from the CMS |
 | `content` | Courses → sections → lessons (with translations), videos, notes, reels, activities, notifications |
 | `engagement` | Likes, shares, comments, saves, progress, practice results |
 | `cms` | Staff-only API for the CMS |
@@ -90,6 +91,19 @@ Code: `security/sms.py`, one class per provider.
 
 A flag has a key (for example `reel_comments`), an on/off switch, an audience (everyone / learners / staff), a % rollout (stable per learner), platforms, a minimum app version and testers (phones that always get it). The app reads `GET /api/flags/` and the `flags` in `bootstrap/`. Manage flags in the CMS or Django admin.
 
+## In-app messages
+
+Show a popup, a top banner or a full page (like a "course finished" page) in the app without releasing a new version. Create them in the CMS (**In-app messages**) or Django admin.
+
+- **When:** app opens, a screen opens (Home, Library, Reels, Practise, Settings, Notifications), a lesson / course / practice is finished, or the streak reaches N days.
+- **Text:** English is required; other languages are optional and fall back to English field by field.
+- **Who and how often:** everyone, signed-in learners or guests; platforms; minimum app version; start and end time; once per person, at most once a day, or every time.
+- **Testers:** phone numbers that see the message even while it is off, marked "Test" in the app.
+- **Button:** an app page (`/reels`, `/course/cpp`, `/exercise/sql`, …) or an `https://` link. Unknown app pages are refused.
+- **Stats:** the app reports shown / clicked / dismissed; the CMS shows reach and tap rate.
+
+The app gets messages in `bootstrap/` and from `GET /api/messages/` when it comes back to the foreground after 5 minutes.
+
 ## Endpoints
 
 All under `/api/`.
@@ -107,8 +121,10 @@ All under `/api/`.
 | GET / POST | `saved/` | My List |
 | POST | `notes/<slug>/read/` `videos/<slug>/progress/` `lessons/<id>/done/` `exercises/<slug>/attempts/` | Progress, XP, streak |
 | POST | `notifications/read/` | Mark read |
+| GET | `messages/` | In-app messages for this person (also in `bootstrap/`) |
+| POST | `messages/<id>/events/` | `{kind: shown \| clicked \| dismissed}` |
 
-**CMS (staff only), under `cms/`:** `auth/login/`, `me/` (my role and permissions), `me/password/`, `staff/` (team: add, change role, turn off, `reset-password/`), `stats/`, `courses/`, `reels/`, `exercises/`, `videos/`, `notes/`, `notifications/`, `comments/`, `learners/`, `flags/`, `languages/`, `sms/` (provider switch), `auth-events/` (audit log), `options/`.
+**CMS (staff only), under `cms/`:** `auth/login/`, `me/` (my role and permissions), `me/password/`, `staff/` (team: add, change role, turn off, `reset-password/`), `stats/`, `courses/`, `reels/`, `exercises/`, `videos/`, `notes/`, `notifications/`, `comments/`, `learners/`, `flags/`, `messages/` (in-app messages with stats), `languages/`, `sms/` (provider switch), `auth-events/` (audit log), `options/`.
 
 ## Production
 

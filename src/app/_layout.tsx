@@ -8,6 +8,7 @@ import React, { useEffect } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Toast } from '@/components/ui';
+import { MessagesProvider } from '@/messages/MessageHost';
 import { AppProvider, useApp } from '@/store/AppStore';
 import { ContentProvider } from '@/store/ContentStore';
 
@@ -38,6 +39,7 @@ function Shell() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
+      <MessagesProvider>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_right' }}>
         <Stack.Screen name="index" options={{ animation: 'fade' }} />
         <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
@@ -47,6 +49,7 @@ function Shell() {
         <Stack.Screen name="exercise/[id]" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
         <Stack.Screen name="result" options={{ animation: 'fade', gestureEnabled: false }} />
       </Stack>
+      </MessagesProvider>
       <Toast />
     </View>
   );

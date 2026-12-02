@@ -120,7 +120,11 @@ class ApiTests(TestCase):
         self.assertEqual((r.status_code, r.data["xp_earned"]), (200, 20))
         self.assertEqual(self.c.post(f"/api/lessons/{first.id}/done/").data["xp_earned"], 0, "only once")
         self.assertEqual(self.c.post(f"/api/lessons/{second.id}/done/").status_code, 200, "next one is unlocked")
-        self.assertEqual(self.c.post(f"/api/lessons/{third.id}/done/").status_code, 200)
+        r = self.c.post(f"/api/lessons/{third.id}/done/")
+        self.assertEqual((r.status_code, r.data["course"], r.data["course_done"]), (200, course.slug, len(lessons) == 3))
+        for lesson in lessons[3:]:
+            r = self.c.post(f"/api/lessons/{lesson.id}/done/")
+        self.assertTrue(r.data["course_done"], "finishing the last lesson finishes the course")
 
     def test_linked_content_skips_locked_lessons(self):
         self.login()
