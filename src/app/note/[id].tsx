@@ -72,9 +72,9 @@ export default function NoteReader() {
               </View>
             ) : null}
             {s.code ? (
-              <View style={{ borderRadius: 16, backgroundColor: '#0B1220', padding: 14, gap: 3 }}>
+              <View style={{ borderRadius: 12, backgroundColor: '#17160F', padding: 14, gap: 3 }}>
                 {s.code.map((l, i) => (
-                  <Txt key={i} style={{ color: '#E4E7EC', fontFamily: 'monospace', fontSize: fs - 1.5 }}>{l}</Txt>
+                  <Txt key={i} style={{ color: '#E9E4D6', fontFamily: font.monoRegular, fontSize: fs - 1.5 }}>{l}</Txt>
                 ))}
               </View>
             ) : null}

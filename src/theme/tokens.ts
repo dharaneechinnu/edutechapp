@@ -1,12 +1,22 @@
+/**
+ * Curiomate design language: "a field notebook for people learning to code".
+ * Warm paper and ink, one vermilion signal colour, pine for the AI mentor, ochre for notes.
+ * Instrument Serif for headlines, IBM Plex Sans for reading, IBM Plex Mono for labels, numbers and code.
+ * Hairline rules instead of drop shadows; small corner radii.
+ */
 export const brand = {
-  primary: '#2F5BEA',
-  purple: '#7A5AF8',
-  orange: '#DC6803',
-  orangeBright: '#F79009',
-  green: '#12B76A',
-  red: '#E31B54',
+  /** Signal vermilion: progress, active states, the Practise button. */
+  primary: '#E4572E',
+  /** Pine: the AI mentor and interactive activities. */
+  purple: '#24614F',
+  /** Ochre: notes and documents. */
+  orange: '#B7791F',
+  orangeBright: '#E3A32B',
+  green: '#3F8F5A',
+  red: '#C2362B',
   white: '#FFFFFF',
-  ink: '#0B1220',
+  ink: '#17160F',
+  paper: '#F2EFE6',
 } as const;
 
 export type Palette = {
@@ -36,64 +46,70 @@ export type Palette = {
 };
 
 export const light: Palette = {
-  bg: '#F5F7FA',
-  surface: '#FFFFFF',
-  surface2: '#EEF1F6',
-  sel: '#EEF3FF',
-  lineSoft: '#E4E7EC',
-  line: '#D0D5DD',
-  text: '#101828',
-  text2: '#344054',
-  muted: '#475467',
-  dim: '#5E6878',
-  primaryText: '#2F5BEA',
-  purpleText: '#6941C6',
-  orangeText: '#B54708',
-  purpleSoft: '#F4F3FF',
-  warm: '#FFF6ED',
-  warmLine: '#FEDDB8',
-  warmText: '#93370D',
-  greenSoft: '#DCFAE6',
-  greenText: '#067647',
-  danger: '#C2341E',
-  dangerSoft: '#FDE4E0',
-  navBg: 'rgba(255,255,255,0.97)',
-  overlay: 'rgba(5,8,18,0.5)',
+  bg: '#F2EFE6',
+  surface: '#FAF8F2',
+  surface2: '#EAE6DA',
+  sel: '#F8E3D9',
+  lineSoft: '#E0DBCD',
+  line: '#C9C2B1',
+  text: '#17160F',
+  text2: '#3B382E',
+  muted: '#5F5A4D',
+  dim: '#7A7466',
+  primaryText: '#B23C18',
+  purpleText: '#1F5A4A',
+  orangeText: '#8A5708',
+  purpleSoft: '#DDE9E2',
+  warm: '#F5EAD2',
+  warmLine: '#E6D2A6',
+  warmText: '#6B4407',
+  greenSoft: '#DCEADB',
+  greenText: '#2B6A3F',
+  danger: '#B3261E',
+  dangerSoft: '#F5DCD5',
+  navBg: 'rgba(250,248,242,0.97)',
+  overlay: 'rgba(23,22,15,0.45)',
 };
 
 export const dark: Palette = {
-  bg: '#0B1220',
-  surface: '#141C2F',
-  surface2: '#1A2338',
-  sel: '#17244A',
-  lineSoft: '#222C44',
-  line: '#2E3A57',
-  text: '#F2F4F7',
-  text2: '#D0D5DD',
-  muted: '#98A2B3',
-  dim: '#85909F',
-  primaryText: '#8AA4FF',
-  purpleText: '#B9A6FF',
-  orangeText: '#FDB022',
-  purpleSoft: '#221D45',
-  warm: '#2A1F12',
-  warmLine: '#4A3517',
-  warmText: '#F5C98B',
-  greenSoft: '#0E2A20',
-  greenText: '#47CD89',
+  bg: '#13120E',
+  surface: '#1C1B16',
+  surface2: '#26241D',
+  sel: '#3A231A',
+  lineSoft: '#2C2A22',
+  line: '#3F3C31',
+  text: '#F1ECDF',
+  text2: '#D9D3C3',
+  muted: '#A8A291',
+  dim: '#8F8978',
+  primaryText: '#FF8A5C',
+  purpleText: '#80C9B0',
+  orangeText: '#EBB54D',
+  purpleSoft: '#1B2B25',
+  warm: '#2A2215',
+  warmLine: '#4A3A1C',
+  warmText: '#EFC77A',
+  greenSoft: '#18281C',
+  greenText: '#86CF99',
   danger: '#FF8A7A',
-  dangerSoft: '#3A1A18',
-  navBg: 'rgba(11,18,32,0.97)',
-  overlay: 'rgba(0,0,0,0.6)',
+  dangerSoft: '#3A1A16',
+  navBg: 'rgba(19,18,14,0.97)',
+  overlay: 'rgba(0,0,0,0.62)',
 };
 
 export const font = {
-  regular: 'Inter_400Regular',
-  medium: 'Inter_500Medium',
-  semibold: 'Inter_600SemiBold',
-  bold: 'Inter_700Bold',
-  display: 'SpaceGrotesk_700Bold',
-  displayMedium: 'SpaceGrotesk_600SemiBold',
+  regular: 'IBMPlexSans_400Regular',
+  medium: 'IBMPlexSans_500Medium',
+  semibold: 'IBMPlexSans_600SemiBold',
+  bold: 'IBMPlexSans_700Bold',
+  /** Headlines. A single weight: size and italics do the work. */
+  display: 'InstrumentSerif_400Regular',
+  displayItalic: 'InstrumentSerif_400Regular_Italic',
+  displayMedium: 'InstrumentSerif_400Regular',
+  /** Labels, counts, timestamps and code. */
+  mono: 'IBMPlexMono_500Medium',
+  monoRegular: 'IBMPlexMono_400Regular',
+  monoBold: 'IBMPlexMono_600SemiBold',
 };
 
-export const radius = { sm: 10, md: 14, lg: 20, xl: 24, pill: 999 };
+export const radius = { sm: 6, md: 10, lg: 12, xl: 14, pill: 999 };

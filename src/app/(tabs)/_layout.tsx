@@ -38,9 +38,9 @@ function TabBar({ state, navigation }: BarProps) {
         accessibilityLabel={t.label}
         style={{ flex: 1, alignItems: 'center', paddingTop: 10, gap: 4 }}
       >
-        <View style={{ position: 'absolute', top: -1, width: active ? 28 : 0, height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3, backgroundColor: brand.primary }} />
-        <Feather name={t.icon} size={22} color={active ? c.primaryText : c.muted} />
-        <Txt variant="caption" color={active ? c.primaryText : c.muted} style={{ fontSize: 11, fontFamily: font.bold }}>{t.label}</Txt>
+        <View style={{ position: 'absolute', top: -1, width: active ? 24 : 0, height: 2, backgroundColor: brand.primary }} />
+        <Feather name={t.icon} size={21} color={active ? c.text : c.muted} />
+        <Txt variant="caption" color={active ? c.text : c.muted} style={{ fontSize: 10, fontFamily: font.mono, letterSpacing: 0.6, textTransform: 'uppercase' }}>{t.label}</Txt>
       </Pressable>
     );
   };
@@ -56,9 +56,9 @@ function TabBar({ state, navigation }: BarProps) {
           accessibilityLabel="Practise now"
           style={({ pressed }) => ({
             marginTop: -22,
-            width: 62,
-            height: 62,
-            borderRadius: 22,
+            width: 58,
+            height: 58,
+            borderRadius: 14,
             borderWidth: 4,
             borderColor: c.bg,
             backgroundColor: brand.primary,

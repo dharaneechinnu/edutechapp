@@ -208,7 +208,7 @@ function Actions({ m, onClick, onDismiss }: ViewProps) {
   const t = tone(m, c);
   return (
     <View style={{ alignSelf: 'stretch', gap: 6, marginTop: 10 }}>
-      {m.button_label && m.button_link ? <Button label={m.button_label} onPress={onClick} style={{ backgroundColor: t.main }} /> : null}
+      {m.button_label && m.button_link ? <Button label={m.button_label} onPress={onClick} fill={t.main} /> : null}
       <Button label={m.dismiss_label || (m.button_label ? 'Not now' : 'Close')} variant="ghost" onPress={onDismiss} style={{ height: 48 }} />
     </View>
   );
