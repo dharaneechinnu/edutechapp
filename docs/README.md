@@ -11,6 +11,7 @@ Curiomate is a mobile and web app for people learning to code and starting tech 
 | [Cohorts](cohorts.md) | Batches of learners taking a course together: join codes, live sessions, updates, leaderboard | Cohorts PR |
 | [AI mentor](ai-mentor.md) | The floating coding mentor, its instructions, and AI providers (Claude, ChatGPT, DeepSeek, Grok, Gemini…) | AI mentor PR |
 | [Web app](web-app.md) | The same app in the browser: desktop sidebar, wide layouts, keyboard shortcuts, install as an app (PWA), deploying | Web app PR |
+| [Design system](design.md) | The "field notebook for coders" look: colours, fonts, components and rules for new screens | Redesign PR |
 | [Certificates](certificates.md) | Course certificates: designs, auto or manual release, project review, verify page | PR #6 |
 
 Setup and API reference: [`README.md`](../README.md), [`backend/README.md`](../backend/README.md), [`cms/README.md`](../cms/README.md).
