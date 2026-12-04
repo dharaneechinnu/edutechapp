@@ -354,3 +354,40 @@ export async function apiImage(path: string, body: unknown): Promise<string> {
   }
   return URL.createObjectURL(await res.blob())
 }
+
+// ---------- AI ----------
+
+export type AIKind = 'anthropic' | 'openai' | 'deepseek' | 'xai' | 'gemini' | 'mistral' | 'groq' | 'openrouter' | 'custom'
+export type AIProvider = {
+  id: number
+  name: string
+  kind: AIKind
+  model: string
+  base_url: string
+  endpoint: string
+  has_key: boolean
+  key_hint: string
+  is_enabled: boolean
+  priority: number
+  max_output_tokens: number
+  timeout_seconds: number
+  effort: '' | 'low' | 'medium' | 'high'
+  last_test_ok: boolean | null
+  last_test_at: string | null
+  last_test_message: string
+  updated: string
+}
+export type MentorConfig = {
+  is_enabled: boolean
+  name: string
+  instructions: string
+  greeting: string
+  suggestions: string[]
+  daily_limit: number
+  max_message_chars: number
+  history_turns: number
+  screens: string[]
+  all_screens: string[]
+  updated: string
+}
+export type AIUsage = { providers: { provider: string; calls: number; failed: number; input_tokens: number; output_tokens: number; avg_ms: number | null }[]; mentor_today: number; learners_today: number }

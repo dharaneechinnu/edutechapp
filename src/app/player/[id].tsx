@@ -9,6 +9,7 @@ import { Button, Card, FadeIn, Row, Sheet, Txt, type IconName } from '@/componen
 import { currentLesson } from '@/data/content';
 import { useActions } from '@/store/actions';
 import { useApp } from '@/store/AppStore';
+import { useMentor } from '@/mentor/MentorProvider';
 import { useContent } from '@/store/ContentStore';
 import { brand, font } from '@/theme/tokens';
 
@@ -16,6 +17,7 @@ const SPEEDS = [1, 1.25, 1.5, 2, 0.75];
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export default function Player() {
+  const mentor = useMentor();
   const { id, video: videoParam, lesson } = useLocalSearchParams<{ id: string; video?: string; lesson?: string }>();
   const { courseById, videos, coverOf, flag } = useContent();
   const course = courseById(id ?? 'cpp');
@@ -113,7 +115,7 @@ export default function Player() {
 
   const actions: { icon: IconName; label: string; press: () => void; busy?: boolean; on?: boolean }[] = [
     { icon: 'file-text', label: 'Notes', press: () => router.push(`/note/${course.noteIds[0]}`) },
-    ...(flag('ask_ai') ? [{ icon: 'message-circle' as IconName, label: 'Ask a doubt', press: () => { setAnswer('idle'); setQuestion(''); setAskOpen(true); } }] : []),
+    ...(flag('ask_ai') || mentor.available ? [{ icon: 'message-circle' as IconName, label: 'Ask a doubt', press: () => (mentor.available ? mentor.open({ screen: 'player', course: course.id, ...(videoParam ? { video: videoParam } : {}) }) : (setAnswer('idle'), setQuestion(''), setAskOpen(true))) }] : []),
     ...(flag('offline_downloads') ? [{ icon: (dl === 'done' ? 'check' : 'download') as IconName, label: dl === 'done' ? 'Saved' : 'Download', press: download, busy: dl === 'loading', on: dl === 'done' }] : []),
   ];
 
