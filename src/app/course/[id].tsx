@@ -3,10 +3,11 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, FadeIn, IconButton, ProgressBar, Row, Txt, type IconName } from '@/components/ui';
 import { currentLesson, type Lesson, type LessonType } from '@/data/content';
+import { CONTENT_MAX, useLayout } from '@/layout/useLayout';
 import { useActions } from '@/store/actions';
 import { useApp } from '@/store/AppStore';
 import { CourseCertificateCard } from '@/certificates/CourseCertificateCard';
@@ -24,6 +25,7 @@ export default function CourseScreen() {
   const { colors: c, state, toast } = useApp();
   const { toggleSave } = useActions();
   const insets = useSafeAreaInsets();
+  const { wide } = useLayout();
   const [tab, setTab] = useState<'lessons' | 'notes' | 'about'>('lessons');
   const saved = !!state.saved[`c:${course.id}`];
   const { lesson, number } = currentLesson(course);
@@ -36,14 +38,47 @@ export default function CourseScreen() {
     else toast('Coming soon');
   };
 
+  const cta = <Button label={course.done ? `Continue · Lesson ${number}` : 'Start course'} icon="play" onPress={() => openLesson(lesson)} />;
+  const about = (
+  <FadeIn key="about" style={{ gap: 14 }}>
+      <Card style={{ padding: 16, gap: 12 }}>
+        <Txt variant="h3">You will learn</Txt>
+        {course.outcomes.map((o) => (
+          <Row key={o} gap={10} style={{ alignItems: 'flex-start' }}>
+            <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: c.greenSoft, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+              <Feather name="check" size={13} color={c.greenText} />
+            </View>
+            <Txt style={{ flex: 1 }}>{o}</Txt>
+          </Row>
+        ))}
+      </Card>
+      <Row gap={8}>
+        {(
+          [
+            ['play', 'Videos', course.mix[0], c.sel, c.primaryText],
+            ['file-text', 'Notes', course.mix[1], c.warm, c.orangeText],
+            ['code', 'Activities', course.mix[2], c.purpleSoft, c.purpleText],
+          ] as [IconName, string, number, string, string][]
+        ).map(([icon, label, v, bg, fg]) => (
+          <View key={label} style={{ flex: 1, height: 84, borderRadius: 18, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+            <Feather name={icon} size={18} color={fg} />
+            <Txt variant="h3" color={fg}>{v}</Txt>
+            <Txt variant="caption" color={fg}>{label}</Txt>
+          </View>
+        ))}
+      </Row>
+    </FadeIn>
+  );
+  const tabs = wide ? (['lessons', 'notes'] as const) : (['lessons', 'notes', 'about'] as const);
+
   const firstNumber = course.modules.map((_, mi) => course.modules.slice(0, mi).reduce((a, m) => a + m.lessons.length, 1));
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 110 }}>
-        <View style={{ height: 300 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: wide ? 56 : insets.bottom + 110 }}>
+        <View style={{ height: wide ? 260 : 300 }}>
           <Image source={coverOf(course.id)} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" />
           <LinearGradient colors={['rgba(5,8,15,0.45)', 'rgba(5,8,15,0)', 'rgba(5,8,15,0.55)']} locations={[0, 0.4, 1]} style={{ position: 'absolute', width: '100%', height: '100%' }} />
-          <Row style={{ position: 'absolute', top: insets.top + 8, left: 16, right: 16, justifyContent: 'space-between' }}>
+          <Row style={{ position: 'absolute', top: insets.top + (wide ? 20 : 8), left: wide ? 32 : 16, right: wide ? 32 : 16, justifyContent: 'space-between' }}>
             <IconButton icon="chevron-left" label="Back" bg="rgba(255,255,255,0.92)" color="#101828" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
             <IconButton
               icon="bookmark"
@@ -55,7 +90,10 @@ export default function CourseScreen() {
           </Row>
         </View>
 
-        <FadeIn style={{ marginTop: -44, paddingHorizontal: 16 }}>
+        {/* Desktop: a centred column with the lessons on the left and a sticky summary on the right. */}
+        <View style={wide ? { width: '100%', maxWidth: CONTENT_MAX + 64, alignSelf: 'center', paddingHorizontal: 32, flexDirection: 'row', gap: 28, alignItems: 'flex-start' } : undefined}>
+        <View style={wide ? { flex: 1, minWidth: 0 } : undefined}>
+        <FadeIn style={{ marginTop: -44, paddingHorizontal: wide ? 0 : 16 }}>
           <Card style={{ padding: 18, gap: 10 }}>
             <Txt variant="overline" color={c.purpleText}>{course.tag} · {course.level}</Txt>
             <Txt variant="h1" style={{ fontSize: 26, lineHeight: 31 }}>{course.title}</Txt>
@@ -77,8 +115,8 @@ export default function CourseScreen() {
           </Card>
         </FadeIn>
 
-        <Row gap={24} style={{ marginTop: 18, paddingHorizontal: 20, borderBottomWidth: 1, borderBottomColor: c.lineSoft }}>
-          {(['lessons', 'notes', 'about'] as const).map((t) => {
+        <Row gap={24} style={{ marginTop: 18, paddingHorizontal: wide ? 4 : 20, borderBottomWidth: 1, borderBottomColor: c.lineSoft }}>
+          {tabs.map((t) => {
             const on = tab === t;
             return (
               <Pressable key={t} onPress={() => setTab(t)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ height: 46, justifyContent: 'center' }}>
@@ -89,7 +127,7 @@ export default function CourseScreen() {
           })}
         </Row>
 
-        <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
+        <View style={{ paddingHorizontal: wide ? 0 : 16, paddingTop: 16 }}>
           {tab === 'lessons' && (
             <FadeIn key="lessons" style={{ gap: 18 }}>
               <CourseCertificateCard course={course} />
@@ -158,42 +196,27 @@ export default function CourseScreen() {
             </FadeIn>
           )}
 
-          {tab === 'about' && (
-            <FadeIn key="about" style={{ gap: 14 }}>
-              <Card style={{ padding: 16, gap: 12 }}>
-                <Txt variant="h3">You will learn</Txt>
-                {course.outcomes.map((o) => (
-                  <Row key={o} gap={10} style={{ alignItems: 'flex-start' }}>
-                    <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: c.greenSoft, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
-                      <Feather name="check" size={13} color={c.greenText} />
-                    </View>
-                    <Txt style={{ flex: 1 }}>{o}</Txt>
-                  </Row>
-                ))}
-              </Card>
-              <Row gap={8}>
-                {(
-                  [
-                    ['play', 'Videos', course.mix[0], c.sel, c.primaryText],
-                    ['file-text', 'Notes', course.mix[1], c.warm, c.orangeText],
-                    ['code', 'Activities', course.mix[2], c.purpleSoft, c.purpleText],
-                  ] as [IconName, string, number, string, string][]
-                ).map(([icon, label, v, bg, fg]) => (
-                  <View key={label} style={{ flex: 1, height: 84, borderRadius: 18, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-                    <Feather name={icon} size={18} color={fg} />
-                    <Txt variant="h3" color={fg}>{v}</Txt>
-                    <Txt variant="caption" color={fg}>{label}</Txt>
-                  </View>
-                ))}
-              </Row>
-            </FadeIn>
-          )}
+          {tab === 'about' && !wide && about}
+        </View>
+        </View>
+        {wide ? (
+          <View style={{ width: 340, marginTop: 24, gap: 14, ...(Platform.OS === 'web' ? { position: 'sticky' as 'absolute', top: 24 } : null) }}>
+            <Card style={{ padding: 18, gap: 12 }}>
+              <Txt variant="title">{course.done ? `Up next · Lesson ${number}` : 'Ready when you are'}</Txt>
+              <Txt variant="small" muted numberOfLines={2}>{lesson.title}</Txt>
+              {cta}
+            </Card>
+            {about}
+          </View>
+        ) : null}
         </View>
       </ScrollView>
 
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 14, backgroundColor: c.navBg, borderTopWidth: 1, borderTopColor: c.lineSoft }}>
-        <Button label={course.done ? `Continue · Lesson ${number}` : 'Start course'} icon="play" onPress={() => openLesson(lesson)} />
-      </View>
+      {wide ? null : (
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 14, backgroundColor: c.navBg, borderTopWidth: 1, borderTopColor: c.lineSoft }}>
+          {cta}
+        </View>
+      )}
     </View>
   );
 }

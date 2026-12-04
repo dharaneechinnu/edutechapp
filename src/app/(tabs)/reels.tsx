@@ -9,6 +9,7 @@ import { Animated, FlatList, Pressable, Share, View, type ViewToken } from 'reac
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CommentsSheet } from '@/components/CommentsSheet';
 import { Sheet, Txt, type IconName } from '@/components/ui';
+import { useLayout } from '@/layout/useLayout';
 import type { Reel } from '@/data/content';
 import { useActions } from '@/store/actions';
 import { useApp } from '@/store/AppStore';
@@ -26,6 +27,7 @@ export default function Reels() {
   const focused = useIsFocused();
   const params = useLocalSearchParams<{ start?: string }>();
   const [height, setHeight] = useState(0);
+  const { wide, height: winHeight } = useLayout();
   const [mode, setMode] = useState<'all' | 'saved'>('all');
   const [active, setActive] = useState(0);
   const [quizFor, setQuizFor] = useState<Reel | null>(null);
@@ -55,7 +57,9 @@ export default function Reels() {
   }, []);
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#05080F' }} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
+    <View style={{ flex: 1, backgroundColor: '#05080F' }}>
+    {/* Wide windows: a phone-shaped 9:16 feed in the middle, like short-video sites on desktop. */}
+    <View style={wide ? { flex: 1, width: Math.min(winHeight * (9 / 16), 560), alignSelf: 'center' } : { flex: 1 }} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
       {focused ? <StatusBar style="light" /> : null}
       {height > 0 && list.length > 0 ? (
         <FlatList
@@ -116,6 +120,7 @@ export default function Reels() {
           onCount={(n) => patchReel(commentsFor.id, { comments: n })}
         />
       ) : null}
+    </View>
     </View>
   );
 }

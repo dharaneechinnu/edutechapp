@@ -119,7 +119,7 @@ export function CommentsSheet({ reelId, visible, onClose, onCount }: { reelId: s
             accessibilityLabel="Comment"
             returnKeyType="send"
             onSubmitEditing={send}
-            style={{ flex: 1, height: 48, borderRadius: 24, borderWidth: 1.5, borderColor: text ? brand.primary : c.line, paddingHorizontal: 16, color: c.text, fontFamily: font.regular, fontSize: 15 }}
+            style={{ flex: 1, minWidth: 0, height: 48, borderRadius: 24, borderWidth: 1.5, borderColor: text ? brand.primary : c.line, paddingHorizontal: 16, color: c.text, fontFamily: font.regular, fontSize: 15 }}
           />
           <Pressable
             onPress={send}

@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, Switch, TextInput, View } from 'react-native';
 import { Button, Card, Row, Screen, Sheet, Txt, type IconName } from '@/components/ui';
+import { NARROW } from '@/layout/useLayout';
 import { dailyGoals, stages } from '@/data/content';
 import { images } from '@/data/images';
 import { useActions } from '@/store/actions';
@@ -39,7 +40,7 @@ export default function Settings() {
   };
 
   return (
-    <Screen bottomSpace={110}>
+    <Screen maxWidth={NARROW} bottomSpace={110}>
       <Txt variant="h1" style={{ fontSize: 32, lineHeight: 38 }}>Settings</Txt>
 
       {/* Profile */}

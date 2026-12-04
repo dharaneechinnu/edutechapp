@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, FadeIn, Row, Sheet, Txt, type IconName } from '@/components/ui';
+import { useLayout } from '@/layout/useLayout';
 import { currentLesson } from '@/data/content';
 import { useActions } from '@/store/actions';
 import { useApp } from '@/store/AppStore';
@@ -17,6 +18,7 @@ const SPEEDS = [1, 1.25, 1.5, 2, 0.75];
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export default function Player() {
+  const { wide, height: winHeight } = useLayout();
   const mentor = useMentor();
   const { id, video: videoParam, lesson } = useLocalSearchParams<{ id: string; video?: string; lesson?: string }>();
   const { courseById, videos, coverOf, flag } = useContent();
@@ -122,8 +124,8 @@ export default function Player() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <StatusBar style="light" />
-      <View style={{ backgroundColor: '#05080F', paddingTop: insets.top }}>
-        <View style={{ aspectRatio: 16 / 10, width: '100%' }}>
+      <View style={[{ backgroundColor: '#05080F', paddingTop: insets.top }, wide && { marginTop: 20, marginHorizontal: 24, borderRadius: 20, overflow: 'hidden' }]}>
+        <View style={{ aspectRatio: 16 / 10, width: '100%', maxHeight: wide ? winHeight * 0.6 : undefined }}>
           <Pressable onPress={() => setControls((v) => !v)} accessibilityRole="button" accessibilityLabel={controls ? 'Hide video controls' : 'Show video controls'} style={{ position: 'absolute', width: '100%', height: '100%' }}>
             <Image source={coverOf(course.id)} style={{ width: '100%', height: '100%', opacity: 0.85 }} contentFit="cover" />
           </Pressable>

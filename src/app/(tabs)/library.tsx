@@ -4,6 +4,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, ScrollView, View, type ImageSourcePropType } from 'react-native';
 import { Card, ChipRow, FadeIn, IconButton, ProgressBar, Row, Screen, Tap, Txt, type IconName } from '@/components/ui';
+import { Grid } from '@/layout/Grid';
+import { cell, useLayout } from '@/layout/useLayout';
 import { useActions } from '@/store/actions';
 import { useContent } from '@/store/ContentStore';
 import { useApp, useStreak } from '@/store/AppStore';
@@ -66,6 +68,7 @@ function SaveButton({ saved, onPress }: { saved: boolean; onPress: () => void })
 }
 
 function VideoTab() {
+  const cols = useListCols();
   const { colors: c, state } = useApp();
   const { videos, courses, courseById, coverOf } = useContent();
   const { toggleSave } = useActions();
@@ -99,7 +102,7 @@ function VideoTab() {
       <View style={{ marginTop: 18 }}>
         <ChipRow options={tags} value={filter} onChange={setFilter} />
       </View>
-      <View style={{ marginTop: 16, gap: 12 }}>
+      <Grid cols={cols} gap={12} style={{ marginTop: 16 }}>
         {list.map((v) => {
           const saved = !!state.saved[`v:${v.id}`];
           return (
@@ -124,14 +127,21 @@ function VideoTab() {
           );
         })}
         {list.length === 0 ? <Txt muted style={{ textAlign: 'center', paddingVertical: 30 }}>No videos in this track yet</Txt> : null}
-      </View>
+      </Grid>
     </FadeIn>
   );
 }
 
+/** Two columns of rows on laptops, three on big screens; one on phones. */
+const useListCols = () => {
+  const { wide, full } = useLayout();
+  return wide ? (full ? 3 : 2) : 1;
+};
+
 const tintOf = (t: 'orange' | 'blue' | 'purple') => (t === 'orange' ? brand.orange : t === 'blue' ? brand.primary : brand.purple);
 
 function NotesTab() {
+  const cols = useListCols();
   const { colors: c, state, update, toast } = useApp();
   const { notes, flag } = useContent();
   const download = (id: string) => {
@@ -163,7 +173,7 @@ function NotesTab() {
           );
         })}
       </ScrollView>
-      <View style={{ marginTop: 18, gap: 10 }}>
+      <Grid cols={cols} gap={10} style={{ marginTop: 18 }}>
         {notes.map((n) => {
           const dl = state.downloads[n.id];
           return (
@@ -190,12 +200,14 @@ function NotesTab() {
             </Card>
           );
         })}
-      </View>
+      </Grid>
     </FadeIn>
   );
 }
 
 function ReelsTab() {
+  const { wide, full } = useLayout();
+  const reelCols = wide ? (full ? 6 : 5) : 3;
   const { colors: c, state } = useApp();
   const { reels, coverOf } = useContent();
   const [filter, setFilter] = useState('All');
@@ -205,7 +217,7 @@ function ReelsTab() {
       <View style={{ marginTop: 18 }}><ChipRow options={['All', 'Saved']} value={filter} onChange={setFilter} /></View>
       <View style={{ marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {list.map((r) => (
-          <Tap key={r.id} onPress={() => router.navigate(`/reels?start=${r.id}`)} accessibilityRole="button" accessibilityLabel={r.title} style={{ width: '31.8%', height: 188, borderRadius: 18, overflow: 'hidden' }}>
+          <Tap key={r.id} onPress={() => router.navigate(`/reels?start=${r.id}`)} accessibilityRole="button" accessibilityLabel={r.title} style={{ width: cell(reelCols, 8), height: 188, borderRadius: 18, overflow: 'hidden' }}>
             <Image source={coverOf(r.course)} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" />
             <View style={{ position: 'absolute', width: '100%', height: '100%', backgroundColor: 'rgba(5,8,18,0.45)' }} />
             <View style={{ flex: 1, padding: 10, justifyContent: 'space-between' }}>
@@ -234,6 +246,7 @@ function ReelsTab() {
 }
 
 function MyListTab() {
+  const cols = useListCols();
   const { colors: c, state } = useApp();
   const { courses, videos, notes, reels, coverOf } = useContent();
   const { toggleSave } = useActions();
@@ -252,7 +265,7 @@ function MyListTab() {
       <View style={{ marginTop: 18 }}>
         <ChipRow options={['All', 'Courses', 'Videos', 'Notes', 'Reels'].map((k) => `${k} ${count(k)}`)} value={`${filter} ${count(filter)}`} onChange={(v) => setFilter(v.replace(/ \d+$/, ''))} />
       </View>
-      <View style={{ marginTop: 16, gap: 10 }}>
+      <Grid cols={cols} gap={10} style={{ marginTop: 16 }}>
         {list.map((i) => (
           <Card key={i.key} style={{ padding: 10, paddingRight: 6, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 22 }}>
             <Pressable onPress={i.open} accessibilityRole="button" accessibilityLabel={i.title} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
@@ -282,12 +295,13 @@ function MyListTab() {
             <Txt muted>Tap the bookmark on anything</Txt>
           </View>
         ) : null}
-      </View>
+      </Grid>
     </FadeIn>
   );
 }
 
 function ActivityTab() {
+  const cols = useListCols();
   const { colors: c, state } = useApp();
   const { exercises } = useContent();
   const streak = useStreak();
@@ -340,7 +354,7 @@ function ActivityTab() {
       </Tap>
 
       <View style={{ marginTop: 18 }}><ChipRow options={exercises.some((e) => e.type === 'web') ? ['All', 'Quiz', 'Code', 'Cards', 'Interactive'] : ['All', 'Quiz', 'Code', 'Cards']} value={filter} onChange={setFilter} /></View>
-      <View style={{ marginTop: 14, gap: 10 }}>
+      <Grid cols={cols} gap={10} style={{ marginTop: 14 }}>
         {list.map((e) => (
           <Tap key={e.id} onPress={() => router.push(`/exercise/${e.id}`)} accessibilityRole="button" accessibilityLabel={e.title}>
             <Card style={{ padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 22 }}>
@@ -357,7 +371,7 @@ function ActivityTab() {
             </Card>
           </Tap>
         ))}
-      </View>
+      </Grid>
 
       <Pressable onPress={() => setFlipped((f) => !f)} accessibilityRole="button" accessibilityLabel={flipped ? 'Flashcard answer. Tap to see the question' : 'Flashcard: What does Big-O measure? Tap to flip'} style={{ marginTop: 16, height: 170 }}>
         <Animated.View style={{ position: 'absolute', width: '100%', height: '100%', backfaceVisibility: 'hidden', borderRadius: 26, backgroundColor: brand.orange, padding: 18, justifyContent: 'space-between', transform: [{ perspective: 1000 }, { rotateY: flip.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] }) }] }}>
