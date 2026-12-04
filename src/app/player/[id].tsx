@@ -199,7 +199,7 @@ export default function Player() {
           </FadeIn>
         ) : (
           <FadeIn key="c" style={{ marginTop: 14 }}>
-            <View style={{ borderRadius: 20, backgroundColor: '#0B1220', overflow: 'hidden' }}>
+            <View style={{ borderRadius: 12, backgroundColor: '#17160F', overflow: 'hidden' }}>
               <Row style={{ paddingHorizontal: 14, height: 42, justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#222C44' }}>
                 <Txt variant="caption" color="#98A2B3" style={{ fontFamily: font.semibold }}>{course.code.file}</Txt>
                 <Pressable onPress={() => setRan(true)} accessibilityRole="button" accessibilityLabel="Run code" style={{ height: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: brand.green, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
@@ -211,14 +211,14 @@ export default function Player() {
                 {course.code.lines.map((l, i) => (
                   <Row key={i} gap={12}>
                     <Txt variant="caption" color="#475467" style={{ width: 14, textAlign: 'right' }}>{i + 1}</Txt>
-                    <Txt style={{ color: '#E4E7EC', fontFamily: 'monospace', fontSize: 13.5 }}>{l}</Txt>
+                    <Txt style={{ color: '#E9E4D6', fontFamily: font.code, fontSize: 13.5 }}>{l}</Txt>
                   </Row>
                 ))}
               </View>
               {ran ? (
                 <View style={{ padding: 14, borderTopWidth: 1, borderTopColor: '#222C44', gap: 4 }}>
                   <Txt variant="overline" color="#47CD89">Output</Txt>
-                  <Txt style={{ color: '#F2F4F7', fontFamily: 'monospace', fontSize: 13.5 }}>{course.code.lines.at(-1)?.split('//')[1]?.trim() ?? 'Done'}</Txt>
+                  <Txt style={{ color: '#F2EFE6', fontFamily: font.code, fontSize: 13.5 }}>{course.code.lines.at(-1)?.split('//')[1]?.trim() ?? 'Done'}</Txt>
                 </View>
               ) : null}
             </View>

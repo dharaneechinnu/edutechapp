@@ -17,7 +17,7 @@ export function NextSessionCard() {
   const s = cohort.next_session;
   return (
     <Pressable onPress={() => router.push(`/cohort/${cohort.id}`)} accessibilityRole="button" accessibilityLabel={`Your cohort, ${cohort.name}`}>
-      <Card style={{ padding: 16, gap: 10, borderLeftWidth: 4, borderLeftColor: brand.green }}>
+      <Card style={{ padding: 16, gap: 10, borderColor: brand.green }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Feather name="users" size={16} color={c.greenText} />
           <Txt variant="caption" color={c.greenText} style={{ fontFamily: font.bold, flex: 1 }} numberOfLines={1}>

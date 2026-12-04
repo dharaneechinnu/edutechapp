@@ -18,7 +18,7 @@ import {
   type TextStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Path, Rect } from 'react-native-svg';
 import { CONTENT_MAX, TABLET, TABLET_MAX, useLayout } from '@/layout/useLayout';
 import { useApp, useColors } from '@/store/AppStore';
 import { brand, font, radius } from '@/theme/tokens';
@@ -26,18 +26,20 @@ import { brand, font, radius } from '@/theme/tokens';
 export type IconName = React.ComponentProps<typeof Feather>['name'];
 
 // ---------- text ----------
-type Variant = 'display' | 'h1' | 'h2' | 'h3' | 'title' | 'body' | 'bodyStrong' | 'small' | 'caption' | 'overline';
+type Variant = 'display' | 'h1' | 'h2' | 'h3' | 'title' | 'body' | 'bodyStrong' | 'small' | 'caption' | 'overline' | 'mono';
+// One family. Hierarchy comes from weight and size steps, not from switching typefaces.
 const variants: Record<Variant, TextStyle> = {
-  display: { fontFamily: font.display, fontSize: 34, lineHeight: 38 },
-  h1: { fontFamily: font.display, fontSize: 28, lineHeight: 33 },
-  h2: { fontFamily: font.display, fontSize: 22, lineHeight: 27 },
-  h3: { fontFamily: font.display, fontSize: 19, lineHeight: 24 },
-  title: { fontFamily: font.bold, fontSize: 15, lineHeight: 20 },
-  body: { fontFamily: font.regular, fontSize: 15, lineHeight: 22 },
-  bodyStrong: { fontFamily: font.semibold, fontSize: 15, lineHeight: 21 },
-  small: { fontFamily: font.regular, fontSize: 13, lineHeight: 18 },
+  display: { fontFamily: font.display, fontSize: 36, lineHeight: 40, letterSpacing: -0.9 },
+  h1: { fontFamily: font.display, fontSize: 30, lineHeight: 34, letterSpacing: -0.7 },
+  h2: { fontFamily: font.bold, fontSize: 22, lineHeight: 27, letterSpacing: -0.4 },
+  h3: { fontFamily: font.semibold, fontSize: 17, lineHeight: 23, letterSpacing: -0.2 },
+  title: { fontFamily: font.semibold, fontSize: 15, lineHeight: 20 },
+  body: { fontFamily: font.regular, fontSize: 15, lineHeight: 23 },
+  bodyStrong: { fontFamily: font.medium, fontSize: 15, lineHeight: 21 },
+  small: { fontFamily: font.regular, fontSize: 13, lineHeight: 19 },
   caption: { fontFamily: font.medium, fontSize: 12, lineHeight: 16 },
-  overline: { fontFamily: font.bold, fontSize: 11.5, lineHeight: 14, letterSpacing: 1.2, textTransform: 'uppercase' },
+  overline: { fontFamily: font.label, fontSize: 12.5, lineHeight: 16, letterSpacing: 0.1 },
+  mono: { fontFamily: font.code, fontSize: 13, lineHeight: 18 },
 };
 
 export function Txt({
@@ -133,18 +135,8 @@ export function Row({ style, children, gap = 10 }: { style?: StyleProp<ViewStyle
 
 export function Card({ style, children }: { style?: StyleProp<ViewStyle>; children?: React.ReactNode }) {
   const c = useColors();
-  const { isDark } = useApp();
-  return (
-    <View
-      style={[
-        { backgroundColor: c.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: c.lineSoft },
-        !isDark && { shadowColor: '#101828', shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
-        style,
-      ]}
-    >
-      {children}
-    </View>
-  );
+  // Hairline rule, no drop shadow: the paper look.
+  return <View style={[{ backgroundColor: c.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: c.lineSoft }, style]}>{children}</View>;
 }
 
 // ---------- buttons ----------
@@ -155,6 +147,7 @@ export function Button({
   icon,
   disabled,
   loading,
+  fill,
   style,
 }: {
   label: string;
@@ -163,25 +156,29 @@ export function Button({
   icon?: IconName;
   disabled?: boolean;
   loading?: boolean;
+  /** A brand colour for a primary button (e.g. an in-app message's theme). Text is white. */
+  fill?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const c = useColors();
   const off = disabled || loading;
-  const bg = variant === 'primary' ? (disabled ? c.lineSoft : brand.primary) : variant === 'danger' ? (disabled ? c.lineSoft : c.danger) : 'transparent';
-  const fg = variant === 'primary' || variant === 'danger' ? (disabled ? c.dim : '#FFFFFF') : variant === 'ghost' ? c.primaryText : c.text;
+  // Primary is ink on paper (and paper on ink in dark mode): the vermilion accent is kept for progress and highlights.
+  const bg = variant === 'primary' ? (disabled ? c.surface2 : fill ?? c.text) : variant === 'danger' ? (disabled ? c.surface2 : c.danger) : 'transparent';
+  const fg = variant === 'primary' ? (disabled ? c.dim : fill ? '#FFFFFF' : c.bg) : variant === 'danger' ? (disabled ? c.dim : '#FFFFFF') : variant === 'ghost' ? c.primaryText : c.text;
   return (
     <Tap
       accessibilityRole="button"
       accessibilityState={{ disabled: !!off }}
       onPress={off ? undefined : onPress}
       style={[
-        { height: 56, borderRadius: radius.md, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, paddingHorizontal: 18 },
-        variant === 'outline' && { borderWidth: 1.5, borderColor: c.line },
+        { height: 52, borderRadius: radius.md, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10, paddingHorizontal: 20 },
+        variant === 'outline' && { borderWidth: 1, borderColor: c.text },
         style,
       ]}
     >
       {loading ? <ActivityIndicator color={fg} /> : icon ? <Feather name={icon} size={18} color={fg} /> : null}
-      <Txt variant="title" color={fg} style={{ fontSize: 16 }}>{label}</Txt>
+      <Txt variant="title" color={fg} style={{ fontSize: 15.5, letterSpacing: 0.1 }}>{label}</Txt>
+      {variant === 'primary' && !loading && !icon ? <Feather name="arrow-right" size={17} color={fg} /> : null}
     </Tap>
   );
 }
@@ -194,9 +191,9 @@ export function IconButton({ icon, onPress, label, size = 44, badge, color, bg }
       accessibilityLabel={label}
       onPress={onPress}
       hitSlop={6}
-      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg ?? c.surface, borderWidth: bg ? 0 : 1, borderColor: c.lineSoft, alignItems: 'center', justifyContent: 'center' }}
+      style={{ width: size, height: size, borderRadius: radius.md, backgroundColor: bg ?? c.surface, borderWidth: bg ? 0 : 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}
     >
-      <Feather name={icon} size={19} color={color ?? c.text} />
+      <Feather name={icon} size={18} color={color ?? c.text} />
       {badge ? (
         <View style={[styles.badge, { borderColor: c.bg }]}>
           <Text style={styles.badgeText}>{badge}</Text>
@@ -216,17 +213,24 @@ export function BackHeader({ title, right, onBack }: { title?: string; right?: R
   );
 }
 
-export function SectionHeader({ title, action, onAction, style }: { title: string; action?: string; onAction?: () => void; style?: StyleProp<ViewStyle> }) {
+export function SectionHeader({ title, action, onAction, style, index }: { title: string; action?: string; onAction?: () => void; style?: StyleProp<ViewStyle>; index?: string }) {
   const c = useColors();
+  // Section head: the title and an optional action. `index` is kept for callers whose order carries meaning.
   return (
-    <Row style={[{ justifyContent: 'space-between', marginTop: 26, marginBottom: 12 }, style]}>
-      <Txt variant="h3">{title}</Txt>
-      {action ? (
-        <Pressable onPress={onAction} hitSlop={10} accessibilityRole="button">
-          <Txt variant="title" color={c.primaryText} style={{ fontSize: 13.5 }}>{action}</Txt>
-        </Pressable>
-      ) : null}
-    </Row>
+    <View style={[{ marginTop: 32, marginBottom: 12 }, style]}>
+      <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <Row gap={8} style={{ alignItems: 'baseline', flexShrink: 1 }}>
+          {index ? <Txt variant="overline" muted>{index}</Txt> : null}
+          <Txt variant="h2" accessibilityRole="header">{title}</Txt>
+        </Row>
+        {action ? (
+          <Pressable onPress={onAction} hitSlop={10} accessibilityRole="button" accessibilityLabel={action} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+            <Txt variant="title" color={c.primaryText} style={{ fontSize: 14 }}>{action}</Txt>
+            <Feather name="chevron-right" size={16} color={c.primaryText} />
+          </Pressable>
+        ) : null}
+      </Row>
+    </View>
   );
 }
 
@@ -238,10 +242,10 @@ export function Chip({ label, selected, onPress, icon }: { label: string; select
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
       style={{
-        height: 40,
-        paddingHorizontal: 15,
-        borderRadius: 20,
-        borderWidth: 1.5,
+        height: 34,
+        paddingHorizontal: 12,
+        borderRadius: radius.sm,
+        borderWidth: 1,
         borderColor: selected ? c.text : c.line,
         backgroundColor: selected ? c.text : 'transparent',
         flexDirection: 'row',
@@ -250,7 +254,7 @@ export function Chip({ label, selected, onPress, icon }: { label: string; select
       }}
     >
       {icon ? <Feather name={icon} size={15} color={selected ? c.bg : c.text} /> : null}
-      <Txt variant="caption" color={selected ? c.bg : c.text} style={{ fontSize: 13, fontFamily: font.semibold }}>{label}</Txt>
+      <Txt variant="title" color={selected ? c.bg : c.text2} style={{ fontSize: 13.5 }}>{label}</Txt>
     </Tap>
   );
 }
@@ -263,24 +267,24 @@ export function ChipRow({ options, value, onChange }: { options: string[]; value
   );
 }
 
-export function ProgressBar({ value, height = 6, color = brand.primary, track }: { value: number; height?: number; color?: string; track?: string }) {
+export function ProgressBar({ value, height = 4, color = brand.primary, track }: { value: number; height?: number; color?: string; track?: string }) {
   const c = useColors();
   const anim = useState(() => new Animated.Value(0))[0];
   useEffect(() => {
     Animated.timing(anim, { toValue: Math.max(0, Math.min(1, value)), duration: 600, useNativeDriver: false }).start();
   }, [value, anim]);
   return (
-    <View style={{ height, borderRadius: height / 2, backgroundColor: track ?? c.lineSoft, overflow: 'hidden' }}>
-      <Animated.View style={{ height, borderRadius: height / 2, backgroundColor: color, width: anim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />
+    <View style={{ height, borderRadius: 1, backgroundColor: track ?? c.lineSoft, overflow: 'hidden' }}>
+      <Animated.View style={{ height, borderRadius: 1, backgroundColor: color, width: anim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />
     </View>
   );
 }
 
 export function Pill({ label, bg, fg, icon }: { label: string; bg: string; fg: string; icon?: IconName }) {
   return (
-    <View style={{ alignSelf: 'flex-start', height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-      {icon ? <Feather name={icon} size={12} color={fg} /> : null}
-      <Txt variant="caption" color={fg} style={{ fontFamily: font.bold, fontSize: 11.5 }}>{label}</Txt>
+    <View style={{ alignSelf: 'flex-start', height: 24, paddingHorizontal: 8, borderRadius: radius.sm - 2, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+      {icon ? <Feather name={icon} size={11} color={fg} /> : null}
+      <Txt variant="overline" color={fg} style={{ fontSize: 12 }}>{label}</Txt>
     </View>
   );
 }
@@ -298,17 +302,18 @@ export function FadeIn({ delay = 0, children, style }: { delay?: number; childre
 }
 
 // ---------- brand mark ----------
+/** The mark: a lowercase "c" drawn as an open bracket, with a vermilion text cursor. */
 export function LogoMark({ size = 40, tile = true, inverted = false }: { size?: number; tile?: boolean; inverted?: boolean }) {
-  const stroke = tile ? (inverted ? brand.primary : '#FFFFFF') : brand.primary;
+  const stroke = tile ? (inverted ? brand.ink : brand.paper) : brand.ink;
   const mark = (
-    <Svg width={tile ? size * 0.58 : size} height={tile ? size * 0.58 : size} viewBox="0 0 24 24">
-      <Path d="M17.2 7.4A6.6 6.6 0 1 0 17.2 16.6" fill="none" stroke={stroke} strokeWidth={3.2} strokeLinecap="round" />
-      <Circle cx={17.7} cy={12} r={1.9} fill={brand.orangeBright} />
+    <Svg width={tile ? size * 0.62 : size} height={tile ? size * 0.62 : size} viewBox="0 0 24 24">
+      <Path d="M16.4 6.6A7 7 0 1 0 16.4 17.4" fill="none" stroke={stroke} strokeWidth={2.6} strokeLinecap="square" />
+      <Rect x={17.6} y={8.6} width={3} height={6.8} fill={brand.primary} />
     </Svg>
   );
   if (!tile) return mark;
   return (
-    <View style={{ width: size, height: size, borderRadius: size * 0.29, backgroundColor: inverted ? '#FFFFFF' : brand.primary, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size, height: size, borderRadius: size * 0.18, backgroundColor: inverted ? brand.paper : brand.ink, alignItems: 'center', justifyContent: 'center' }}>
       {mark}
     </View>
   );
@@ -329,8 +334,8 @@ export function Sheet({ visible, onClose, children, label }: { visible: boolean;
           accessibilityLabel={label}
           style={
             wide
-              ? { backgroundColor: c.surface, borderRadius: 24, padding: 24, gap: 14, width: '100%', maxWidth: 520, maxHeight: '85%' }
-              : { backgroundColor: c.surface, borderTopLeftRadius: 30, borderTopRightRadius: 30, padding: 20, paddingTop: 12, paddingBottom: insets.bottom + 24, gap: 14 }
+              ? { backgroundColor: c.surface, borderRadius: 16, padding: 24, gap: 14, width: '100%', maxWidth: 520, maxHeight: '85%' }
+              : { backgroundColor: c.surface, borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 20, paddingTop: 12, paddingBottom: insets.bottom + 24, gap: 14 }
           }
         >
           {wide ? null : <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: c.line }} />}

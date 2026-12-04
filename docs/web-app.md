@@ -35,7 +35,7 @@ From **1024px** wide:
 | Notes, search, AI mentor, practice | Full width | Centred column (820–960px) |
 | Library | Stacked lists | Videos, notes, saved items and activities in 2–3 column grids; reels in 5–6 columns |
 | Settings, notifications, privacy, streak, cohorts, a cohort, certificates | Full width | Narrow 760px column, the comfortable width for lists and forms |
-| Sign in, OTP, onboarding | Full screen with photo | Split screen: brand panel on the left (what Curiomate is, four key features), the form in a 440px column on the right. Type or paste the OTP on the keyboard; the on-screen keypad is for touch screens only |
+| Sign in, OTP, onboarding | Logo, code card and form | Split screen: an ink panel on the left (headline, a code card, the tracks), the form in a 440px column on the right. Type or paste the OTP on the keyboard; the on-screen keypad is for touch screens only |
 | Bottom sheets | Slide up from the bottom | Centred dialogs (max 520px) |
 | In-app messages | Popup, banner, full page | Popup max 440px; banner in the top-right corner; full page in a 560px column |
 | Toasts | Above the tab bar | Centred at the bottom |
@@ -46,7 +46,7 @@ Sign-in, onboarding, practice and results have no sidebar, so learners can focus
 ### Mouse and keyboard
 
 - Cards, buttons and sidebar items respond to hover.
-- Keyboard users see a blue focus ring; mouse and touch users don't.
+- Keyboard users see a vermilion focus ring; mouse and touch users don't.
 - Shortcuts (ignored while typing in a field):
 
 | Keys | Action |
@@ -63,6 +63,8 @@ Sign-in, onboarding, practice and results have no sidebar, so learners can focus
 The site ships a web app manifest (`public/manifest.webmanifest`) and icons (`public/icons/`). Learners can choose **Install app** in Chrome or Edge on desktop, or **Add to Home Screen** on phones. It then opens in its own window with the Curiomate icon. The manifest also adds shortcuts to Continue learning, Library and Ask the AI mentor.
 
 There is no service worker yet, so the web app needs a connection. Offline downloads remain a mobile feature.
+
+Look and feel: see [design.md](design.md).
 
 ## How it's built
 
