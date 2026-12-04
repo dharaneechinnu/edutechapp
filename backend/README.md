@@ -28,6 +28,8 @@ Tests: `python manage.py test tests`.
 | `flags` | Feature flags |
 | `messaging` | In-app messages: popups, banners and full pages controlled from the CMS |
 | `certificates` | Course certificates: designs, auto or manual release (with project review), PNG + PDF, public verify page |
+| `ai_providers` | AI providers configured in the CMS (Claude, ChatGPT, DeepSeek, Grok, Gemini, Mistral, Groq, OpenRouter, any OpenAI-compatible): encrypted keys, priority failover, test button, usage log |
+| `mentor` | The AI coding mentor: instructions, limits and screens from the CMS; learners' conversations |
 | `bundles` | Interactive activities: HTML/CSS/JS uploaded or written in the CMS, served in a sandbox to the app's WebView |
 | `content` | Courses → sections → lessons (with translations), videos, notes, reels, activities, notifications |
 | `engagement` | Likes, shares, comments, saves, progress, practice results |
@@ -116,6 +118,10 @@ An activity of type **Interactive** is web code (HTML, CSS, JS, images…) made 
 
 The team uploads a certificate design, places the learner name, course, date and ID on it, and picks it for a course. Each course is **auto release** (issued the moment every lesson is done) or **manual release** (the team reviews it in the CMS, optionally after the learner submits a project link). Certificates are drawn as PNG and PDF with the fonts in `certificates/fonts` (Tamil names included), and anyone can check one on the verify portal (`portal/`) at `<PUBLIC_SITE_URL>/c/<code>`. Full guide: [docs/certificates.md](../docs/certificates.md).
 
+## AI mentor
+
+A floating coding mentor in the app. The team writes its instructions and picks the AI provider in the CMS; keys are encrypted with `AI_KEYS_SECRET` (required in production) and providers fail over in priority order. Full guide: [docs/ai-mentor.md](../docs/ai-mentor.md).
+
 ## Endpoints
 
 All under `/api/`.
@@ -134,13 +140,16 @@ All under `/api/`.
 | POST | `notes/<slug>/read/` `videos/<slug>/progress/` `lessons/<id>/done/` `exercises/<slug>/attempts/` | Progress, XP, streak |
 | POST | `notifications/read/` | Mark read |
 | GET | `messages/` | In-app messages for this person (also in `bootstrap/`) |
+| GET | `mentor/` | Is the mentor on, its name, greeting, starter questions, screens, questions left today |
+| POST | `mentor/chat/` | `{message, conversation?, context?}` → the mentor's answer |
+| GET / DELETE | `mentor/conversations/` `mentor/conversations/<id>/` | Earlier chats |
 | GET | `certificates/` | My certificates and their status |
 | POST | `certificates/<id>/project/` | `{url, note}`: send the project for review |
 | GET | `certificates/verify/<code>/` | Is this certificate real? Public, used by the verify portal |
 | GET | `bundles/<key>/<path>` | Interactive activity files (sandboxed); `bundles/sdk.js` is the bridge on its own |
 | POST | `messages/<id>/events/` | `{kind: shown \| clicked \| dismissed}` |
 
-**CMS (staff only), under `cms/`:** `auth/login/`, `me/` (my role and permissions), `me/password/`, `staff/` (team: add, change role, turn off, `reset-password/`), `stats/`, `courses/`, `reels/`, `exercises/`, `videos/`, `notes/`, `notifications/`, `comments/`, `learners/`, `flags/`, `messages/` (in-app messages with stats), `certificate-designs/` (+ `<id>/preview/`), `certificate-rules/` (+ `<id>/backfill/`), `certificates/` (+ `approve/`, `reject/`, `revoke/`), `exercises/<id>/bundle/` (upload / write / download an Interactive activity's files), `languages/`, `sms/` (provider switch), `auth-events/` (audit log), `options/`.
+**CMS (staff only), under `cms/`:** `auth/login/`, `me/` (my role and permissions), `me/password/`, `staff/` (team: add, change role, turn off, `reset-password/`), `stats/`, `courses/`, `reels/`, `exercises/`, `videos/`, `notes/`, `notifications/`, `comments/`, `learners/`, `flags/`, `messages/` (in-app messages with stats), `mentor/` (instructions and limits), `ai-providers/` (+ `<id>/test/`), `ai-provider-kinds/`, `ai-usage/`, `certificate-designs/` (+ `<id>/preview/`), `certificate-rules/` (+ `<id>/backfill/`), `certificates/` (+ `approve/`, `reject/`, `revoke/`), `exercises/<id>/bundle/` (upload / write / download an Interactive activity's files), `languages/`, `sms/` (provider switch), `auth-events/` (audit log), `options/`.
 
 ## Production
 

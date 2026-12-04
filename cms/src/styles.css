@@ -1531,3 +1531,66 @@ details.more summary {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- AI mentor ---------- */
+.mentor-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.textarea.instructions {
+  min-height: 260px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.try-it {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 120px);
+}
+.try-log {
+  flex: 1;
+  min-height: 260px;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bubble {
+  max-width: 90%;
+  padding: 9px 12px;
+  border-radius: 14px;
+  white-space: pre-wrap;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.bubble.user {
+  align-self: flex-end;
+  background: var(--primary);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.bubble.assistant {
+  align-self: flex-start;
+  background: var(--surface-2);
+  border-bottom-left-radius: 4px;
+}
+.bubble.error {
+  align-self: flex-start;
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+@media (max-width: 1080px) {
+  .mentor-layout {
+    grid-template-columns: 1fr;
+  }
+  .try-it {
+    position: static;
+  }
+}

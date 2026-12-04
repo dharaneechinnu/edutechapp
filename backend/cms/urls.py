@@ -4,7 +4,9 @@ from rest_framework.routers import DefaultRouter
 from security.views import StaffLoginView
 
 from bundles.cms import BundleView
+from ai_providers.cms import ProviderKinds, ProviderViewSet, UsageView
 from certificates.cms import CertificateViewSet, DesignViewSet, RuleViewSet
+from mentor.cms import MentorSettingsView
 from messaging.cms import MessageViewSet
 
 from . import staff, views
@@ -20,6 +22,7 @@ router.register("comments", views.CommentViewSet, basename="cms-comment")
 router.register("learners", views.LearnerViewSet, basename="cms-learner")
 router.register("flags", views.FlagViewSet, basename="cms-flag")
 router.register("messages", MessageViewSet, basename="cms-message")
+router.register("ai-providers", ProviderViewSet, basename="cms-ai-provider")
 router.register("certificate-designs", DesignViewSet, basename="cms-cert-design")
 router.register("certificate-rules", RuleViewSet, basename="cms-cert-rule")
 router.register("certificates", CertificateViewSet, basename="cms-certificate")
@@ -35,5 +38,8 @@ urlpatterns = [
     path("options/", views.Options.as_view()),
     path("sms/", views.SmsView.as_view()),
     path("exercises/<int:pk>/bundle/", BundleView.as_view()),
+    path("ai-provider-kinds/", ProviderKinds.as_view()),
+    path("ai-usage/", UsageView.as_view()),
+    path("mentor/", MentorSettingsView.as_view()),
     *router.urls,
 ]
