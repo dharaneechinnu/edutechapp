@@ -7,6 +7,7 @@ import { Button, FadeIn, LogoMark, Row, Screen, Txt } from '@/components/ui';
 import { hasApi } from '@/api/client';
 import { api } from '@/api/endpoints';
 import { images } from '@/data/images';
+import { useLayout } from '@/layout/useLayout';
 import { useApp } from '@/store/AppStore';
 import { brand, font, radius } from '@/theme/tokens';
 
@@ -17,6 +18,7 @@ export default function Login() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const valid = phone.length === 10;
+  const { wide } = useLayout();
 
   const send = async () => {
     if (!valid || sending) return;
@@ -44,16 +46,21 @@ export default function Login() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen contentStyle={{ flexGrow: 1 }}>
-        <FadeIn>
-          <Row gap={9}>
-            <LogoMark size={34} />
-            <Txt variant="h3" style={{ fontSize: 18 }}>Curiomate</Txt>
-          </Row>
-        </FadeIn>
+        {/* On wide windows the brand panel beside the form already shows the logo and photo. */}
+        {wide ? <View style={{ flex: 1, maxHeight: 140 }} /> : (
+          <>
+            <FadeIn>
+              <Row gap={9}>
+                <LogoMark size={34} />
+                <Txt variant="h3" style={{ fontSize: 18 }}>Curiomate</Txt>
+              </Row>
+            </FadeIn>
 
-        <FadeIn delay={60} style={{ marginTop: 22 }}>
-          <Image source={images.heroLogin} style={{ height: 220, borderRadius: 28 }} contentFit="cover" accessibilityLabel="Students learning together on laptops" />
-        </FadeIn>
+            <FadeIn delay={60} style={{ marginTop: 22 }}>
+              <Image source={images.heroLogin} style={{ height: 220, borderRadius: 28 }} contentFit="cover" accessibilityLabel="Students learning together on laptops" />
+            </FadeIn>
+          </>
+        )}
 
         <FadeIn delay={120} style={{ marginTop: 24, gap: 8 }}>
           <Txt variant="h1" style={{ fontSize: 32, lineHeight: 36 }}>Welcome to Curiomate</Txt>
@@ -92,7 +99,7 @@ export default function Login() {
               accessibilityLabel="Mobile number"
               returnKeyType="done"
               onSubmitEditing={send}
-              style={{ flex: 1, height: 52, color: c.text, fontSize: 18, fontFamily: font.semibold, letterSpacing: 0.6 }}
+              style={{ flex: 1, minWidth: 0, height: 52, color: c.text, fontSize: 18, fontFamily: font.semibold, letterSpacing: 0.6 }}
             />
             {valid ? (
               <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: brand.green, alignItems: 'center', justifyContent: 'center' }}>

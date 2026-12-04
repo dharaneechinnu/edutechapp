@@ -5,6 +5,7 @@ import React from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { hasApi, isAuthed } from '@/api/client';
 import { BackHeader, Button, Card, Screen, Txt } from '@/components/ui';
+import { NARROW } from '@/layout/useLayout';
 import { StatusPill } from '@/certificates/Pill';
 import { useCertificates } from '@/certificates/useCertificates';
 import { useContent } from '@/store/ContentStore';
@@ -19,7 +20,7 @@ export default function Certificates() {
   const offer = courses.filter((x) => x.certificate && !list?.some((cert) => cert.course === x.id));
 
   return (
-    <Screen>
+    <Screen maxWidth={NARROW}>
       <BackHeader title="Certificates" />
       {!hasApi || !isAuthed() ? (
         <Empty icon="award" title="Sign in to earn certificates" text="Finish a course while signed in and your certificate shows up here." />

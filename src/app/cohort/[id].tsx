@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { api, type CohortDetail } from '@/api/endpoints';
 import { BackHeader, Button, Card, ProgressBar, Row, Screen, Sheet, Txt } from '@/components/ui';
+import { NARROW } from '@/layout/useLayout';
 import { sessionTime, shortDate, startsIn } from '@/cohorts/format';
 import { useApp } from '@/store/AppStore';
 import { brand, font } from '@/theme/tokens';
@@ -25,14 +26,14 @@ export default function CohortScreen() {
   }, [id]);
   useEffect(load, [load]);
 
-  if (err) return <Screen><BackHeader title="Cohort" /><Txt muted>{err}</Txt></Screen>;
-  if (!d) return <Screen><BackHeader title="Cohort" /><ActivityIndicator color={brand.primary} style={{ marginTop: 40 }} /></Screen>;
+  if (err) return <Screen maxWidth={NARROW}><BackHeader title="Cohort" /><Txt muted>{err}</Txt></Screen>;
+  if (!d) return <Screen maxWidth={NARROW}><BackHeader title="Cohort" /><ActivityIndicator color={brand.primary} style={{ marginTop: 40 }} /></Screen>;
 
   const upcoming = d.sessions.filter((s) => !s.past);
   const past = d.sessions.filter((s) => s.past).reverse();
 
   return (
-    <Screen>
+    <Screen maxWidth={NARROW}>
       <BackHeader title="Cohort" right={<Pressable onPress={() => setLeave(true)} accessibilityRole="button" accessibilityLabel="Leave cohort" hitSlop={10}><Feather name="log-out" size={20} color={c.muted} /></Pressable>} />
       <Card style={{ padding: 18, gap: 8 }}>
         <Txt variant="caption" color={c.greenText} style={{ fontFamily: font.bold }}>

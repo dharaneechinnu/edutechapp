@@ -168,7 +168,7 @@ export default function Mentor() {
             editable={left !== 0}
             multiline
             accessibilityLabel={`Message ${name}`}
-            style={{ flex: 1, maxHeight: 140, minHeight: 48, borderRadius: 22, borderWidth: 1.5, borderColor: text ? brand.purple : c.line, paddingHorizontal: 16, paddingTop: 13, paddingBottom: 13, color: c.text, fontFamily: font.regular, fontSize: 15, backgroundColor: c.surface }}
+            style={{ flex: 1, minWidth: 0, maxHeight: 140, minHeight: 48, borderRadius: 22, borderWidth: 1.5, borderColor: text ? brand.purple : c.line, paddingHorizontal: 16, paddingTop: 13, paddingBottom: 13, color: c.text, fontFamily: font.regular, fontSize: 15, backgroundColor: c.surface }}
           />
           <Pressable
             onPress={() => send(text)}

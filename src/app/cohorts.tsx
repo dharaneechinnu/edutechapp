@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 import { hasApi, isAuthed } from '@/api/client';
 import { api } from '@/api/endpoints';
 import { BackHeader, Button, Card, ProgressBar, Row, Screen, Txt } from '@/components/ui';
+import { NARROW } from '@/layout/useLayout';
 import { shortDate } from '@/cohorts/format';
 import { useCohorts } from '@/cohorts/useCohorts';
 import { useApp } from '@/store/AppStore';
@@ -37,7 +38,7 @@ export default function Cohorts() {
   };
 
   return (
-    <Screen>
+    <Screen maxWidth={NARROW}>
       <BackHeader title="Cohorts" />
       <Txt muted style={{ marginBottom: 14 }}>Learn a course together with a batch: live sessions, updates from your mentor and a leaderboard.</Txt>
       {!hasApi || !isAuthed() ? (
@@ -55,7 +56,7 @@ export default function Cohorts() {
                 autoCapitalize="characters"
                 autoCorrect={false}
                 accessibilityLabel="Cohort join code"
-                style={{ flex: 1, height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: code ? brand.primary : c.line, paddingHorizontal: 14, color: c.text, fontFamily: font.bold, fontSize: 20, letterSpacing: 4, backgroundColor: c.surface }}
+                style={{ flex: 1, minWidth: 0, height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: code ? brand.primary : c.line, paddingHorizontal: 14, color: c.text, fontFamily: font.bold, fontSize: 20, letterSpacing: 4, backgroundColor: c.surface }}
               />
               <Button label="Join" onPress={join} loading={busy} disabled={code.length !== 6} style={{ height: 52, paddingHorizontal: 22 }} />
             </Row>

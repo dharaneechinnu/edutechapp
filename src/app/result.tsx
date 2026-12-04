@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Button, Card, Row, Screen, Txt, type IconName } from '@/components/ui';
+import { NARROW } from '@/layout/useLayout';
 import { useActions } from '@/store/actions';
 import { useContent } from '@/store/ContentStore';
 import { useApp, useStreak } from '@/store/AppStore';
@@ -51,7 +52,7 @@ export default function Result() {
   ];
 
   return (
-    <Screen scroll={false} contentStyle={{ paddingTop: 70 }}>
+    <Screen maxWidth={NARROW} scroll={false} contentStyle={{ paddingTop: 70 }}>
       <Animated.View style={{ alignItems: 'center', transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }], opacity: pop }}>
         <View style={{ width: 170, height: 170, alignItems: 'center', justifyContent: 'center' }}>
           <Svg width={170} height={170} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>

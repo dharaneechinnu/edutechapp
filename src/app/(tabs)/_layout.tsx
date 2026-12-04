@@ -4,6 +4,7 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Txt, type IconName } from '@/components/ui';
+import { useLayout } from '@/layout/useLayout';
 import { useApp } from '@/store/AppStore';
 import { brand, dark, font } from '@/theme/tokens';
 
@@ -20,6 +21,9 @@ function TabBar({ state, navigation }: BarProps) {
   const { colors } = useApp();
   const insets = useSafeAreaInsets();
   const current = state.routes[state.index]?.name;
+  const { wide } = useLayout();
+  // On wide windows the sidebar in the root layout is the navigation.
+  if (wide) return null;
   // Reels is a full-screen dark feed, so the bar goes dark there too.
   const c = current === 'reels' ? dark : colors;
 
