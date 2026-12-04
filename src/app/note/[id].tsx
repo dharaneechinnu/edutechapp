@@ -74,14 +74,14 @@ export default function NoteReader() {
             {s.code ? (
               <View style={{ borderRadius: 12, backgroundColor: '#17160F', padding: 14, gap: 3 }}>
                 {s.code.map((l, i) => (
-                  <Txt key={i} style={{ color: '#E9E4D6', fontFamily: font.monoRegular, fontSize: fs - 1.5 }}>{l}</Txt>
+                  <Txt key={i} style={{ color: '#E9E4D6', fontFamily: font.code, fontSize: fs - 1.5 }}>{l}</Txt>
                 ))}
               </View>
             ) : null}
           </View>
         ))}
 
-        <View style={{ marginTop: 28, borderRadius: 20, backgroundColor: c.sel, padding: 18, gap: 6, borderLeftWidth: 4, borderLeftColor: brand.primary }}>
+        <View style={{ marginTop: 28, borderRadius: 12, backgroundColor: c.sel, padding: 18, gap: 6, borderWidth: 1, borderColor: brand.primary }}>
           <Txt variant="overline" color={c.primaryText}>Takeaway</Txt>
           <Txt variant="bodyStrong" style={{ fontSize: fs, lineHeight: fs * 1.5 }}>{note.takeaway}</Txt>
         </View>

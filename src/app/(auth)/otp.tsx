@@ -146,12 +146,9 @@ export default function Otp() {
     <Screen scroll={false}>
       <IconButton icon="arrow-left" label="Change number" onPress={() => router.back()} />
       {wide ? <View style={{ height: 110 }} /> : null}
-      <Txt variant="overline" color={c.primaryText} style={{ marginTop: 28 }}>02 / 02 — Verify</Txt>
-      <Txt variant="h1" style={{ marginTop: 10, fontSize: 40, lineHeight: 42 }}>
-        Enter the <Txt variant="h1" style={{ fontFamily: font.displayItalic, fontSize: 40, lineHeight: 42 }}>code.</Txt>
-      </Txt>
+      <Txt variant="h1" style={{ marginTop: 28 }} accessibilityRole="header">Enter the code</Txt>
       <Txt muted style={{ marginTop: 10 }}>
-        Sent to <Txt style={{ fontFamily: font.mono }}>+91 {phoneFmt}</Txt> ·{' '}
+        Sent to <Txt style={{ fontFamily: font.label }}>+91 {phoneFmt}</Txt> ·{' '}
         <Txt color={c.primaryText} style={{ fontFamily: font.semibold }} onPress={() => router.back()}>Change</Txt>
       </Txt>
 
@@ -176,7 +173,7 @@ export default function Otp() {
                 justifyContent: 'center',
               }}
             >
-              {d ? <Txt style={{ fontFamily: font.mono, fontSize: 26, color: c.text }}>{d}</Txt> : active ? <View style={{ width: 2, height: 26, backgroundColor: brand.primary }} /> : null}
+              {d ? <Txt style={{ fontFamily: font.label, fontSize: 26, color: c.text }}>{d}</Txt> : active ? <View style={{ width: 2, height: 26, backgroundColor: brand.primary }} /> : null}
             </View>
           );
         })}

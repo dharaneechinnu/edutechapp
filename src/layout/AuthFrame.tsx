@@ -27,27 +27,27 @@ export function CodeCard({ compact = false }: { compact?: boolean }) {
         <View style={{ flexDirection: 'row', gap: 6 }}>
           {[0, 1, 2].map((i) => <View key={i} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: i === 0 ? brand.primary : RULE }} />)}
         </View>
-        <Txt variant="overline" color={PAPER_DIM} style={{ fontSize: 10 }}>pointers.cpp</Txt>
+        <Txt color={PAPER_DIM} style={{ fontFamily: font.code, fontSize: 12 }}>pointers.cpp</Txt>
       </View>
       <View style={{ paddingVertical: compact ? 12 : 16, gap: compact ? 4 : 7 }}>
         {CODE.map((l) => (
           <View key={l.n} style={{ flexDirection: 'row', alignItems: 'baseline', paddingHorizontal: 14, gap: 14 }}>
-            <Txt style={{ fontFamily: font.monoRegular, fontSize: compact ? 12 : 13.5, color: 'rgba(242,239,230,0.3)', width: 18 }}>{l.n}</Txt>
-            <Txt style={{ fontFamily: font.monoRegular, fontSize: compact ? 12.5 : 14.5, color: l.tone === 'comment' ? PAPER_DIM : PAPER }}>{l.text}</Txt>
-            {l.note && !compact ? <Txt style={{ fontFamily: font.monoRegular, fontSize: 12.5, color: brand.orangeBright }}>  ← {l.note}</Txt> : null}
+            <Txt style={{ fontFamily: font.code, fontSize: compact ? 12 : 13.5, color: 'rgba(242,239,230,0.3)', width: 18 }}>{l.n}</Txt>
+            <Txt style={{ fontFamily: font.code, fontSize: compact ? 12.5 : 14.5, color: l.tone === 'comment' ? PAPER_DIM : PAPER }}>{l.text}</Txt>
+            {l.note && !compact ? <Txt style={{ fontFamily: font.code, fontSize: 12.5, color: brand.orangeBright }}>  ← {l.note}</Txt> : null}
           </View>
         ))}
         <View style={{ flexDirection: 'row', paddingHorizontal: 14, gap: 14 }}>
-          <Txt style={{ fontFamily: font.monoRegular, fontSize: compact ? 12 : 13.5, color: 'rgba(242,239,230,0.3)', width: 18 }}>05</Txt>
+          <Txt style={{ fontFamily: font.code, fontSize: compact ? 12 : 13.5, color: 'rgba(242,239,230,0.3)', width: 18 }}>05</Txt>
           <View style={{ width: 8, height: compact ? 15 : 18, backgroundColor: brand.primary }} />
         </View>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 1, borderTopColor: RULE }}>
-        <Txt variant="overline" color={PAPER_DIM} style={{ fontSize: 10 }}>5 min</Txt>
+        <Txt variant="caption" color={PAPER_DIM}>5 min</Txt>
         <View style={{ flex: 1, height: 2, backgroundColor: RULE }}>
           <View style={{ width: '62%', height: 2, backgroundColor: brand.primary }} />
         </View>
-        <Txt variant="overline" color={PAPER} style={{ fontSize: 10 }}>62%</Txt>
+        <Txt variant="caption" color={PAPER}>62%</Txt>
       </View>
     </View>
   );
@@ -67,17 +67,14 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <LogoMark size={34} inverted />
-            <Txt color={PAPER} style={{ fontFamily: font.display, fontSize: 28, lineHeight: 32 }}>Curiomate</Txt>
+            <Txt color={PAPER} style={{ fontFamily: font.display, fontSize: 24, lineHeight: 28, letterSpacing: -0.5 }}>Curiomate</Txt>
           </View>
-          <Txt variant="overline" color={PAPER_DIM}>Learn to code</Txt>
         </View>
 
         <View style={{ maxWidth: 620, gap: 36 }}>
           <View style={{ gap: 18 }}>
-            <Txt variant="overline" color={brand.orangeBright}>No. 001 — a field notebook for coders</Txt>
-            <Txt color={PAPER} style={{ fontFamily: font.display, fontSize: full ? 68 : 54, lineHeight: full ? 68 : 56, letterSpacing: -1.2 }}>
-              Learn to code,{'\n'}
-              <Txt color={brand.primary} style={{ fontFamily: font.displayItalic, fontSize: full ? 68 : 54, lineHeight: full ? 68 : 56 }}>one small step</Txt> a day.
+            <Txt color={PAPER} accessibilityRole="header" style={{ fontFamily: font.display, fontSize: full ? 56 : 46, lineHeight: full ? 60 : 50, letterSpacing: full ? -1.8 : -1.4 }}>
+              Learn to code,{'\n'}one small step a day.
             </Txt>
             <Txt color={PAPER_DIM} style={{ fontFamily: font.regular, fontSize: 17, lineHeight: 26, maxWidth: 480 }}>
               Five-minute lessons, real practice and an AI mentor that knows the lesson you are on. Built for students and freshers starting a tech career.
@@ -90,7 +87,7 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
           <View style={{ height: 1, backgroundColor: RULE }} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18 }}>
             {TRACKS.map((t, i) => (
-              <Txt key={t} variant="overline" color={i === 0 ? PAPER : PAPER_DIM}>{t}</Txt>
+              <Txt key={t} variant="title" color={i === 0 ? PAPER : PAPER_DIM} style={{ fontSize: 14 }}>{t}</Txt>
             ))}
           </View>
         </View>

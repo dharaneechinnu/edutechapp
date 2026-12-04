@@ -92,17 +92,17 @@ function Quiz({ set, lesson }: { set: ExerciseSet; lesson?: string }) {
 
           {q.kind === 'mcq' && q.code ? (
             <View style={{ marginTop: 18, borderRadius: 12, backgroundColor: '#17160F', padding: 16, gap: 4 }}>
-              {q.code.map((l, k) => <Txt key={k} style={{ color: '#E9E4D6', fontFamily: font.monoRegular, fontSize: 15 }}>{l}</Txt>)}
+              {q.code.map((l, k) => <Txt key={k} style={{ color: '#E9E4D6', fontFamily: font.code, fontSize: 15 }}>{l}</Txt>)}
             </View>
           ) : null}
 
           {q.kind === 'fill' ? (
             <View style={{ marginTop: 18, borderRadius: 12, backgroundColor: '#17160F', padding: 18, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }}>
-              <Txt style={{ color: '#E9E4D6', fontFamily: font.monoRegular, fontSize: 16 }}>{q.before}</Txt>
+              <Txt style={{ color: '#E9E4D6', fontFamily: font.code, fontSize: 16 }}>{q.before}</Txt>
               <View style={{ minWidth: 44, height: 34, marginHorizontal: 4, paddingHorizontal: 8, borderRadius: 8, borderWidth: 2, borderStyle: pick === null ? 'dashed' : 'solid', borderColor: pick === null ? '#475467' : checked ? (right ? brand.green : '#F97066') : brand.primary, alignItems: 'center', justifyContent: 'center' }}>
-                <Txt style={{ color: '#FFFFFF', fontFamily: font.monoRegular, fontSize: 16 }}>{pick === null ? ' ' : q.options[pick]}</Txt>
+                <Txt style={{ color: '#FFFFFF', fontFamily: font.code, fontSize: 16 }}>{pick === null ? ' ' : q.options[pick]}</Txt>
               </View>
-              <Txt style={{ color: '#E9E4D6', fontFamily: font.monoRegular, fontSize: 16 }}>{q.after}</Txt>
+              <Txt style={{ color: '#E9E4D6', fontFamily: font.code, fontSize: 16 }}>{q.after}</Txt>
             </View>
           ) : null}
         </Animated.View>
@@ -129,7 +129,7 @@ function Quiz({ set, lesson }: { set: ExerciseSet; lesson?: string }) {
                   <Txt variant="caption" style={{ fontFamily: font.bold }}>{String.fromCharCode(65 + k)}</Txt>
                 </View>
               ) : null}
-              <Txt variant="bodyStrong" style={[{ fontSize: 16 }, q.kind === 'fill' ? { fontFamily: font.monoRegular } : null, q.kind === 'mcq' ? { flex: 1 } : null]}>{o}</Txt>
+              <Txt variant="bodyStrong" style={[{ fontSize: 16 }, q.kind === 'fill' ? { fontFamily: font.code } : null, q.kind === 'mcq' ? { flex: 1 } : null]}>{o}</Txt>
             </Pressable>
           ))}
         </View>

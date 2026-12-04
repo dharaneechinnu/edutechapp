@@ -27,19 +27,19 @@ export type IconName = React.ComponentProps<typeof Feather>['name'];
 
 // ---------- text ----------
 type Variant = 'display' | 'h1' | 'h2' | 'h3' | 'title' | 'body' | 'bodyStrong' | 'small' | 'caption' | 'overline' | 'mono';
-// Serif for headlines (h1 and up), Plex Sans for reading, Plex Mono for labels and numbers.
+// One family. Hierarchy comes from weight and size steps, not from switching typefaces.
 const variants: Record<Variant, TextStyle> = {
-  display: { fontFamily: font.display, fontSize: 44, lineHeight: 46, letterSpacing: -0.6 },
-  h1: { fontFamily: font.display, fontSize: 36, lineHeight: 40, letterSpacing: -0.4 },
-  h2: { fontFamily: font.display, fontSize: 28, lineHeight: 32, letterSpacing: -0.2 },
+  display: { fontFamily: font.display, fontSize: 36, lineHeight: 40, letterSpacing: -0.9 },
+  h1: { fontFamily: font.display, fontSize: 30, lineHeight: 34, letterSpacing: -0.7 },
+  h2: { fontFamily: font.bold, fontSize: 22, lineHeight: 27, letterSpacing: -0.4 },
   h3: { fontFamily: font.semibold, fontSize: 17, lineHeight: 23, letterSpacing: -0.2 },
   title: { fontFamily: font.semibold, fontSize: 15, lineHeight: 20 },
   body: { fontFamily: font.regular, fontSize: 15, lineHeight: 23 },
   bodyStrong: { fontFamily: font.medium, fontSize: 15, lineHeight: 21 },
   small: { fontFamily: font.regular, fontSize: 13, lineHeight: 19 },
   caption: { fontFamily: font.medium, fontSize: 12, lineHeight: 16 },
-  overline: { fontFamily: font.mono, fontSize: 11, lineHeight: 14, letterSpacing: 1.3, textTransform: 'uppercase' },
-  mono: { fontFamily: font.monoRegular, fontSize: 12.5, lineHeight: 17 },
+  overline: { fontFamily: font.label, fontSize: 12.5, lineHeight: 16, letterSpacing: 0.1 },
+  mono: { fontFamily: font.code, fontSize: 13, lineHeight: 18 },
 };
 
 export function Txt({
@@ -215,22 +215,21 @@ export function BackHeader({ title, right, onBack }: { title?: string; right?: R
 
 export function SectionHeader({ title, action, onAction, style, index }: { title: string; action?: string; onAction?: () => void; style?: StyleProp<ViewStyle>; index?: string }) {
   const c = useColors();
-  // Editorial section head: optional mono index, serif title, a hairline, and a mono action.
+  // Section head: the title and an optional action. `index` is kept for callers whose order carries meaning.
   return (
-    <View style={[{ marginTop: 34, marginBottom: 14, gap: 10 }, style]}>
-      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
-        <Row gap={10} style={{ alignItems: 'baseline', flexShrink: 1 }}>
-          {index ? <Txt variant="overline" color={c.primaryText}>{index}</Txt> : null}
-          <Txt variant="h2" style={{ fontSize: 26, lineHeight: 30 }} accessibilityRole="header">{title}</Txt>
+    <View style={[{ marginTop: 32, marginBottom: 12 }, style]}>
+      <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <Row gap={8} style={{ alignItems: 'baseline', flexShrink: 1 }}>
+          {index ? <Txt variant="overline" muted>{index}</Txt> : null}
+          <Txt variant="h2" accessibilityRole="header">{title}</Txt>
         </Row>
         {action ? (
-          <Pressable onPress={onAction} hitSlop={10} accessibilityRole="button" accessibilityLabel={action} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingBottom: 4 }}>
-            <Txt variant="overline" color={c.text}>{action}</Txt>
-            <Feather name="arrow-up-right" size={13} color={c.text} />
+          <Pressable onPress={onAction} hitSlop={10} accessibilityRole="button" accessibilityLabel={action} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+            <Txt variant="title" color={c.primaryText} style={{ fontSize: 14 }}>{action}</Txt>
+            <Feather name="chevron-right" size={16} color={c.primaryText} />
           </Pressable>
         ) : null}
       </Row>
-      <View style={{ height: 1, backgroundColor: c.line }} />
     </View>
   );
 }
@@ -255,7 +254,7 @@ export function Chip({ label, selected, onPress, icon }: { label: string; select
       }}
     >
       {icon ? <Feather name={icon} size={15} color={selected ? c.bg : c.text} /> : null}
-      <Txt variant="mono" color={selected ? c.bg : c.text2} style={{ fontSize: 12.5, fontFamily: font.mono }}>{label}</Txt>
+      <Txt variant="title" color={selected ? c.bg : c.text2} style={{ fontSize: 13.5 }}>{label}</Txt>
     </Tap>
   );
 }
@@ -285,7 +284,7 @@ export function Pill({ label, bg, fg, icon }: { label: string; bg: string; fg: s
   return (
     <View style={{ alignSelf: 'flex-start', height: 24, paddingHorizontal: 8, borderRadius: radius.sm - 2, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
       {icon ? <Feather name={icon} size={11} color={fg} /> : null}
-      <Txt variant="overline" color={fg} style={{ fontSize: 10.5, letterSpacing: 0.8 }}>{label}</Txt>
+      <Txt variant="overline" color={fg} style={{ fontSize: 12 }}>{label}</Txt>
     </View>
   );
 }

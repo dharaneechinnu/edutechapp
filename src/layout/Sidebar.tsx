@@ -46,7 +46,7 @@ export function Sidebar({ full }: { full: boolean }) {
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingVertical: 18, paddingHorizontal: full ? 14 : 12, gap: 4 }} showsVerticalScrollIndicator={false}>
         <Pressable onPress={() => router.navigate('/home')} accessibilityRole="link" accessibilityLabel="Curiomate home" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: full ? 6 : 2, marginBottom: 18 }}>
           <LogoMark size={32} />
-          {full ? <Txt style={{ fontFamily: font.display, fontSize: 26, lineHeight: 30, color: c.text }}>Curiomate</Txt> : null}
+          {full ? <Txt style={{ fontFamily: font.display, fontSize: 21, lineHeight: 26, letterSpacing: -0.4, color: c.text }}>Curiomate</Txt> : null}
         </Pressable>
 
         <NavButton
@@ -83,8 +83,8 @@ export function Sidebar({ full }: { full: boolean }) {
             <View style={{ flex: 1, gap: 2 }}>
               <Txt variant="title" numberOfLines={1}>{state.name || 'Learner'}</Txt>
               <Txt variant="caption" muted>
-                <Txt variant="caption" color={c.primaryText} style={{ fontFamily: font.mono, fontSize: 11 }}>{streak}D STREAK</Txt>
-                <Txt variant="caption" muted style={{ fontFamily: font.mono, fontSize: 11 }}> · {state.xp} XP</Txt>
+                <Txt variant="caption" color={c.primaryText} style={{ fontFamily: font.label }}>{streak}-day streak</Txt>
+                <Txt variant="caption" muted> · {state.xp} XP</Txt>
               </Txt>
             </View>
           ) : null}
@@ -95,7 +95,7 @@ export function Sidebar({ full }: { full: boolean }) {
 }
 
 function Group({ label }: { label: string }) {
-  return <Txt variant="overline" muted style={{ fontSize: 10.5, marginTop: 6, marginBottom: 6, marginLeft: 12 }}>{label}</Txt>;
+  return <Txt variant="overline" muted style={{ marginTop: 10, marginBottom: 4, marginLeft: 12 }}>{label}</Txt>;
 }
 
 function NavItem({ item, active, full }: { item: Item; active: boolean; full: boolean }) {
@@ -114,10 +114,8 @@ function NavItem({ item, active, full }: { item: Item; active: boolean; full: bo
       title={full ? undefined : item.label}
       style={{ height: 42, borderRadius: 8, flexDirection: 'row', alignItems: 'center', justifyContent: full ? 'flex-start' : 'center', gap: 12, paddingHorizontal: full ? 12 : 0, backgroundColor: active ? c.surface2 : hover ? c.surface2 : 'transparent' }}
     >
-      {/* Vermilion tick marks the current section. */}
-      {active ? <View style={{ position: 'absolute', left: 0, top: 11, bottom: 11, width: 2, backgroundColor: brand.primary }} /> : null}
       <View>
-        <Feather name={item.icon} size={19} color={fg} />
+        <Feather name={item.icon} size={19} color={active ? c.primaryText : fg} />
         {item.badge && !full ? <View style={{ position: 'absolute', top: -3, right: -4, width: 9, height: 9, borderRadius: 5, backgroundColor: brand.orangeBright, borderWidth: 2, borderColor: c.surface }} /> : null}
       </View>
       {full ? <Txt variant="title" color={fg} style={{ flex: 1, fontFamily: active ? font.semibold : font.medium, fontSize: 14.5 }}>{item.label}</Txt> : null}

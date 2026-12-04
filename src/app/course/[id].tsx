@@ -61,8 +61,8 @@ export default function CourseScreen() {
         ).map(([icon, label, v, bg, fg]) => (
           <View key={label} style={{ flex: 1, borderWidth: 1, borderColor: c.line, borderRadius: radius.md, backgroundColor: c.surface, padding: 12, gap: 6 }}>
             <Feather name={icon} size={16} color={fg} />
-            <Txt style={{ fontFamily: font.display, fontSize: 30, lineHeight: 32, color: c.text }}>{v}</Txt>
-            <Txt variant="overline" muted style={{ fontSize: 10 }}>{label}</Txt>
+            <Txt style={{ fontFamily: font.display, fontSize: 26, lineHeight: 30, color: c.text }}>{v}</Txt>
+            <Txt variant="caption" muted>{label}</Txt>
           </View>
         ))}
       </Row>
@@ -89,16 +89,13 @@ export default function CourseScreen() {
             </Row>
             <FadeIn style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 40 : 18, marginTop: wide ? 36 : 22, alignItems: wide ? 'flex-end' : 'stretch' }}>
               <View style={{ flex: wide ? 1 : undefined, gap: 14 }}>
-                <Txt variant="overline" color={brand.orangeBright}>{course.tag} · {course.level} · {course.modules.length} modules</Txt>
-                <Txt color={brand.paper} style={{ fontFamily: font.display, fontSize: wide ? 60 : 40, lineHeight: wide ? 62 : 43, letterSpacing: -1 }}>{course.title}</Txt>
-                <Row gap={18} style={{ flexWrap: 'wrap' }}>
-                  {[`${course.lessons} lessons`, course.hours, `${course.mix[2]} hands-on activities`].map((label) => (
-                    <Txt key={label} variant="overline" color="rgba(242,239,230,0.62)">{label}</Txt>
-                  ))}
-                </Row>
+                <Txt color={brand.paper} accessibilityRole="header" style={{ fontFamily: font.display, fontSize: wide ? 44 : 32, lineHeight: wide ? 48 : 36, letterSpacing: wide ? -1.3 : -0.9 }}>{course.title}</Txt>
+                <Txt color="rgba(242,239,230,0.72)" style={{ fontFamily: font.medium, fontSize: 15, lineHeight: 21 }}>
+                  {[course.tag, course.level, `${course.modules.length} modules`, `${course.lessons} lessons`, course.hours, `${course.mix[2]} hands-on activities`].join('  ·  ')}
+                </Txt>
                 <Row gap={12} style={{ marginTop: 6, maxWidth: 560 }}>
                   <View style={{ flex: 1 }}><ProgressBar value={pct} height={3} track="rgba(242,239,230,0.14)" /></View>
-                  <Txt variant="overline" color={brand.paper}>{course.done}/{course.lessons} · {Math.round(pct * 100)}%</Txt>
+                  <Txt variant="overline" color={brand.paper}>{course.done} of {course.lessons} done · {Math.round(pct * 100)}%</Txt>
                 </Row>
               </View>
               {wide ? (
@@ -119,7 +116,7 @@ export default function CourseScreen() {
             const on = tab === t;
             return (
               <Pressable key={t} onPress={() => setTab(t)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ height: 46, justifyContent: 'center' }}>
-                <Txt variant="overline" color={on ? c.text : c.muted} style={{ fontSize: 12 }}>{t}</Txt>
+                <Txt variant="title" color={on ? c.text : c.muted} style={{ fontSize: 15 }}>{t[0].toUpperCase() + t.slice(1)}</Txt>
                 {on ? <View style={{ position: 'absolute', left: 0, right: 0, bottom: -1, height: 2, backgroundColor: brand.primary }} /> : null}
               </Pressable>
             );
@@ -133,8 +130,8 @@ export default function CourseScreen() {
               {course.modules.map((m, mi) => (
                 <View key={m.title}>
                   <Row gap={10} style={{ marginBottom: 10, alignItems: 'baseline' }}>
-                    <Txt variant="overline" color={c.primaryText}>M{String(mi + 1).padStart(2, '0')}</Txt>
-                    <Txt variant="h2" style={{ fontSize: 22, lineHeight: 26 }}>{m.title}</Txt>
+                    <Txt variant="h2" style={{ flexShrink: 1 }}>{m.title}</Txt>
+                    <Txt variant="overline" muted>Module {mi + 1}</Txt>
                   </Row>
                   <Card style={{ overflow: 'hidden' }}>
                     {m.lessons.map((l, li) => {
@@ -147,15 +144,15 @@ export default function CourseScreen() {
                           onPress={() => (locked ? toast('Finish the lesson before this to unlock') : openLesson(l))}
                           accessibilityRole="button"
                           accessibilityLabel={`${l.title}, ${typeLabel[l.type]}, ${l.state}`}
-                          style={({ pressed }) => ({ minHeight: 64, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 14, borderTopWidth: li ? 1 : 0, borderTopColor: c.lineSoft, borderLeftWidth: 2, borderLeftColor: current ? brand.primary : 'transparent', backgroundColor: current ? c.sel : pressed ? c.surface2 : 'transparent' })}
+                          style={({ pressed }) => ({ minHeight: 64, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 14, borderTopWidth: li ? 1 : 0, borderTopColor: c.lineSoft, backgroundColor: current ? c.sel : pressed ? c.surface2 : 'transparent' })}
                         >
                           {/* Table-of-contents row: lesson number, title, type and length, status. */}
-                          <Txt variant="mono" color={current ? c.primaryText : c.dim} style={{ width: 24, fontSize: 13, fontFamily: font.mono }}>{String(firstNumber[mi] + li).padStart(2, '0')}</Txt>
+                          <Txt variant="mono" color={current ? c.primaryText : c.dim} style={{ width: 24, fontSize: 13, fontFamily: font.label }}>{String(firstNumber[mi] + li).padStart(2, '0')}</Txt>
                           <View style={{ flex: 1, gap: 4 }}>
                             <Txt variant="title" color={locked ? c.muted : c.text} style={{ fontSize: 15.5 }}>{l.title}</Txt>
                             <Row gap={6}>
                               <Feather name={typeIcon[l.type]} size={11} color={locked ? c.dim : typeColor[l.type]} />
-                              <Txt variant="overline" muted style={{ fontSize: 10.5, letterSpacing: 0.8 }}>{typeLabel[l.type]} · {l.meta}</Txt>
+                              <Txt variant="caption" muted>{typeLabel[l.type]} · {l.meta}</Txt>
                             </Row>
                           </View>
                           {done ? (
@@ -166,7 +163,7 @@ export default function CourseScreen() {
                             <Feather name="lock" size={15} color={c.dim} />
                           ) : (
                             <Row gap={6} style={{ height: 30, paddingHorizontal: 12, borderRadius: radius.sm, backgroundColor: current ? brand.primary : 'transparent', borderWidth: current ? 0 : 1, borderColor: c.line }}>
-                              <Txt variant="overline" color={current ? '#FFFFFF' : c.text} style={{ fontSize: 10.5 }}>{current ? 'Continue' : 'Start'}</Txt>
+                              <Txt variant="title" color={current ? '#FFFFFF' : c.text} style={{ fontSize: 13.5 }}>{current ? 'Continue' : 'Start'}</Txt>
                               <Feather name="arrow-right" size={12} color={current ? '#FFFFFF' : c.text} />
                             </Row>
                           )}

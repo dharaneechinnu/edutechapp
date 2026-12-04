@@ -7,8 +7,8 @@ The same theme drives the Android, iOS and web apps (`src/theme/tokens.ts` + `sr
 ## Principles
 
 1. **Paper and ink, one accent.** Warm paper backgrounds, near-black ink text. Vermilion is the only loud colour and means *"you are here / do this next"*: today's bar, the current lesson, progress, the Practise button.
-2. **Type does the work, not decoration.** A serif for headlines, a sans for reading, a mono for labels and numbers. No gradients, no glows, no drop shadows.
-3. **Things are numbered.** Sections (`01 Today's plan`), modules (`M01`), lessons (`01`, `02`…) and sign-in steps (`01 / 02`) are numbered like a table of contents, so learners always know where they are.
+2. **Type does the work, not decoration.** One legible family in clear weight steps. No gradients, no glows, no drop shadows.
+3. **Number only real sequences.** Lessons and today's plan are numbered because their order matters; page sections are not.
 4. **Hairlines, not blobs.** Cards are flat with 1px rules and small radii (6–14px). Icons sit on outlined tiles, not pastel circles.
 5. **Show code, not stock photos.** Sign-in shows a real editor card (`pointers.cpp`) instead of a photo; course pages open with an ink title band.
 
@@ -25,18 +25,32 @@ The same theme drives the Android, iOS and web apps (`src/theme/tokens.ts` + `sr
 
 Token names (`purple`, `orange`) are kept from the old palette so no screen had to change its imports; only their values changed.
 
-| Type | Font | Where |
+### Typography
+
+One family: **Atkinson Hyperlegible Next**, by the Braille Institute. It was chosen for a reason that matters here, not for looks: it keeps easily confused characters apart (`0` and `O`, `1`, `l` and `I`, `rn` and `m`). People learning to read and write code, often on small phones, are exactly who that helps. Code uses its sister face, **Atkinson Hyperlegible Mono**.
+
+| Role | Font | Where |
 | --- | --- | --- |
-| Display / h1 / h2 | Instrument Serif (italic for one emphasised word) | Greetings, screen titles, section titles, big numbers |
-| Body, h3, buttons | IBM Plex Sans | Everything you read |
-| Overline, mono | IBM Plex Mono, uppercase, tracked | Labels, dates, counts, lesson types, code |
+| `display`, `h1` | Next ExtraBold 800, tight tracking | Greetings, screen and course titles, big numbers |
+| `h2`, `h3`, `title` | Next Bold / SemiBold | Section titles, card titles, buttons |
+| `body`, `small`, `caption` | Next Regular / Medium | Everything you read |
+| `overline` (`font.label`) | Next SemiBold, sentence case | Short labels and metadata |
+| `mono` (`font.code`) | Hyperlegible Mono | **Code only**: snippets, editors, exercises, file names |
+
+Rules (from the impeccable design skill's checks):
+
+- **No second display face.** Hierarchy comes from weight and size steps. We dropped Instrument Serif and IBM Plex: both are on its list of fonts AI tools reach for by default.
+- **No monospace as decoration.** Mono is for code, not for "technical-looking" labels.
+- **No kicker labels above headings** ("01 / 02 — Sign in", a date above the greeting). Context goes under the heading.
+- **No ALL-CAPS tracked labels.**
+- **No coloured bar down one side of a card.** Use a full border or a tint.
 
 ## Components
 
 - **Button:** primary is ink with paper text and a → arrow; `fill` gives it a brand colour (used by in-app messages). Vermilion is kept for small "Start" actions and the Practise button.
-- **SectionHeader:** mono index + serif title + hairline + mono action `SEE ALL ↗`.
-- **Chip / Pill / tabs:** mono uppercase, square-ish; the active tab has a 2px vermilion underline.
-- **Sidebar and tab bar:** the active item gets a 2px vermilion tick; labels in mono on phones.
+- **SectionHeader:** bold title and a `See all ›` action.
+- **Chip / Pill / tabs:** sentence case, square-ish; the active tab has a 2px vermilion underline.
+- **Sidebar and tab bar:** the active item gets a tinted background and a vermilion icon.
 - **LogoMark:** an open bracket with a vermilion cursor.
 
 ## Not done yet

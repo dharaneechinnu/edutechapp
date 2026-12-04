@@ -97,19 +97,24 @@ export const dark: Palette = {
   overlay: 'rgba(0,0,0,0.62)',
 };
 
+/**
+ * One family, chosen for a reason: Atkinson Hyperlegible Next (Braille Institute) keeps easily confused
+ * characters distinct (0/O, 1/l/I, rn/m), which matters to people learning to read and write code,
+ * often on small, low-cost phones. Headlines use its ExtraBold; there is no second display face.
+ * Its mono sibling is used only for real code, never as decoration.
+ */
 export const font = {
-  regular: 'IBMPlexSans_400Regular',
-  medium: 'IBMPlexSans_500Medium',
-  semibold: 'IBMPlexSans_600SemiBold',
-  bold: 'IBMPlexSans_700Bold',
-  /** Headlines. A single weight: size and italics do the work. */
-  display: 'InstrumentSerif_400Regular',
-  displayItalic: 'InstrumentSerif_400Regular_Italic',
-  displayMedium: 'InstrumentSerif_400Regular',
-  /** Labels, counts, timestamps and code. */
-  mono: 'IBMPlexMono_500Medium',
-  monoRegular: 'IBMPlexMono_400Regular',
-  monoBold: 'IBMPlexMono_600SemiBold',
+  regular: 'AtkinsonHyperlegibleNext_400Regular',
+  medium: 'AtkinsonHyperlegibleNext_500Medium',
+  semibold: 'AtkinsonHyperlegibleNext_600SemiBold',
+  bold: 'AtkinsonHyperlegibleNext_700Bold',
+  /** Headlines and big numbers. */
+  display: 'AtkinsonHyperlegibleNext_800ExtraBold',
+  /** Short labels, counts and metadata. */
+  label: 'AtkinsonHyperlegibleNext_600SemiBold',
+  /** Code only: snippets, editors, exercises. */
+  code: 'AtkinsonHyperlegibleMono_400Regular',
+  codeBold: 'AtkinsonHyperlegibleMono_600SemiBold',
 };
 
 export const radius = { sm: 6, md: 10, lg: 12, xl: 14, pill: 999 };

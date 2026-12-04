@@ -286,7 +286,7 @@ function Banner({ m, onClick, onDismiss }: ViewProps) {
       <Pressable
         onPress={hasLink ? onClick : undefined}
         accessibilityRole={hasLink ? 'button' : 'text'}
-        style={{ flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: c.surface, borderRadius: 18, padding: 12, paddingRight: 44, borderLeftWidth: 5, borderLeftColor: t.main, shadowColor: '#000', shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } }}
+        style={{ flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: c.surface, borderRadius: 14, padding: 12, paddingRight: 44, borderWidth: 1, borderColor: t.main, shadowColor: '#000', shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } }}
       >
         {m.image ? (
           <Image source={{ uri: m.image }} contentFit="cover" style={{ width: 44, height: 44, borderRadius: 12 }} />
