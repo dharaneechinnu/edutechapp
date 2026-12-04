@@ -64,6 +64,7 @@ INSTALLED_APPS = [
     "certificates",  # course certificates: designs, auto / manual release, verify page
     "ai_providers",  # AI providers (Claude, ChatGPT, DeepSeek, Grok, Gemini…): encrypted keys, failover
     "mentor",        # the AI coding mentor in the app
+    "cohorts",       # batches of learners taking a course together: sessions, updates, leaderboard
     "content",       # courses, lessons, reels, notes, activities
     "engagement",    # likes, shares, comments, saves, progress
     "cms",           # staff-only API for the CMS
