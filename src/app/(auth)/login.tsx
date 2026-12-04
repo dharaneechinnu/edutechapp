@@ -52,9 +52,9 @@ export default function Login() {
               <Row gap={10} style={{ justifyContent: 'space-between' }}>
                 <Row gap={10}>
                   <LogoMark size={30} />
-                  <Txt style={{ fontFamily: font.display, fontSize: 24, lineHeight: 28 }}>Curiomate</Txt>
+                  <Txt style={{ fontFamily: font.display, fontSize: 21, lineHeight: 26, letterSpacing: -0.4 }}>Curiomate</Txt>
                 </Row>
-                <Txt variant="overline" muted>Learn to code</Txt>
+                <Txt variant="small" muted>Learn to code</Txt>
               </Row>
             </FadeIn>
 
@@ -65,15 +65,12 @@ export default function Login() {
         )}
 
         <FadeIn delay={120} style={{ marginTop: 30, gap: 10 }}>
-          <Txt variant="overline" color={c.primaryText}>01 / 02 — Sign in</Txt>
-          <Txt variant="h1" style={{ fontSize: 40, lineHeight: 42 }}>
-            Welcome to{'\n'}<Txt variant="h1" style={{ fontFamily: font.displayItalic, fontSize: 40, lineHeight: 42 }}>Curiomate.</Txt>
-          </Txt>
+          <Txt variant="h1" accessibilityRole="header">Sign in to Curiomate</Txt>
           <Txt muted>Sign in or sign up with your mobile number. No password needed.</Txt>
         </FadeIn>
 
         <FadeIn delay={180} style={{ marginTop: 28, gap: 8 }}>
-          <Txt variant="overline" color={c.text2}>Mobile number</Txt>
+          <Txt variant="title" color={c.text2} style={{ fontSize: 14 }}>Mobile number</Txt>
           <Row
             gap={10}
             style={{
@@ -86,7 +83,7 @@ export default function Login() {
               paddingRight: 8,
             }}
           >
-            <Txt style={{ fontFamily: font.mono, fontSize: 16, color: c.muted }}>+91</Txt>
+            <Txt style={{ fontFamily: font.label, fontSize: 16, color: c.muted }}>+91</Txt>
             <View style={{ width: 1, height: 24, backgroundColor: c.line }} />
             <TextInput
               value={phone}
@@ -104,7 +101,7 @@ export default function Login() {
               accessibilityLabel="Mobile number"
               returnKeyType="done"
               onSubmitEditing={send}
-              style={{ flex: 1, minWidth: 0, height: 52, color: c.text, fontSize: 18, fontFamily: font.mono, letterSpacing: 1.2 }}
+              style={{ flex: 1, minWidth: 0, height: 52, color: c.text, fontSize: 18, fontFamily: font.label, letterSpacing: 0.6 }}
             />
             {valid ? (
               <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: brand.green, alignItems: 'center', justifyContent: 'center' }}>

@@ -68,14 +68,11 @@ export default function Home() {
 
   return (
     <Screen bottomSpace={110} refreshControl={source === 'sample' ? undefined : <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={brand.primary} colors={[brand.primary]} />}>
-      {/* Masthead: date in mono, a serif greeting with the learner's first name in italics. */}
+      {/* Greeting first; the date sits under it as context, not above it as a label. */}
       <Row gap={12} style={{ alignItems: 'flex-start' }}>
-        <View style={{ flex: 1, gap: 8 }}>
-          <Txt variant="overline" color={c.primaryText}>{today}</Txt>
-          <Txt variant="h1" style={{ fontSize: wide ? 48 : 36, lineHeight: wide ? 50 : 39 }} accessibilityRole="header">
-            {greet},{' '}
-            <Txt variant="h1" style={{ fontFamily: font.displayItalic, fontSize: wide ? 48 : 36, lineHeight: wide ? 50 : 39 }}>{first}.</Txt>
-          </Txt>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Txt variant={wide ? 'display' : 'h1'} accessibilityRole="header" style={wide ? undefined : { fontSize: 26, lineHeight: 30 }}>{greet}, {first}</Txt>
+          <Txt variant="small" muted>{today}</Txt>
         </View>
         {wide ? null : (
           <Pressable onPress={() => router.navigate('/settings')} accessibilityRole="button" accessibilityLabel="Open settings">
@@ -103,7 +100,7 @@ export default function Home() {
       <View style={wide ? { flexDirection: 'row', gap: 28, alignItems: 'flex-start', marginTop: 8 } : undefined}>
       <View style={wide ? { flex: 1.6, minWidth: 0 } : undefined}>
       <View style={{ marginTop: 18 }}><NextSessionCard /></View>
-      <SectionHeader index="01" title="Today’s plan" style={{ marginTop: 26 }} />
+      <SectionHeader title="Today’s plan" style={{ marginTop: 26 }} />
       <FadeIn delay={80}>
         <Card style={{ overflow: 'hidden' }}>
           {plan.map((p, i) => {
@@ -112,17 +109,17 @@ export default function Home() {
             return (
               <Pressable key={p.title} onPress={p.go} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.lineSoft, backgroundColor: pressed ? c.surface2 : 'transparent' })}>
                 <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: done ? brand.green : current ? brand.primary : c.line, alignItems: 'center', justifyContent: 'center' }}>
-                  {done ? <Feather name="check" size={12} color={brand.green} /> : <Txt variant="overline" color={current ? c.primaryText : c.dim} style={{ fontSize: 10, letterSpacing: 0 }}>{i + 1}</Txt>}
+                  {done ? <Feather name="check" size={12} color={brand.green} /> : <Txt variant="caption" color={current ? c.primaryText : c.muted} style={{ fontFamily: font.bold }}>{i + 1}</Txt>}
                 </View>
                 <View style={{ flex: 1 }}>
                   <Txt variant="title" color={done ? c.muted : c.text} style={{ textDecorationLine: done ? 'line-through' : 'none' }}>{p.title}</Txt>
                   <Txt variant="caption" muted>
-                    <Txt variant="caption" color={done ? c.greenText : current ? c.primaryText : c.muted} style={{ fontFamily: font.mono, fontSize: 11.5 }}>{p.type.toUpperCase()}</Txt> · {p.meta}
+                    <Txt variant="caption" color={done ? c.greenText : current ? c.primaryText : c.muted} style={{ fontFamily: font.label }}>{p.type}</Txt> · {p.meta}
                   </Txt>
                 </View>
                 {current ? (
                   <Row gap={6} style={{ height: 30, paddingHorizontal: 12, borderRadius: 6, backgroundColor: brand.primary }}>
-                    <Txt variant="overline" color="#FFFFFF" style={{ fontSize: 10.5 }}>Start</Txt>
+                    <Txt variant="title" color="#FFFFFF" style={{ fontSize: 13.5 }}>Start</Txt>
                     <Feather name="arrow-right" size={12} color="#FFFFFF" />
                   </Row>
                 ) : !done ? (
@@ -174,7 +171,7 @@ export default function Home() {
 
       </View>
       <View style={wide ? { flex: 1, minWidth: 300 } : undefined}>
-      <SectionHeader index="02" title="Continue learning" action="See all" onAction={() => router.navigate('/library?tab=video')} style={wide ? { marginTop: 26 } : undefined} />
+      <SectionHeader title="Continue learning" action="See all" onAction={() => router.navigate('/library?tab=video')} style={wide ? { marginTop: 26 } : undefined} />
       <ScrollView
         horizontal={!wide}
         scrollEnabled={!wide}
@@ -208,7 +205,7 @@ export default function Home() {
       </View>
       </View>
 
-      <SectionHeader index="03" title="Recommended for you" />
+      <SectionHeader title="Recommended for you" />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         {picks.map((course) => (
           <Tap key={course.id} onPress={() => router.push(`/course/${course.id}`)} style={{ width: cell(wide ? cols : 2, 12) }} accessibilityRole="button" accessibilityLabel={course.title}>

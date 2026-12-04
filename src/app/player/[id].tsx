@@ -211,14 +211,14 @@ export default function Player() {
                 {course.code.lines.map((l, i) => (
                   <Row key={i} gap={12}>
                     <Txt variant="caption" color="#475467" style={{ width: 14, textAlign: 'right' }}>{i + 1}</Txt>
-                    <Txt style={{ color: '#E9E4D6', fontFamily: font.monoRegular, fontSize: 13.5 }}>{l}</Txt>
+                    <Txt style={{ color: '#E9E4D6', fontFamily: font.code, fontSize: 13.5 }}>{l}</Txt>
                   </Row>
                 ))}
               </View>
               {ran ? (
                 <View style={{ padding: 14, borderTopWidth: 1, borderTopColor: '#222C44', gap: 4 }}>
                   <Txt variant="overline" color="#47CD89">Output</Txt>
-                  <Txt style={{ color: '#F2EFE6', fontFamily: font.monoRegular, fontSize: 13.5 }}>{course.code.lines.at(-1)?.split('//')[1]?.trim() ?? 'Done'}</Txt>
+                  <Txt style={{ color: '#F2EFE6', fontFamily: font.code, fontSize: 13.5 }}>{course.code.lines.at(-1)?.split('//')[1]?.trim() ?? 'Done'}</Txt>
                 </View>
               ) : null}
             </View>

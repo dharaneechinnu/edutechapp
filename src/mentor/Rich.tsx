@@ -4,7 +4,7 @@ import { Txt } from '@/components/ui';
 import { useApp } from '@/store/AppStore';
 import { font } from '@/theme/tokens';
 
-const MONO = font.monoRegular;
+const MONO = font.code;
 
 /** Inline `code` in monospace; everything else as body text. */
 function Inline({ text, color }: { text: string; color?: string }) {

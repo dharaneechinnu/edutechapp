@@ -40,7 +40,7 @@ function TabBar({ state, navigation }: BarProps) {
       >
         <View style={{ position: 'absolute', top: -1, width: active ? 24 : 0, height: 2, backgroundColor: brand.primary }} />
         <Feather name={t.icon} size={21} color={active ? c.text : c.muted} />
-        <Txt variant="caption" color={active ? c.text : c.muted} style={{ fontSize: 10, fontFamily: font.mono, letterSpacing: 0.6, textTransform: 'uppercase' }}>{t.label}</Txt>
+        <Txt variant="caption" color={active ? c.text : c.muted} style={{ fontSize: 11.5, fontFamily: active ? font.bold : font.medium }}>{t.label}</Txt>
       </Pressable>
     );
   };
