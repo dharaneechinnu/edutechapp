@@ -144,10 +144,11 @@ export default function Otp() {
 
   return (
     <Screen scroll={false}>
-      <IconButton icon="chevron-left" label="Change number" onPress={() => router.back()} />
-      <Txt variant="h1" style={{ marginTop: 24, fontSize: 32, lineHeight: 36 }}>Enter the code</Txt>
-      <Txt muted style={{ marginTop: 8 }}>
-        Sent to <Txt style={{ fontFamily: font.semibold }}>+91 {phoneFmt}</Txt> ·{' '}
+      <IconButton icon="arrow-left" label="Change number" onPress={() => router.back()} />
+      {wide ? <View style={{ height: 110 }} /> : null}
+      <Txt variant="h1" style={{ marginTop: 28 }} accessibilityRole="header">Enter the code</Txt>
+      <Txt muted style={{ marginTop: 10 }}>
+        Sent to <Txt style={{ fontFamily: font.label }}>+91 {phoneFmt}</Txt> ·{' '}
         <Txt color={c.primaryText} style={{ fontFamily: font.semibold }} onPress={() => router.back()}>Change</Txt>
       </Txt>
 
@@ -165,14 +166,14 @@ export default function Otp() {
                 flex: 1,
                 height: len > 4 ? 56 : 64,
                 borderRadius: radius.md,
-                borderWidth: 1.5,
-                borderColor: bad ? c.danger : done ? brand.green : d ? brand.primary : active ? brand.primary : c.line,
+                borderWidth: active ? 1.5 : 1,
+                borderColor: bad ? c.danger : done ? brand.green : active ? brand.primary : d ? c.text : c.line,
                 backgroundColor: c.surface,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Txt variant="h1">{d ?? ''}</Txt>
+              {d ? <Txt style={{ fontFamily: font.label, fontSize: 26, color: c.text }}>{d}</Txt> : active ? <View style={{ width: 2, height: 26, backgroundColor: brand.primary }} /> : null}
             </View>
           );
         })}
@@ -184,14 +185,14 @@ export default function Otp() {
         ) : error ? (
           <Txt variant="title" color={c.danger} style={{ flex: 1 }} accessibilityLiveRegion="polite">{error}</Txt>
         ) : demoCode ? (
-          <Pressable onPress={paste} accessibilityRole="button" style={{ height: 36, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, justifyContent: 'center' }}>
-            <Txt variant="caption" style={{ fontFamily: font.semibold }}>Paste code from SMS</Txt>
+          <Pressable onPress={paste} accessibilityRole="button" style={{ height: 34, paddingHorizontal: 12, borderRadius: radius.sm, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, justifyContent: 'center' }}>
+            <Txt variant="overline" color={c.text2}>Paste code from SMS</Txt>
           </Pressable>
         ) : (
           <View />
         )}
         {resend > 0 ? (
-          <Txt variant="small" muted>Resend in 0:{String(resend).padStart(2, '0')}</Txt>
+          <Txt variant="mono" muted>Resend in 0:{String(resend).padStart(2, '0')}</Txt>
         ) : (
           <Pressable onPress={resendCode} accessibilityRole="button" hitSlop={8}>
             <Txt variant="title" color={c.primaryText}>Resend code</Txt>

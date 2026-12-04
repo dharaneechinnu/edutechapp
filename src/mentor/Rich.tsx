@@ -4,7 +4,7 @@ import { Txt } from '@/components/ui';
 import { useApp } from '@/store/AppStore';
 import { font } from '@/theme/tokens';
 
-const MONO = 'monospace';
+const MONO = font.code;
 
 /** Inline `code` in monospace; everything else as body text. */
 function Inline({ text, color }: { text: string; color?: string }) {
@@ -39,10 +39,10 @@ export function Rich({ text, color }: { text: string; color?: string }) {
       const lang = blocks[i + 1];
       const code = blocks[i + 2].replace(/\n$/, '');
       out.push(
-        <View key={`c${i}`} style={{ borderRadius: 14, backgroundColor: '#0B1220', overflow: 'hidden' }}>
+        <View key={`c${i}`} style={{ borderRadius: 12, backgroundColor: '#17160F', overflow: 'hidden' }}>
           {lang ? <Txt variant="caption" style={{ color: '#98A2B3', paddingHorizontal: 12, paddingTop: 8 }}>{lang}</Txt> : null}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 12 }}>
-            <Text selectable style={{ color: '#E4E7EC', fontFamily: MONO, fontSize: 13.5, lineHeight: 20 }}>{code}</Text>
+            <Text selectable style={{ color: '#E9E4D6', fontFamily: MONO, fontSize: 13.5, lineHeight: 20 }}>{code}</Text>
           </ScrollView>
         </View>,
       );

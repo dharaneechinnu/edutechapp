@@ -45,8 +45,8 @@ export function Sidebar({ full }: { full: boolean }) {
     <View role="navigation" accessibilityLabel="Main" style={{ width, backgroundColor: c.surface, borderRightWidth: 1, borderRightColor: c.lineSoft }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingVertical: 18, paddingHorizontal: full ? 14 : 12, gap: 4 }} showsVerticalScrollIndicator={false}>
         <Pressable onPress={() => router.navigate('/home')} accessibilityRole="link" accessibilityLabel="Curiomate home" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: full ? 6 : 2, marginBottom: 18 }}>
-          <LogoMark size={36} />
-          {full ? <Txt variant="h3" style={{ fontSize: 20 }}>Curiomate</Txt> : null}
+          <LogoMark size={32} />
+          {full ? <Txt style={{ fontFamily: font.display, fontSize: 21, lineHeight: 26, letterSpacing: -0.4, color: c.text }}>Curiomate</Txt> : null}
         </Pressable>
 
         <NavButton
@@ -78,12 +78,13 @@ export function Sidebar({ full }: { full: boolean }) {
           accessibilityLabel={`${state.name || 'Your profile'}, ${streak} day streak, ${state.xp} XP`}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: full ? 10 : 6, borderRadius: 16, backgroundColor: hover ? c.surface2 : 'transparent' }}
         >
-          <Image source={images.avatarUser} style={{ width: 38, height: 38, borderRadius: 19 }} />
+          <Image source={images.avatarUser} style={{ width: 36, height: 36, borderRadius: 8 }} />
           {full ? (
             <View style={{ flex: 1, gap: 2 }}>
               <Txt variant="title" numberOfLines={1}>{state.name || 'Learner'}</Txt>
               <Txt variant="caption" muted>
-                <Txt variant="caption" color={c.orangeText} style={{ fontFamily: font.bold }}>{streak}d streak</Txt> · {state.xp} XP
+                <Txt variant="caption" color={c.primaryText} style={{ fontFamily: font.label }}>{streak}-day streak</Txt>
+                <Txt variant="caption" muted> · {state.xp} XP</Txt>
               </Txt>
             </View>
           ) : null}
@@ -94,13 +95,13 @@ export function Sidebar({ full }: { full: boolean }) {
 }
 
 function Group({ label }: { label: string }) {
-  return <Txt variant="overline" muted style={{ fontSize: 10.5, marginTop: 6, marginBottom: 6, marginLeft: 12 }}>{label}</Txt>;
+  return <Txt variant="overline" muted style={{ marginTop: 10, marginBottom: 4, marginLeft: 12 }}>{label}</Txt>;
 }
 
 function NavItem({ item, active, full }: { item: Item; active: boolean; full: boolean }) {
   const { colors: c } = useApp();
   const [hover, setHover] = useState(false);
-  const fg = active ? c.primaryText : c.text2;
+  const fg = active ? c.text : c.muted;
   return (
     <Pressable
       onPress={() => router.navigate(item.href)}
@@ -111,16 +112,16 @@ function NavItem({ item, active, full }: { item: Item; active: boolean; full: bo
       accessibilityLabel={item.badge ? `${item.label}, ${item.badge} unread` : item.label}
       // @ts-expect-error `title` is a web-only prop (native tooltip on the icon rail).
       title={full ? undefined : item.label}
-      style={{ height: 44, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: full ? 'flex-start' : 'center', gap: 12, paddingHorizontal: full ? 12 : 0, backgroundColor: active ? c.sel : hover ? c.surface2 : 'transparent' }}
+      style={{ height: 42, borderRadius: 8, flexDirection: 'row', alignItems: 'center', justifyContent: full ? 'flex-start' : 'center', gap: 12, paddingHorizontal: full ? 12 : 0, backgroundColor: active ? c.surface2 : hover ? c.surface2 : 'transparent' }}
     >
       <View>
-        <Feather name={item.icon} size={19} color={fg} />
+        <Feather name={item.icon} size={19} color={active ? c.primaryText : fg} />
         {item.badge && !full ? <View style={{ position: 'absolute', top: -3, right: -4, width: 9, height: 9, borderRadius: 5, backgroundColor: brand.orangeBright, borderWidth: 2, borderColor: c.surface }} /> : null}
       </View>
-      {full ? <Txt variant="title" color={fg} style={{ flex: 1, fontFamily: active ? font.bold : font.semibold, fontSize: 14.5 }}>{item.label}</Txt> : null}
+      {full ? <Txt variant="title" color={fg} style={{ flex: 1, fontFamily: active ? font.semibold : font.medium, fontSize: 14.5 }}>{item.label}</Txt> : null}
       {item.badge && full ? (
-        <View style={{ minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, backgroundColor: brand.orangeBright, alignItems: 'center', justifyContent: 'center' }}>
-          <Txt variant="caption" color="#FFFFFF" style={{ fontFamily: font.bold, fontSize: 11 }}>{item.badge}</Txt>
+        <View style={{ minWidth: 22, height: 20, paddingHorizontal: 6, borderRadius: 4, backgroundColor: brand.primary, alignItems: 'center', justifyContent: 'center' }}>
+          <Txt variant="overline" color="#FFFFFF" style={{ fontSize: 10.5, letterSpacing: 0 }}>{item.badge}</Txt>
         </View>
       ) : null}
     </Pressable>
@@ -131,7 +132,7 @@ function NavButton({ full, label, icon, onPress, primary, tint }: { full: boolea
   const { colors: c } = useApp();
   const [hover, setHover] = useState(false);
   const bg = primary ? brand.primary : hover ? c.surface2 : 'transparent';
-  const fg = primary ? '#FFFFFF' : (tint ?? c.text2);
+  const fg = primary ? '#FFFFFF' : (tint ?? c.muted);
   return (
     <Pressable
       onPress={onPress}
@@ -143,7 +144,7 @@ function NavButton({ full, label, icon, onPress, primary, tint }: { full: boolea
       title={full ? undefined : label}
       style={{
         height: 44,
-        borderRadius: 12,
+        borderRadius: 8,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: full ? 'flex-start' : 'center',

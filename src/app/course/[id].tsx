@@ -1,6 +1,5 @@
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
@@ -13,7 +12,7 @@ import { useApp } from '@/store/AppStore';
 import { CourseCertificateCard } from '@/certificates/CourseCertificateCard';
 import { useContent } from '@/store/ContentStore';
 import { lessonHref } from '@/store/lessonRoute';
-import { brand, font } from '@/theme/tokens';
+import { brand, font, radius } from '@/theme/tokens';
 
 const typeIcon: Record<LessonType, IconName> = { video: 'play', doc: 'file-text', activity: 'code' };
 const typeLabel: Record<LessonType, string> = { video: 'Video', doc: 'Notes', activity: 'Activity' };
@@ -60,10 +59,10 @@ export default function CourseScreen() {
             ['code', 'Activities', course.mix[2], c.purpleSoft, c.purpleText],
           ] as [IconName, string, number, string, string][]
         ).map(([icon, label, v, bg, fg]) => (
-          <View key={label} style={{ flex: 1, height: 84, borderRadius: 18, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-            <Feather name={icon} size={18} color={fg} />
-            <Txt variant="h3" color={fg}>{v}</Txt>
-            <Txt variant="caption" color={fg}>{label}</Txt>
+          <View key={label} style={{ flex: 1, borderWidth: 1, borderColor: c.line, borderRadius: radius.md, backgroundColor: c.surface, padding: 12, gap: 6 }}>
+            <Feather name={icon} size={16} color={fg} />
+            <Txt style={{ fontFamily: font.display, fontSize: 26, lineHeight: 30, color: c.text }}>{v}</Txt>
+            <Txt variant="caption" muted>{label}</Txt>
           </View>
         ))}
       </Row>
@@ -75,53 +74,50 @@ export default function CourseScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: wide ? 56 : insets.bottom + 110 }}>
-        <View style={{ height: wide ? 260 : 300 }}>
-          <Image source={coverOf(course.id)} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" />
-          <LinearGradient colors={['rgba(5,8,15,0.45)', 'rgba(5,8,15,0)', 'rgba(5,8,15,0.55)']} locations={[0, 0.4, 1]} style={{ position: 'absolute', width: '100%', height: '100%' }} />
-          <Row style={{ position: 'absolute', top: insets.top + (wide ? 20 : 8), left: wide ? 32 : 16, right: wide ? 32 : 16, justifyContent: 'space-between' }}>
-            <IconButton icon="chevron-left" label="Back" bg="rgba(255,255,255,0.92)" color="#101828" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
-            <IconButton
-              icon="bookmark"
-              label={saved ? 'Remove from My List' : 'Save course'}
-              bg={saved ? brand.primary : 'rgba(255,255,255,0.92)'}
-              color={saved ? '#FFFFFF' : '#101828'}
-              onPress={() => toggleSave(`c:${course.id}`)}
-            />
-          </Row>
+        {/* Masthead: an ink band with the course as a title page. No stock-photo hero. */}
+        <View style={{ backgroundColor: brand.ink, paddingTop: insets.top + (wide ? 24 : 10), paddingBottom: wide ? 44 : 28 }}>
+          <View style={wide ? { width: '100%', maxWidth: CONTENT_MAX + 64, alignSelf: 'center', paddingHorizontal: 32 } : { paddingHorizontal: 20 }}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <IconButton icon="arrow-left" label="Back" bg="rgba(242,239,230,0.08)" color={brand.paper} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
+              <IconButton
+                icon="bookmark"
+                label={saved ? 'Remove from My List' : 'Save course'}
+                bg={saved ? brand.primary : 'rgba(242,239,230,0.08)'}
+                color={brand.paper}
+                onPress={() => toggleSave(`c:${course.id}`)}
+              />
+            </Row>
+            <FadeIn style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 40 : 18, marginTop: wide ? 36 : 22, alignItems: wide ? 'flex-end' : 'stretch' }}>
+              <View style={{ flex: wide ? 1 : undefined, gap: 14 }}>
+                <Txt color={brand.paper} accessibilityRole="header" style={{ fontFamily: font.display, fontSize: wide ? 44 : 32, lineHeight: wide ? 48 : 36, letterSpacing: wide ? -1.3 : -0.9 }}>{course.title}</Txt>
+                <Txt color="rgba(242,239,230,0.72)" style={{ fontFamily: font.medium, fontSize: 15, lineHeight: 21 }}>
+                  {[course.tag, course.level, `${course.modules.length} modules`, `${course.lessons} lessons`, course.hours, `${course.mix[2]} hands-on activities`].join('  ·  ')}
+                </Txt>
+                <Row gap={12} style={{ marginTop: 6, maxWidth: 560 }}>
+                  <View style={{ flex: 1 }}><ProgressBar value={pct} height={3} track="rgba(242,239,230,0.14)" /></View>
+                  <Txt variant="overline" color={brand.paper}>{course.done} of {course.lessons} done · {Math.round(pct * 100)}%</Txt>
+                </Row>
+              </View>
+              {wide ? (
+                <View style={{ width: 300, height: 190, borderRadius: 10, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(242,239,230,0.14)' }}>
+                  <Image source={coverOf(course.id)} style={{ width: '100%', height: '100%' }} contentFit="cover" accessibilityIgnoresInvertColors />
+                </View>
+              ) : null}
+            </FadeIn>
+          </View>
         </View>
 
         {/* Desktop: a centred column with the lessons on the left and a sticky summary on the right. */}
         <View style={wide ? { width: '100%', maxWidth: CONTENT_MAX + 64, alignSelf: 'center', paddingHorizontal: 32, flexDirection: 'row', gap: 28, alignItems: 'flex-start' } : undefined}>
         <View style={wide ? { flex: 1, minWidth: 0 } : undefined}>
-        <FadeIn style={{ marginTop: -44, paddingHorizontal: wide ? 0 : 16 }}>
-          <Card style={{ padding: 18, gap: 10 }}>
-            <Txt variant="overline" color={c.purpleText}>{course.tag} · {course.level}</Txt>
-            <Txt variant="h1" style={{ fontSize: 26, lineHeight: 31 }}>{course.title}</Txt>
-            <Row gap={16}>
-              {[
-                ['layers', `${course.lessons} lessons`],
-                ['clock', course.hours],
-              ].map(([icon, label]) => (
-                <Row key={label} gap={6}>
-                  <Feather name={icon as IconName} size={14} color={c.muted} />
-                  <Txt variant="small" muted>{label}</Txt>
-                </Row>
-              ))}
-            </Row>
-            <Row gap={10} style={{ marginTop: 4 }}>
-              <View style={{ flex: 1 }}><ProgressBar value={pct} /></View>
-              <Txt variant="caption" color={c.primaryText} style={{ fontFamily: font.bold }}>{course.done}/{course.lessons} done</Txt>
-            </Row>
-          </Card>
-        </FadeIn>
 
-        <Row gap={24} style={{ marginTop: 18, paddingHorizontal: wide ? 4 : 20, borderBottomWidth: 1, borderBottomColor: c.lineSoft }}>
+        <Row gap={24} style={{ marginTop: 8, paddingHorizontal: wide ? 0 : 20, borderBottomWidth: 1, borderBottomColor: c.line }}>
           {tabs.map((t) => {
             const on = tab === t;
             return (
               <Pressable key={t} onPress={() => setTab(t)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ height: 46, justifyContent: 'center' }}>
-                <Txt variant="title" color={on ? c.text : c.muted}>{t[0].toUpperCase() + t.slice(1)}</Txt>
-                {on ? <View style={{ position: 'absolute', left: 0, right: 0, bottom: -1, height: 3, borderRadius: 2, backgroundColor: brand.primary }} /> : null}
+                <Txt variant="title" color={on ? c.text : c.muted} style={{ fontSize: 15 }}>{t[0].toUpperCase() + t.slice(1)}</Txt>
+                {on ? <View style={{ position: 'absolute', left: 0, right: 0, bottom: -1, height: 2, backgroundColor: brand.primary }} /> : null}
               </Pressable>
             );
           })}
@@ -133,7 +129,10 @@ export default function CourseScreen() {
               <CourseCertificateCard course={course} />
               {course.modules.map((m, mi) => (
                 <View key={m.title}>
-                  <Txt variant="overline" muted style={{ marginLeft: 4, marginBottom: 8 }}>Module {mi + 1} · {m.title}</Txt>
+                  <Row gap={10} style={{ marginBottom: 10, alignItems: 'baseline' }}>
+                    <Txt variant="h2" style={{ flexShrink: 1 }}>{m.title}</Txt>
+                    <Txt variant="overline" muted>Module {mi + 1}</Txt>
+                  </Row>
                   <Card style={{ overflow: 'hidden' }}>
                     {m.lessons.map((l, li) => {
                       const locked = l.state === 'locked';
@@ -145,25 +144,28 @@ export default function CourseScreen() {
                           onPress={() => (locked ? toast('Finish the lesson before this to unlock') : openLesson(l))}
                           accessibilityRole="button"
                           accessibilityLabel={`${l.title}, ${typeLabel[l.type]}, ${l.state}`}
-                          style={({ pressed }) => ({ minHeight: 66, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: li ? 1 : 0, borderTopColor: c.lineSoft, backgroundColor: current ? c.sel : pressed ? c.surface2 : 'transparent' })}
+                          style={({ pressed }) => ({ minHeight: 64, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 14, borderTopWidth: li ? 1 : 0, borderTopColor: c.lineSoft, backgroundColor: current ? c.sel : pressed ? c.surface2 : 'transparent' })}
                         >
-                          <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: locked ? c.surface2 : typeColor[l.type], alignItems: 'center', justifyContent: 'center' }}>
-                            <Feather name={typeIcon[l.type]} size={17} color={locked ? c.muted : '#FFFFFF'} />
-                          </View>
-                          <View style={{ flex: 1, gap: 2 }}>
-                            <Txt variant="title" color={locked ? c.muted : c.text}>{firstNumber[mi] + li}. {l.title}</Txt>
-                            <Txt variant="caption" muted>{typeLabel[l.type]} · {l.meta}</Txt>
+                          {/* Table-of-contents row: lesson number, title, type and length, status. */}
+                          <Txt variant="mono" color={current ? c.primaryText : c.dim} style={{ width: 24, fontSize: 13, fontFamily: font.label }}>{String(firstNumber[mi] + li).padStart(2, '0')}</Txt>
+                          <View style={{ flex: 1, gap: 4 }}>
+                            <Txt variant="title" color={locked ? c.muted : c.text} style={{ fontSize: 15.5 }}>{l.title}</Txt>
+                            <Row gap={6}>
+                              <Feather name={typeIcon[l.type]} size={11} color={locked ? c.dim : typeColor[l.type]} />
+                              <Txt variant="caption" muted>{typeLabel[l.type]} · {l.meta}</Txt>
+                            </Row>
                           </View>
                           {done ? (
-                            <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: brand.green, alignItems: 'center', justifyContent: 'center' }}>
-                              <Feather name="check" size={13} color="#FFFFFF" />
+                            <View accessibilityLabel="Done" style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: brand.green, alignItems: 'center', justifyContent: 'center' }}>
+                              <Feather name="check" size={13} color={brand.green} />
                             </View>
                           ) : locked ? (
-                            <Feather name="lock" size={16} color={c.muted} />
+                            <Feather name="lock" size={15} color={c.dim} />
                           ) : (
-                            <View style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: brand.primary, justifyContent: 'center' }}>
-                              <Txt variant="caption" color="#FFFFFF" style={{ fontFamily: font.bold }}>Start</Txt>
-                            </View>
+                            <Row gap={6} style={{ height: 30, paddingHorizontal: 12, borderRadius: radius.sm, backgroundColor: current ? brand.primary : 'transparent', borderWidth: current ? 0 : 1, borderColor: c.line }}>
+                              <Txt variant="title" color={current ? '#FFFFFF' : c.text} style={{ fontSize: 13.5 }}>{current ? 'Continue' : 'Start'}</Txt>
+                              <Feather name="arrow-right" size={12} color={current ? '#FFFFFF' : c.text} />
+                            </Row>
                           )}
                         </Pressable>
                       );
