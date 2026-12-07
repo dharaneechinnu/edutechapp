@@ -25,10 +25,10 @@ export default function Dashboard() {
   const s = data.series
 
   const tiles = [
-    { label: 'Learners', value: t.learners, sub: `${t.active_today} active today`, icon: Users, bg: 'var(--primary-soft)', fg: 'var(--primary-text)' },
-    { label: 'Likes', value: t.likes, sub: `+${sum(s.likes)} in ${days} days`, icon: ThumbsUp, bg: 'var(--sel)', fg: 'var(--primary-text)' },
-    { label: 'Shares', value: t.shares, sub: `+${sum(s.shares)} in ${days} days`, icon: Share2, bg: 'var(--orange-soft)', fg: 'var(--orange-text)' },
-    { label: 'Comments', value: t.comments, sub: `+${sum(s.comments)} in ${days} days`, icon: MessageCircle, bg: 'var(--green-soft)', fg: 'var(--green-text)' },
+    { label: 'Learners', value: t.learners, sub: `${t.active_today} active today`, icon: Users },
+    { label: 'Likes', value: t.likes, sub: `+${sum(s.likes)} in ${days} days`, icon: ThumbsUp },
+    { label: 'Shares', value: t.shares, sub: `+${sum(s.shares)} in ${days} days`, icon: Share2 },
+    { label: 'Comments', value: t.comments, sub: `+${sum(s.comments)} in ${days} days`, icon: MessageCircle },
   ]
   const content = [
     { label: 'Courses', value: t.courses, icon: BookOpen, to: '/courses' },
@@ -81,9 +81,9 @@ export default function Dashboard() {
       ) : null}
 
       <div className="grid grid-4">
-        {tiles.map(({ label, value, sub, icon: Icon, bg, fg }) => (
+        {tiles.map(({ label, value, sub, icon: Icon }) => (
           <div key={label} className="card stat">
-            <div className="stat-icon" style={{ background: bg, color: fg }}>
+            <div className="stat-icon" style={{ background: 'var(--surface-2)', color: 'var(--text-2)' }}>
               <Icon size={20} />
             </div>
             <div className="grow">

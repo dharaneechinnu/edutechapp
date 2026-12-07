@@ -1,7 +1,7 @@
 import { BookOpen, FileText, ImagePlus, PlayCircle, Plus, Zap } from 'lucide-react'
 import { useState } from 'react'
 import { api, type Course, type Language, type LessonRow, type ModuleRow, type Options, type Tr } from '../api/client'
-import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, RowTools, Seg, Spinner, Status, StringList, PublishPanel, SearchBox, StatusTabs, Switch } from '../components/ui'
+import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, RowTools, Seg, Spinner, Status, StringList, PublishPanel, SearchBox, StatusTabs } from '../components/ui'
 import { useDirty } from '../hooks/useDirty'
 import { byStatus, move, openRow, plural, slugify, type StatusFilter } from '../lib/utils'
 import { useToast } from '../lib/toast'
@@ -314,10 +314,6 @@ function CourseForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Pa
                 </button>
               ) : null}
             </div>
-          </div>
-          <div className="row" style={{ justifyContent: 'space-between' }}>
-            <span style={{ fontWeight: 600 }}>Show in app</span>
-            <Switch checked={!!c.is_published} onChange={(v) => set({ is_published: v })} label="Show in app" />
           </div>
           <Field label={other || !extraLangs.length ? 'Title' : 'Title · English'}>
             {other ? (

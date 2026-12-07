@@ -10,10 +10,11 @@ import { useData } from '../hooks/useData'
 import { PageTitle } from '../components/Layout'
 
 const ROLE_INFO: { role: Role; c: string; can: string; who: string }[] = [
-  { role: 'super_admin', c: '#e6261f', can: 'Everything, plus Django admin', who: 'Made in Django admin only' },
-  { role: 'admin', c: '#0a5cff', can: 'Whole CMS: content, learners, settings, team', who: 'Made by a Super admin or Admin' },
-  { role: 'content_admin', c: '#00a05a', can: 'Create, edit, delete content; moderate comments', who: 'Made by a Super admin or Admin' },
-  { role: 'content_viewer', c: '#8a94a6', can: 'View dashboard and content only', who: 'Made by a Super admin or Admin' },
+  // Brand colours, strongest role first. Red stays reserved for errors and destructive actions.
+  { role: 'super_admin', c: 'var(--primary-text)', can: 'Everything, plus Django admin', who: 'Made in Django admin only' },
+  { role: 'admin', c: 'var(--blue-text)', can: 'Whole CMS: content, learners, settings, team', who: 'Made by a Super admin or Admin' },
+  { role: 'content_admin', c: 'var(--purple-text)', can: 'Create, edit, delete content; moderate comments', who: 'Made by a Super admin or Admin' },
+  { role: 'content_viewer', c: 'var(--muted)', can: 'View dashboard and content only', who: 'Made by a Super admin or Admin' },
 ]
 const LEVEL_LABEL: Record<AccessLevel, string> = { none: 'No access', view: 'View', admin: 'Admin' }
 type Access = Record<string, AccessLevel>

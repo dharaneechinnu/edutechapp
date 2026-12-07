@@ -36,13 +36,6 @@ export default function Login() {
         <p className="muted">For Curiomate staff. Learners sign in on the app.</p>
       </div>
       <form className="card" onSubmit={submit}>
-        <div className="row">
-          <Logo size={38} />
-          <div>
-            <h2>Curiomate CMS</h2>
-            <div className="small muted">Staff sign in</div>
-          </div>
-        </div>
         <Field label="Username">
           <input className="input" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} required autoFocus />
         </Field>

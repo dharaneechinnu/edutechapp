@@ -117,7 +117,7 @@ export function LineChart({ days, series, table }: { days: string[]; series: Ser
           ? series.map((s) => <circle key={s.key} cx={x(hover)} cy={y(s.values[hover])} r={4.5} fill={s.color} stroke="var(--surface)" strokeWidth={2} />)
           : null}
         {ends.map(({ s, y: ly }) => (
-          <text key={s.key} className="end-label" x={PAD.left + iw + 8} y={ly + 4}>
+          <text key={s.key} className="end-label" x={PAD.left + iw + 8} y={ly + 4} fill={s.color}>
             {s.label}
           </text>
         ))}
