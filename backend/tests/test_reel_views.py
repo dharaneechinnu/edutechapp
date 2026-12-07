@@ -78,3 +78,32 @@ class ReelViews(TestCase):
         self.assertEqual(a["series"]["views"][-1], 2)
         self.assertEqual(a["top"][0]["slug"], self.reel.slug)
         self.assertEqual(APIClient().get("/api/cms/reels/analytics/").status_code, 401)
+
+
+class CourseReorder(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        with open(os.devnull, "w") as quiet:
+            call_command("seed_demo", stdout=quiet, stderr=quiet)
+        User.objects.create_user(phone="9300000003", password=STAFF_PW, email="order@curiomate.app", name="order", role="super_admin", is_staff=True, is_superuser=True)
+
+    def setUp(self):
+        self.cms = APIClient()
+        tok = self.cms.post("/api/cms/auth/login/", {"username": "order", "password": STAFF_PW}, format="json").json()["access"]
+        self.cms.credentials(HTTP_AUTHORIZATION=f"Bearer {tok}")
+
+    def test_reorder_sets_app_order(self):
+        from content.models import Course
+
+        slugs = list(Course.objects.values_list("slug", flat=True))[::-1]
+        r = self.cms.post("/api/cms/courses/reorder/", {"slugs": slugs}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(list(Course.objects.order_by("order").values_list("slug", flat=True)), slugs)
+
+    def test_reorder_needs_every_course_once(self):
+        from content.models import Course
+
+        slugs = list(Course.objects.values_list("slug", flat=True))
+        self.assertEqual(self.cms.post("/api/cms/courses/reorder/", {"slugs": slugs[1:]}, format="json").status_code, 400)
+        self.assertEqual(self.cms.post("/api/cms/courses/reorder/", {"slugs": slugs + slugs[:1]}, format="json").status_code, 400)
+        self.assertEqual(self.cms.post("/api/cms/courses/reorder/", {"slugs": "x"}, format="json").status_code, 400)

@@ -68,6 +68,21 @@ class CourseViewSet(Staff, viewsets.ModelViewSet):
         q = self.request.query_params.get("q")
         return qs.filter(Q(title__icontains=q) | Q(tag__icontains=q)) if q else qs
 
+    @action(detail=False, methods=["post"])
+    def reorder(self, request):
+        """POST {slugs: [...]}: the app shows courses in this order."""
+        slugs = request.data.get("slugs")
+        if not isinstance(slugs, list) or not all(isinstance(x, str) for x in slugs):
+            return Response({"slugs": ["Send the course slugs in their new order."]}, status=400)
+        courses = {c.slug: c for c in Course.objects.filter(slug__in=slugs)}
+        missing = set(Course.objects.values_list("slug", flat=True)) - set(slugs)
+        if missing or len(courses) != len(slugs) or len(set(slugs)) != len(slugs):
+            return Response({"slugs": ["Send every course exactly once."]}, status=400)
+        for i, slug in enumerate(slugs):
+            courses[slug].order = i
+        Course.objects.bulk_update(courses.values(), ["order"])
+        return Response({"order": slugs})
+
 
 class ReelViewSet(Staff, viewsets.ModelViewSet):
     serializer_class = s.ReelCms

@@ -1,5 +1,5 @@
-import { BookOpen, FileText, ImagePlus, PlayCircle, Plus, Zap } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowUpDown, BookOpen, FileText, ImagePlus, PlayCircle, Plus, Zap } from 'lucide-react'
+import { Fragment, useState } from 'react'
 import { api, type Course, type Language, type LessonRow, type ModuleRow, type Options, type Tr } from '../api/client'
 import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, RowTools, Seg, Spinner, Status, StringList, PublishPanel, SearchBox, StatusTiles } from '../components/ui'
 import { useDirty } from '../hooks/useDirty'
@@ -9,6 +9,9 @@ import { useCan } from '../session/useSession'
 import { useUrlState } from '../hooks/useUrlState'
 import { useData } from '../hooks/useData'
 import { PageTitle } from '../components/Layout'
+import { CourseReorder } from '../components/CourseReorder'
+
+const LESSON_ICON = { video: PlayCircle, doc: FileText, activity: Zap } as const
 
 const LEVELS = ['Beginner', 'Beginner to pro', 'Intermediate', 'Advanced']
 const TYPE_ICON = { video: PlayCircle, doc: FileText, activity: Zap }
@@ -58,6 +61,8 @@ export default function Courses() {
   const [editing, setEditing] = useState<Partial<Course> | null>(null)
   const [status, setStatus] = useUrlState<StatusFilter>('status', 'all')
   const [q, setQ] = useUrlState<string>('q', '')
+  const [depth, setDepth] = useUrlState<'courses' | 'sections' | 'lessons'>('show', 'courses')
+  const [reordering, setReordering] = useState(false)
   const term = q.trim().toLowerCase()
   const shown = byStatus(data ?? [], status).filter((c) => !term || `${c.title} ${c.tag} ${c.level}`.toLowerCase().includes(term))
 
@@ -66,9 +71,16 @@ export default function Courses() {
       <div className="page-head">
         <PageTitle>Courses</PageTitle>
         {canWrite ? (
-        <button className="btn" onClick={() => setEditing(blank)}>
-          <Plus size={17} /> New course
-        </button>
+          <div className="row" style={{ gap: 8 }}>
+            {data && data.length > 1 ? (
+              <button className="btn outline" onClick={() => setReordering(true)}>
+                <ArrowUpDown size={16} /> Reorder
+              </button>
+            ) : null}
+            <button className="btn" onClick={() => setEditing(blank)}>
+              <Plus size={17} /> New course
+            </button>
+          </div>
         ) : null}
       </div>
       {error ? <div className="error-box">{error}</div> : !data ? <Spinner /> : data.length === 0 ? (
@@ -88,6 +100,17 @@ export default function Courses() {
           />
           <div className="list-toolbar">
             <SearchBox value={q} onChange={setQ} placeholder="Search courses" />
+            <div className="grow" />
+            <Seg
+              value={depth}
+              onChange={setDepth}
+              label="Show"
+              options={[
+                { value: 'courses', label: 'Courses', title: 'Show the course list only' },
+                { value: 'sections', label: 'Sections', title: 'Show the sections in each course' },
+                { value: 'lessons', label: 'Lessons', title: 'Show every lesson in each section' },
+              ]}
+            />
           </div>
           <div className="card">
             <div className="table-wrap">
@@ -104,7 +127,8 @@ export default function Courses() {
                 </thead>
                 <tbody>
                   {shown.map((c) => (
-                    <tr key={c.id} {...openRow(() => setEditing(c))}>
+                    <Fragment key={c.id}>
+                    <tr {...openRow(() => setEditing(c))}>
                       <td>
                         <div className="cell-title">
                           {c.cover ? <img src={c.cover} alt="" /> : <span className="thumb"><BookOpen size={16} /></span>}
@@ -134,6 +158,38 @@ export default function Courses() {
                       </td>
                       <td><Status live={c.is_published} /></td>
                     </tr>
+                    {depth !== 'courses'
+                      ? c.modules.map((m, mi) => (
+                          <Fragment key={m.id ?? `m${mi}`}>
+                            <tr className="click tree-row" onClick={() => setEditing(c)}>
+                              <td colSpan={6}>
+                                <div className="tree-cell" style={{ paddingLeft: 24 }}>
+                                  <span className="tree-n num">{mi + 1}</span>
+                                  <b className="truncate">{m.title || 'Untitled section'}</b>
+                                  <span className="small muted">{plural(m.lessons.length, 'lesson')}</span>
+                                </div>
+                              </td>
+                            </tr>
+                            {depth === 'lessons'
+                              ? m.lessons.map((l, li) => {
+                                  const Icon = LESSON_ICON[l.type]
+                                  return (
+                                    <tr key={l.id ?? `l${li}`} className="click tree-row lesson" onClick={() => setEditing(c)}>
+                                      <td colSpan={6}>
+                                        <div className="tree-cell" style={{ paddingLeft: 56 }}>
+                                          <Icon size={15} className="muted" aria-hidden />
+                                          <span className="truncate">{l.title || 'Untitled lesson'}</span>
+                                          {l.meta ? <span className="small muted">{l.meta}</span> : null}
+                                        </div>
+                                      </td>
+                                    </tr>
+                                  )
+                                })
+                              : null}
+                          </Fragment>
+                        ))
+                      : null}
+                    </Fragment>
                   ))}
                 </tbody>
               </table>
@@ -142,6 +198,16 @@ export default function Courses() {
           </div>
         </>
       )}
+      {reordering && data ? (
+        <CourseReorder
+          courses={data}
+          onClose={() => setReordering(false)}
+          onSaved={() => {
+            setReordering(false)
+            reload()
+          }}
+        />
+      ) : null}
       {editing ? (
         <CourseForm
           readOnly={!canWrite}
