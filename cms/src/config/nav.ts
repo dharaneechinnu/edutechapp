@@ -6,7 +6,6 @@ import {
   FileText,
   Film,
   Flag,
-  Languages,
   LayoutDashboard,
   Megaphone,
   MessageCircle,
@@ -57,7 +56,6 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { to: '/team', label: 'Team', icon: UserCog, area: 'team', desc: 'Staff accounts and what each role can do.' },
       { to: '/flags', label: 'Feature flags', icon: Flag, area: 'settings', desc: 'Turn app features on or off without a release.' },
-      { to: '/languages', label: 'Languages', icon: Languages, area: 'settings', desc: 'Languages learners can pick, and translation progress.' },
       { to: '/security', label: 'Login & security', icon: ShieldCheck, area: 'settings', desc: 'How learners sign in, OTP and SMS settings.' },
     ],
   },

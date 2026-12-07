@@ -13,7 +13,6 @@ import Comments from './pages/Comments'
 import Courses from './pages/Courses'
 import Dashboard from './pages/Dashboard'
 import Flags from './pages/Flags'
-import Languages from './pages/Languages'
 import Learners from './pages/Learners'
 import Messages from './pages/Messages'
 import Login from './pages/Login'
@@ -55,7 +54,6 @@ createRoot(document.getElementById('root')!).render(
             <Route path="notifications" element={<Notifications />} />
             <Route path="messages" element={<Messages />} />
             <Route path="flags" element={<Guard area="settings"><Flags /></Guard>} />
-            <Route path="languages" element={<Guard area="settings"><Languages /></Guard>} />
             <Route path="security" element={<Guard area="settings"><Security /></Guard>} />
             <Route path="team" element={<Guard area="team"><Team /></Guard>} />
           </Route>

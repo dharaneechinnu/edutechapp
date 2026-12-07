@@ -124,7 +124,6 @@ export default function Courses() {
                 <thead>
                   <tr>
                     <th>Course</th>
-                    <th className="hide-sm">Languages</th>
                     <th style={{ textAlign: 'right' }} className="hide-sm">Lessons</th>
                     <th style={{ textAlign: 'right' }} className="hide-sm">Learners</th>
                     <th className="hide-sm">Engagement</th>
@@ -144,16 +143,6 @@ export default function Courses() {
                           </div>
                         </div>
                       </td>
-                      <td className="hide-sm">
-                        <div className="row" style={{ gap: 4, flexWrap: 'wrap' }}>
-                          <span className="pill blue">EN</span>
-                          {Object.entries(c.languages ?? {}).map(([code, v]) => (
-                            <span key={code} className={`pill ${v.done === v.total ? 'blue' : v.done ? 'orange' : 'draft'}`} title={`${v.done} of ${v.total} titles translated`}>
-                              {code.toUpperCase()} {v.done}/{v.total}
-                            </span>
-                          ))}
-                        </div>
-                      </td>
                       <td className="hide-sm num" style={{ textAlign: 'right' }}>{c.stats.lessons}</td>
                       <td className="hide-sm num" style={{ textAlign: 'right' }}>{c.stats.learners}</td>
                       <td className="hide-sm">
@@ -168,7 +157,7 @@ export default function Courses() {
                       ? c.modules.map((m, mi) => (
                           <Fragment key={m.id ?? `m${mi}`}>
                             <tr className="click tree-row" onClick={() => setEditing(c)}>
-                              <td colSpan={6}>
+                              <td colSpan={5}>
                                 <div className="tree-cell" style={{ paddingLeft: 24 }}>
                                   <span className="tree-n num">{mi + 1}</span>
                                   <b className="truncate">{m.title || 'Untitled section'}</b>
@@ -181,7 +170,7 @@ export default function Courses() {
                                   const Icon = LESSON_ICON[l.type]
                                   return (
                                     <tr key={l.id ?? `l${li}`} className="click tree-row lesson" onClick={() => setEditing(c)}>
-                                      <td colSpan={6}>
+                                      <td colSpan={5}>
                                         <div className="tree-cell" style={{ paddingLeft: 56 }}>
                                           <Icon size={15} className="muted" aria-hidden />
                                           <span className="truncate">{l.title || 'Untitled lesson'}</span>
