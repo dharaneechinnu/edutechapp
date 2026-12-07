@@ -1,5 +1,6 @@
 import { Feather } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { router } from '@/lib/router';
 import React, { useState } from 'react';
 import { Animated, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -56,7 +57,7 @@ export default function NoteReader() {
         contentContainerStyle={{ padding: 22, paddingBottom: insets.bottom + 120 }}
         showsVerticalScrollIndicator={false}
       >
-        <Txt variant="overline" color={c.orangeText}>{note.kind} · {note.meta}</Txt>
+        <Txt variant="caption" muted>{note.kind} · {note.meta}</Txt>
         <Txt variant="h1" style={{ marginTop: 8 }}>{note.title}</Txt>
         <Txt variant="small" muted style={{ marginTop: 6 }}>{note.read} read{read ? ' · Read' : ''}</Txt>
 
@@ -79,8 +80,8 @@ export default function NoteReader() {
           </View>
         ))}
 
-        <View style={{ marginTop: 28, borderRadius: 20, backgroundColor: c.sel, padding: 18, gap: 6, borderLeftWidth: 4, borderLeftColor: brand.primary }}>
-          <Txt variant="overline" color={c.primaryText}>Takeaway</Txt>
+        <View style={{ marginTop: 28, borderRadius: 14, backgroundColor: c.sel, padding: 18, gap: 6, borderWidth: 1, borderColor: c.line }}>
+          <Txt variant="title" color={c.primaryText}>Takeaway</Txt>
           <Txt variant="bodyStrong" style={{ fontSize: fs, lineHeight: fs * 1.5 }}>{note.takeaway}</Txt>
         </View>
 

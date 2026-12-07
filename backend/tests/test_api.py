@@ -1,3 +1,4 @@
+import os
 from datetime import timedelta
 
 from django.core.cache import cache
@@ -16,7 +17,7 @@ from engagement.models import Comment, LessonDone
 class ApiTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed_demo", "--no-activity", verbosity=0, stdout=open("/dev/null", "w"))
+        call_command("seed_demo", "--no-activity", verbosity=0, stdout=open(os.devnull, "w"))
         cls.admin = User.objects.get(email="admin@curiomate.app")
         cls.admin.set_password("admin-pass-123")
         cls.admin.save()

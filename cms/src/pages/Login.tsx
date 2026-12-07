@@ -8,7 +8,7 @@ import { Field } from '../components/ui'
 export default function Login() {
   const navigate = useNavigate()
   const from = (useLocation().state as { from?: string } | null)?.from ?? '/'
-  const [email, setEmail] = useState('')
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [show, setShow] = useState(false)
@@ -19,7 +19,7 @@ export default function Login() {
     setBusy(true)
     setError(null)
     try {
-      await login(email.trim(), password)
+      await login(username.trim(), password)
       navigate(from, { replace: true })
     } catch (err) {
       setError((err as Error).message)
@@ -38,8 +38,8 @@ export default function Login() {
             <div className="small muted">Staff sign in</div>
           </div>
         </div>
-        <Field label="Email">
-          <input className="input" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
+        <Field label="Username">
+          <input className="input" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} required autoFocus />
         </Field>
         <Field label="Password">
           <div className="pw">

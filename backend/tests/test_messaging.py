@@ -1,3 +1,4 @@
+import os
 """In-app messages: who gets them, how often, in which language, and the CMS that controls them."""
 
 from datetime import timedelta
@@ -23,7 +24,11 @@ def msg(**kw):
 class MessagingTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed_demo", "--no-activity", verbosity=0, stdout=open("/dev/null", "w"))
+        call_command("seed_demo", "--no-activity", verbosity=0, stdout=open(os.devnull, "w"))
+        # The app ships English only; Tamil is added here to test the translation support that stays.
+        from i18n.models import Language
+
+        Language.objects.get_or_create(code="ta", defaults={"name": "Tamil", "native_name": "தமிழ்", "order": 1})
         cls.editor = make("editor@x.io", CONTENT_ADMIN)
         cls.viewer = make("viewer@x.io", CONTENT_VIEWER)
 

@@ -178,7 +178,7 @@ function NoteForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Part
         </Field>
       </div>
 
-      <div className="section-title">Sections</div>
+      <h3 className="section-title">Sections</h3>
       {sections.map((s, i) => (
         <div key={i} className="box">
           <div className="box-head">
@@ -203,7 +203,7 @@ function NoteForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Part
       <Field label="Takeaway">
         <input className="input" value={n.takeaway} onChange={(e) => set({ takeaway: e.target.value })} />
       </Field>
-      <div className="section-title">Ask AI answers</div>
+      <h3 className="section-title">Ask AI answers</h3>
       <Field label="Explain simply">
         <textarea className="textarea" style={{ minHeight: 64 }} value={ai[0]} onChange={(e) => set({ ai: [e.target.value, ai[1]] })} />
       </Field>

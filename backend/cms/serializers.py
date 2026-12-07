@@ -18,7 +18,9 @@ from content.models import (
     Notification,
     Question,
     Reel,
+    ReelTranslation,
     Video,
+    VideoTranslation,
 )
 from i18n.lang import DEFAULT
 from i18n.models import Language
@@ -65,6 +67,9 @@ def read_translations(obj, fields):
     return {t.language.code: {f: getattr(t, f) for f in fields} for t in obj.translations.all()}
 
 
+LIST_FIELDS = {"outcomes", "ideas", "quiz_options"}
+
+
 def write_translations(model, owner_field, owner, data, fields):
     langs = {lang.code: lang for lang in Language.objects.exclude(code=DEFAULT)}
     for code, values in (data or {}).items():
@@ -72,7 +77,7 @@ def write_translations(model, owner_field, owner, data, fields):
         if empty:
             model.objects.filter(**{owner_field: owner, "language": langs[code]}).delete()
         else:
-            model.objects.update_or_create(**{owner_field: owner, "language": langs[code]}, defaults={f: values.get(f, "" if f in ("title", "tag", "meta") else []) for f in fields})
+            model.objects.update_or_create(**{owner_field: owner, "language": langs[code]}, defaults={f: values.get(f, [] if f in LIST_FIELDS else "") for f in fields})
 
 
 class LessonCms(serializers.ModelSerializer):
@@ -217,7 +222,37 @@ class CourseCms(serializers.ModelSerializer):
 
 # ---------- reels ----------
 
-class ReelCms(serializers.ModelSerializer):
+REEL_TEXT = ["topic", "title", "description", "video_url", "quiz_question", "quiz_options", "quiz_why"]
+VIDEO_TEXT = ["title", "video_url"]
+
+
+class TranslatedCms:
+    """Read and write {"ta": {...}} translation rows next to the English fields."""
+
+    tr_model = None
+    tr_owner = ""
+    tr_fields: list = []
+
+    def to_representation(self, obj):
+        return {**super().to_representation(obj), "translations": read_translations(obj, self.tr_fields)}
+
+    def create(self, validated):
+        translations = validated.pop("translations", {})
+        obj = super().create(validated)
+        write_translations(self.tr_model, self.tr_owner, obj, translations, self.tr_fields)
+        return obj
+
+    def update(self, obj, validated):
+        translations = validated.pop("translations", None)
+        obj = super().update(obj, validated)
+        if translations is not None:
+            write_translations(self.tr_model, self.tr_owner, obj, translations, self.tr_fields)
+        return obj
+
+
+class ReelCms(TranslatedCms, serializers.ModelSerializer):
+    tr_model, tr_owner, tr_fields = ReelTranslation, "reel", REEL_TEXT
+    translations = Translations(REEL_TEXT)
     course = SlugRef(Course)
     course_title = serializers.CharField(source="course.title", read_only=True)
     cover = serializers.SerializerMethodField()
@@ -227,7 +262,7 @@ class ReelCms(serializers.ModelSerializer):
         model = Reel
         fields = [
             "id", "slug", "course", "course_title", "cover", "topic", "title", "description", "duration", "video_url",
-            "quiz_question", "quiz_options", "quiz_answer", "quiz_why", "is_published", "stats", "created",
+            "quiz_question", "quiz_options", "quiz_answer", "quiz_why", "is_published", "stats", "created", "translations",
         ]
         read_only_fields = ["created"]
 
@@ -325,7 +360,9 @@ class ExerciseCms(serializers.ModelSerializer):
 
 # ---------- videos, notes, notifications ----------
 
-class VideoCms(serializers.ModelSerializer):
+class VideoCms(TranslatedCms, serializers.ModelSerializer):
+    tr_model, tr_owner, tr_fields = VideoTranslation, "video", VIDEO_TEXT
+    translations = Translations(VIDEO_TEXT)
     course = SlugRef(Course)
     course_title = serializers.CharField(source="course.title", read_only=True)
     views = serializers.IntegerField(source="n_views", read_only=True, default=0)
@@ -333,7 +370,7 @@ class VideoCms(serializers.ModelSerializer):
 
     class Meta:
         model = Video
-        fields = ["id", "slug", "course", "course_title", "title", "duration", "video_url", "is_published", "order", "views", "completed"]
+        fields = ["id", "slug", "course", "course_title", "title", "duration", "video_url", "is_published", "order", "views", "completed", "translations"]
 
 
 class NoteCms(serializers.ModelSerializer):

@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router } from '@/lib/router';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View, type ImageSourcePropType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -59,11 +59,11 @@ export default function Search() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 40 }}>
         {!term ? (
           <>
-            <Txt variant="overline" muted>Popular</Txt>
+            <Txt variant="title">Popular</Txt>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
               {POPULAR.map((p) => <Chip key={p} label={p} icon="trending-up" onPress={() => setQ(p)} />)}
             </View>
-            <Txt variant="overline" muted style={{ marginTop: 26 }}>Browse courses</Txt>
+            <Txt variant="title" style={{ marginTop: 26 }}>Browse courses</Txt>
             <View style={{ marginTop: 12, gap: 10 }}>
               {courses.map((x) => (
                 <Pressable key={x.id} onPress={() => router.push(`/course/${x.id}`)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

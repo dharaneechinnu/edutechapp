@@ -4,6 +4,7 @@ import { useColorScheme } from 'react-native';
 import { streakDays } from '@/data/content';
 import { dark, light, type Palette } from '@/theme/tokens';
 
+export type ToastTone = 'success' | 'info' | 'blocked';
 export type ThemePref = 'system' | 'light' | 'dark';
 export type DownloadState = 'loading' | 'done';
 
@@ -78,8 +79,10 @@ type Ctx = {
   deleteAccount: () => void;
   colors: Palette;
   isDark: boolean;
-  toast: (msg: string) => void;
+  /** success (default): something saved or done; info: neutral news; blocked: the action can't happen yet. */
+  toast: (msg: string, tone?: ToastTone) => void;
   toastMsg: string | null;
+  toastTone: ToastTone;
 };
 
 const AppContext = createContext<Ctx | null>(null);
@@ -87,6 +90,7 @@ const AppContext = createContext<Ctx | null>(null);
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AppState>(initial);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [toastTone, setToastTone] = useState<ToastTone>('success');
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const system = useColorScheme();
 
@@ -94,8 +98,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.getItem(STORAGE_KEY)
       .then((raw) => {
         const saved = raw ? (JSON.parse(raw) as Partial<AppState>) : {};
-        // Older installs stored a display name ("English"); keep only language codes now.
-        if (saved.language && saved.language.length > 5) saved.language = saved.language === 'தமிழ்' ? 'ta' : 'en';
+        // The app is English only; older installs may still have another language saved.
+        saved.language = 'en';
         setState((s) => ({ ...s, ...saved, hydrated: true }));
       })
       .catch(() => setState((s) => ({ ...s, hydrated: true })));
@@ -123,8 +127,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return next;
   }, []);
 
-  const toast = useCallback((msg: string) => {
+  const toast = useCallback((msg: string, tone: ToastTone = 'success') => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
+    setToastTone(tone);
     setToastMsg(msg);
     toastTimer.current = setTimeout(() => setToastMsg(null), 2200);
   }, []);
@@ -141,8 +146,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const colors = isDark ? dark : light;
 
   const value = useMemo(
-    () => ({ state, update, toggle, signOut, deleteAccount, colors, isDark, toast, toastMsg }),
-    [state, update, toggle, signOut, deleteAccount, colors, isDark, toast, toastMsg],
+    () => ({ state, update, toggle, signOut, deleteAccount, colors, isDark, toast, toastMsg, toastTone }),
+    [state, update, toggle, signOut, deleteAccount, colors, isDark, toast, toastMsg, toastTone],
   );
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

@@ -1,0 +1,478 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T00:00:00Z",
+  "title": "Design System: Curiomate",
+  "extensions": {
+    "colorMeta": {
+      "route-green": {
+        "role": "primary",
+        "displayName": "Route Green",
+        "canonical": "oklch(46.9% 0.097 164)",
+        "tonalRamp": [
+          "#060D09",
+          "#0B281C",
+          "#084630",
+          "#006646",
+          "#398C6A",
+          "#75B497",
+          "#B6D7C6",
+          "#E6F2EC"
+        ]
+      },
+      "board-black": {
+        "role": "secondary",
+        "displayName": "Board Black",
+        "canonical": "oklch(19.0% 0.005 248)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#212223",
+          "#393B3C",
+          "#535658",
+          "#787B7D",
+          "#A3A5A7",
+          "#CCCECF",
+          "#EEEEEF"
+        ]
+      },
+      "board-line": {
+        "role": "secondary",
+        "displayName": "Board Line"
+      },
+      "led-amber": {
+        "role": "secondary",
+        "displayName": "LED Amber",
+        "canonical": "oklch(81.3% 0.165 75)",
+        "tonalRamp": [
+          "#110A02",
+          "#351B00",
+          "#5D2D00",
+          "#874000",
+          "#B16700",
+          "#D59733",
+          "#EAC89A",
+          "#F8EDDD"
+        ]
+      },
+      "led-dim": {
+        "role": "secondary",
+        "displayName": "LED Dim"
+      },
+      "ticket-pink": {
+        "role": "tertiary",
+        "displayName": "Ticket Pink",
+        "canonical": "oklch(51.8% 0.187 5)",
+        "tonalRamp": [
+          "#15060A",
+          "#3F0B1C",
+          "#6E0631",
+          "#A00047",
+          "#CE396C",
+          "#F17898",
+          "#FDB8C7",
+          "#FFE7EC"
+        ]
+      },
+      "ticket-blue": {
+        "role": "tertiary",
+        "displayName": "Ticket Blue",
+        "canonical": "oklch(50.4% 0.168 259)",
+        "tonalRamp": [
+          "#060B15",
+          "#0A2044",
+          "#0C3778",
+          "#0B4EB0",
+          "#3777DC",
+          "#70A5F9",
+          "#B2CFFE",
+          "#E5EFFF"
+        ]
+      },
+      "ticket-ochre": {
+        "role": "tertiary",
+        "displayName": "Ticket Ochre",
+        "canonical": "oklch(54.1% 0.111 88)",
+        "tonalRamp": [
+          "#0E0B04",
+          "#2B2002",
+          "#4C3700",
+          "#6F5000",
+          "#967519",
+          "#BCA161",
+          "#DBCDAB",
+          "#F3EEE3"
+        ]
+      },
+      "ticket-lilac": {
+        "role": "tertiary",
+        "displayName": "Ticket Lilac",
+        "canonical": "oklch(47.6% 0.199 287)",
+        "tonalRamp": [
+          "#0A0917",
+          "#201848",
+          "#392580",
+          "#5433BB",
+          "#775EE8",
+          "#9F92FF",
+          "#C9C6FF",
+          "#ECECFF"
+        ]
+      },
+      "ticket-orange": {
+        "role": "tertiary",
+        "displayName": "Ticket Orange",
+        "canonical": "oklch(52.3% 0.141 48)",
+        "tonalRamp": [
+          "#120905",
+          "#381704",
+          "#632500",
+          "#903400",
+          "#BB5B22",
+          "#DF8E64",
+          "#F0C2AC",
+          "#FBEBE3"
+        ]
+      },
+      "signal-red": {
+        "role": "tertiary",
+        "displayName": "Signal Red",
+        "canonical": "oklch(55.0% 0.188 28)",
+        "tonalRamp": [
+          "#150705",
+          "#410C09",
+          "#710908",
+          "#A50003",
+          "#D33D33",
+          "#F57B6D",
+          "#FFBAB0",
+          "#FFE8E4"
+        ]
+      },
+      "danger-text": {
+        "role": "tertiary",
+        "displayName": "Danger Text"
+      },
+      "danger-soft": {
+        "role": "tertiary",
+        "displayName": "Danger Soft"
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper"
+      },
+      "surface-2": {
+        "role": "neutral",
+        "displayName": "Pressed Surface"
+      },
+      "selection": {
+        "role": "neutral",
+        "displayName": "Selection Green Tint"
+      },
+      "line-soft": {
+        "role": "neutral",
+        "displayName": "Line Soft"
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "oklch(85.8% 0.013 165)",
+        "tonalRamp": [
+          "#0A0B0B",
+          "#1F2221",
+          "#363C39",
+          "#4F5853",
+          "#747D78",
+          "#9FA7A3",
+          "#CBCFCD",
+          "#EDEFEE"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "oklch(20.3% 0.008 248)",
+        "tonalRamp": [
+          "#0B0B0C",
+          "#202223",
+          "#383B3D",
+          "#525659",
+          "#777B7F",
+          "#A2A5A8",
+          "#CCCED0",
+          "#EEEEEF"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink 2"
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted"
+      },
+      "dim": {
+        "role": "neutral",
+        "displayName": "Dim"
+      },
+      "stop-upcoming": {
+        "role": "neutral",
+        "displayName": "Upcoming Stop Grey",
+        "canonical": "oklch(74.9% 0.025 170)",
+        "tonalRamp": [
+          "#0A0C0B",
+          "#1D2321",
+          "#323E39",
+          "#485A53",
+          "#6C7F78",
+          "#99A9A2",
+          "#C7D0CC",
+          "#ECEFEE"
+        ]
+      },
+      "night-bg": {
+        "role": "neutral",
+        "displayName": "Night Ground"
+      },
+      "night-surface": {
+        "role": "neutral",
+        "displayName": "Night Surface"
+      },
+      "night-surface-2": {
+        "role": "neutral",
+        "displayName": "Night Pressed Surface"
+      },
+      "night-line": {
+        "role": "neutral",
+        "displayName": "Night Line"
+      },
+      "night-text": {
+        "role": "neutral",
+        "displayName": "Night Text"
+      },
+      "night-muted": {
+        "role": "neutral",
+        "displayName": "Night Muted"
+      },
+      "night-route-text": {
+        "role": "primary",
+        "displayName": "Night Route Green Text"
+      },
+      "night-stop-upcoming": {
+        "role": "neutral",
+        "displayName": "Night Upcoming Stop Grey"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Result score and rare hero numbers."
+      },
+      "headline-lg": {
+        "displayName": "Headline Large",
+        "purpose": "Course title in the green header, result title, exercise question."
+      },
+      "headline-md": {
+        "displayName": "Headline Medium",
+        "purpose": "Back-header titles, ticket minute count."
+      },
+      "headline-sm": {
+        "displayName": "Headline Small",
+        "purpose": "Top-bar app name, section titles, module headings, sheet titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Stop and list titles, button labels, inline green actions."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Reading text and answer options."
+      },
+      "body-strong": {
+        "displayName": "Body Strong",
+        "purpose": "Emphasised body, answer options, toast text."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Ticket punch lines and secondary sentences."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Stop meta, counts and captions; sentence case, no tracking."
+      },
+      "led-numeral": {
+        "displayName": "LED Numeral",
+        "purpose": "Route code and stop number on the LED board only."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "press-scale",
+        "value": "spring to scale 0.97 (speed 40, bounciness 6)",
+        "purpose": "Press feedback on every Tap-based control."
+      },
+      {
+        "name": "fade-in",
+        "value": "320ms exp-out, opacity 0 to 1, translateY 10px to 0; reduced motion: 160ms, no travel, no delay",
+        "purpose": "Content blocks entering (route, ticket strip, course tabs)."
+      },
+      {
+        "name": "led-blink",
+        "value": "four 90ms step0 opacity steps (0.15, 1, 0.15, 1); skipped under reduced motion",
+        "purpose": "LED board lettering refreshing when the destination changes."
+      },
+      {
+        "name": "bus-glide",
+        "value": "550ms exp-out translateY; set instantly under reduced motion",
+        "purpose": "Bus token moving to the current stop."
+      },
+      {
+        "name": "progress-fill",
+        "value": "600ms timing",
+        "purpose": "Progress bar width changes."
+      },
+      {
+        "name": "toast",
+        "value": "220ms opacity with 20px rise",
+        "purpose": "Toast enter and exit."
+      },
+      {
+        "name": "result-ring",
+        "value": "900ms ring sweep after 200ms, spring pop from 0.7; static under reduced motion",
+        "purpose": "Result score reveal."
+      }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Full-width route-green slab naming the next action and its time cost.",
+      "html": "<button class=\"ds-btn-primary\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polygon points=\"5 3 19 12 5 21 5 3\"/></svg>Start · 6 min</button>",
+      "css": ".ds-btn-primary { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; padding: 12px 18px; border: none; border-radius: 12px; background: #0A6B4B; color: #FFFFFF; font-family: 'Mukta Malar', sans-serif; font-weight: 700; font-size: 16px; line-height: 23px; cursor: pointer; transition: transform 120ms ease-out; } .ds-btn-primary:active { transform: scale(0.97); } .ds-btn-primary:focus-visible { outline: 2px solid #14171A; outline-offset: 2px; } .ds-btn-primary:disabled { background: #E2E8E5; color: #5F6B67; opacity: 0.55; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary action beside a primary one, such as Retry or Quit.",
+      "html": "<button class=\"ds-btn-outline\">Retry</button>",
+      "css": ".ds-btn-outline { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 12px 18px; border: 1.5px solid #C9D3CE; border-radius: 12px; background: transparent; color: #14171A; font-family: 'Mukta Malar', sans-serif; font-weight: 700; font-size: 16px; line-height: 23px; cursor: pointer; transition: transform 120ms ease-out, background 120ms; } .ds-btn-outline:hover { background: #F1F5F3; } .ds-btn-outline:active { transform: scale(0.97); } .ds-btn-outline:focus-visible { outline: 2px solid #0A6B4B; outline-offset: 2px; }"
+    },
+    {
+      "name": "Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Filter pill; selected state fills ink, the colour of the current-stop ring.",
+      "html": "<div class=\"ds-chip-row\"><button class=\"ds-chip ds-chip--on\">C++</button><button class=\"ds-chip\">Data Science</button></div>",
+      "css": ".ds-chip-row { display: flex; gap: 8px; } .ds-chip { min-height: 44px; padding: 0 15px; border-radius: 22px; border: 1.5px solid #C9D3CE; background: transparent; color: #14171A; font-family: 'Mukta Malar', sans-serif; font-weight: 600; font-size: 14px; line-height: 19px; cursor: pointer; } .ds-chip:hover { border-color: #14171A; } .ds-chip:focus-visible { outline: 2px solid #0A6B4B; outline-offset: 2px; } .ds-chip--on { background: #14171A; border-color: #14171A; color: #FFFFFF; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Flat container like printed board stock: 1px line, no shadow.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">You will learn</div><div class=\"ds-card-body\">Arrays, recursion and sorting, with practice after every stop.</div></div>",
+      "css": ".ds-card { background: #FFFFFF; border: 1px solid #E2E8E5; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; max-width: 340px; } .ds-card-title { font-family: 'Mukta Malar', sans-serif; font-weight: 700; font-size: 19px; line-height: 26px; color: #14171A; } .ds-card-body { font-family: 'Mukta Malar', sans-serif; font-size: 16px; line-height: 24px; color: #4D5955; }"
+    },
+    {
+      "name": "Tab Bar",
+      "kind": "nav",
+      "refersTo": "tab-bar",
+      "description": "Route, Library, Practise (centre green block), Reels, Me; active tab green with a top tab mark.",
+      "html": "<nav class=\"ds-tabs\"><a class=\"ds-tab ds-tab--on\"><span class=\"ds-tab-mark\"></span><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polygon points=\"3 11 22 2 13 21 11 13 3 11\"/></svg>Route</a><a class=\"ds-tab\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z\"/><path d=\"M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z\"/></svg>Library</a><a class=\"ds-tab ds-tab--practise\"><span class=\"ds-practise\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polygon points=\"13 2 3 14 12 14 11 22 21 10 12 10 13 2\"/></svg></span>Practise</a><a class=\"ds-tab\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"2\" y=\"2\" width=\"20\" height=\"20\" rx=\"2.18\"/><line x1=\"7\" y1=\"2\" x2=\"7\" y2=\"22\"/><line x1=\"17\" y1=\"2\" x2=\"17\" y2=\"22\"/><line x1=\"2\" y1=\"12\" x2=\"22\" y2=\"12\"/></svg>Reels</a><a class=\"ds-tab\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/></svg>Me</a></nav>",
+      "css": ".ds-tabs { display: flex; height: 62px; background: rgba(255,255,255,0.98); border-top: 1px solid #E2E8E5; max-width: 390px; } .ds-tab { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 8px; gap: 2px; color: #4D5955; font-family: 'Mukta Malar', sans-serif; font-weight: 700; font-size: 11px; line-height: 16px; text-decoration: none; cursor: pointer; } .ds-tab:hover { color: #14171A; } .ds-tab:focus-visible { outline: 2px solid #0A6B4B; outline-offset: -2px; } .ds-tab--on { color: #0A6B4B; } .ds-tab-mark { position: absolute; top: -1px; width: 28px; height: 3px; border-radius: 0 0 3px 3px; background: #0A6B4B; } .ds-tab--practise { color: #14171A; padding-top: 4px; } .ds-practise { width: 52px; height: 30px; border-radius: 10px; background: #0A6B4B; display: flex; align-items: center; justify-content: center; }"
+    },
+    {
+      "name": "LED Board",
+      "kind": "custom",
+      "refersTo": "led-board",
+      "description": "Board-black destination board: Doto route number in amber, next-stop label in the app language over the lesson title.",
+      "html": "<div class=\"ds-board\"><div class=\"ds-board-row\"><div class=\"ds-board-code\">DS 04</div><div class=\"ds-board-text\"><div class=\"ds-board-label\">அடுத்த நிறுத்தம் · Next stop</div><div class=\"ds-board-title\">Reading CSV files with pandas</div></div></div><div class=\"ds-board-meta\">Watch · 6 min · 18 stops to certificate</div></div>",
+      "css": ".ds-board { background: #121416; padding: 14px 20px 16px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid #30353A; max-width: 390px; } .ds-board-row { display: flex; align-items: center; gap: 14px; } .ds-board-code { min-width: 88px; padding: 2px 8px; border: 2px solid #30353A; border-radius: 6px; text-align: center; font-family: 'Doto', monospace; font-weight: 900; font-size: 30px; line-height: 40px; color: #FFB020; } .ds-board-text { flex: 1; } .ds-board-label { font-family: 'Mukta Malar', sans-serif; font-weight: 600; font-size: 13px; line-height: 20px; color: #FFCF73; } .ds-board-title { font-family: 'Mukta Malar', sans-serif; font-weight: 700; font-size: 18px; line-height: 26px; color: #FFB020; } .ds-board-meta { font-family: 'Mukta Malar', sans-serif; font-weight: 500; font-size: 13px; line-height: 19px; color: #A8B0B7; }"
+    },
+    {
+      "name": "Route Line",
+      "kind": "custom",
+      "refersTo": "route-stop-row",
+      "description": "A course as a bus route: solid + filled = done, black ring = current, dashed + hollow = upcoming.",
+      "html": "<div class=\"ds-route\"><div class=\"ds-stop ds-stop--done\"><span class=\"ds-mark\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"20 6 9 17 4 12\"/></svg></span><div class=\"ds-stop-title\">Lists and loops</div><div class=\"ds-stop-meta\">Stop 3 · Read · 4 min</div></div><div class=\"ds-stop ds-stop--now\"><span class=\"ds-mark\"></span><div class=\"ds-stop-title\">Reading CSV files with pandas</div><div class=\"ds-stop-meta\">Stop 4 · Watch · 6 min</div></div><div class=\"ds-stop ds-stop--up\"><span class=\"ds-mark\"></span><div class=\"ds-stop-title\">Cleaning missing values</div><div class=\"ds-stop-meta\">Stop 5 · Practise</div></div></div>",
+      "css": ".ds-route { position: relative; max-width: 360px; } .ds-stop { position: relative; min-height: 64px; padding: 10px 8px 10px 68px; border-radius: 10px; display: flex; flex-direction: column; justify-content: center; cursor: pointer; } .ds-stop:hover { background: #F1F5F3; } .ds-stop:focus-visible { outline: 2px solid #0A6B4B; outline-offset: -2px; } .ds-stop::before { content: ''; position: absolute; left: 41px; top: 0; bottom: 0; width: 0; border-left: 4px solid #9FB3AB; } .ds-stop--done::before { border-left-color: #0A6B4B; } .ds-stop--now::before, .ds-stop--up::before { border-left-style: dashed; } .ds-mark { position: absolute; left: 32px; top: 14px; width: 22px; height: 22px; border-radius: 11px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #FFFFFF; z-index: 1; } .ds-stop--done .ds-mark { background: #0A6B4B; } .ds-stop--now .ds-mark { border: 4px solid #14171A; } .ds-stop--up .ds-mark { border: 3px solid #9FB3AB; } .ds-stop-title { font-family: 'Mukta Malar', sans-serif; font-weight: 700; font-size: 16px; line-height: 23px; color: #14171A; } .ds-stop-meta { font-family: 'Mukta Malar', sans-serif; font-weight: 500; font-size: 13px; line-height: 19px; color: #4D5955; }"
+    },
+    {
+      "name": "Ticket Strip",
+      "kind": "custom",
+      "description": "Today's goal as a fare ticket: coloured stub, dashed perforation, punch rows.",
+      "html": "<div class=\"ds-ticket\"><div class=\"ds-ticket-stub\"><span class=\"ds-t-sm\">Today</span><span class=\"ds-t-lg\">15</span><span class=\"ds-t-sm\">min goal</span></div><div class=\"ds-ticket-perf\"></div><div class=\"ds-ticket-body\"><div class=\"ds-punch ds-punch--done\"><span class=\"ds-ring\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"20 6 9 17 4 12\"/></svg></span>Watch: Reading CSV files</div><div class=\"ds-punch\"><span class=\"ds-ring\"></span>Practise: Loops quiz</div><div class=\"ds-punch-count\">1 of 2 punched</div></div></div>",
+      "css": ".ds-ticket { display: flex; max-width: 360px; border: 1px solid #C9D3CE; border-radius: 14px; overflow: hidden; background: #FFFFFF; } .ds-ticket-stub { width: 92px; background: #1F5FC2; color: #FFFFFF; padding: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-family: 'Mukta Malar', sans-serif; } .ds-t-sm { font-weight: 600; font-size: 13px; line-height: 19px; } .ds-t-lg { font-weight: 800; font-size: 22px; line-height: 30px; } .ds-ticket-perf { width: 0; border-left: 1.5px dashed #C9D3CE; } .ds-ticket-body { flex: 1; padding: 4px 0; } .ds-punch { min-height: 48px; padding: 0 12px; display: flex; align-items: center; gap: 10px; font-family: 'Mukta Malar', sans-serif; font-size: 14px; line-height: 21px; color: #14171A; cursor: pointer; } .ds-punch:hover { background: #F1F5F3; } .ds-punch--done { color: #4D5955; } .ds-ring { width: 20px; height: 20px; border-radius: 10px; border: 2px solid #9FB3AB; box-sizing: border-box; display: flex; align-items: center; justify-content: center; } .ds-punch--done .ds-ring { border-color: #0A6B4B; background: #0A6B4B; } .ds-punch-count { padding: 0 12px 8px; font-family: 'Mukta Malar', sans-serif; font-weight: 500; font-size: 13px; line-height: 19px; color: #4D5955; }"
+    }
+  ],
+  "provenance": {
+    "rasters": [],
+    "note": "Code-led build. No generated or shipped raster assets; review screenshots in .impeccable/review are evidence only."
+  },
+  "narrative": {
+    "northStar": "The Route Board",
+    "overview": "The app is a city bus route. A course is a route with numbered stops, today's lesson is the next stop, and the screen leads with what a commuter reads at a stop: a black LED board showing the route code and the destination in amber dot-matrix, with the stops drawn on a single vertical line beneath it. One decision is in front at a time. The learner reads the board, presses one green button, and comes back tomorrow to see the bus one stop further on.\n\nThe material is printed transit stock. Surfaces are flat white (near-black at night) with 1px lines, a route-green shell carries the top bar and every primary action, and the board is the only dark, lit object. Colour per track comes from fare tickets: each course gets one ticket colour deterministically from its tag, used as a solid fill that always carries white text. Progress is shown by line form (solid, ringed, dashed), never by hue alone, so it reads in both themes and for colour-blind learners.\n\nThe system is bilingual by construction. One family, Mukta Malar, sets every Tamil and Latin glyph, with line heights near 1.4 to 1.5 so Tamil vowel signs never clip. Doto appears only where an LED panel would show numerals. Density is calm: one board, one route, one button, one ticket per screen region.",
+    "keyCharacteristics": [
+      "Route-green shell, board-black LED panel, amber lettering only on the board.",
+      "Fare-ticket fills per track, assigned by `ticketFor(tag)`; route codes from `routeCode(tag)` (\"Data Science\" to \"DS\").",
+      "State as line form: solid green + filled stop = done, black ring = current, dashed grey + hollow stop = upcoming or locked.",
+      "Flat surfaces, 1px lines, no shadows, no glow, no gradients.",
+      "Mukta Malar for all text in both scripts; Doto for LED numerals only.",
+      "44pt minimum touch targets; 52pt primary buttons; 64pt list rows."
+    ],
+    "rules": [
+      {
+        "name": "The Board-Only Amber Rule",
+        "body": "LED amber and LED dim are drawn on board black and nowhere else, except the streak flame and the logo dot, which are marks, not text.",
+        "section": "colors"
+      },
+      {
+        "name": "The White-On-Fill Rule",
+        "body": "Every fill that carries white text (route green, signal red, all five ticket fills) clears 4.5:1. A new fill joins the palette only after it passes.",
+        "section": "colors"
+      },
+      {
+        "name": "The Line-Not-Hue Rule",
+        "body": "Progress state is carried by line form and stop shape first; colour reinforces it, never carries it alone.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tamil Headroom Rule",
+        "body": "Line height never drops below about 1.4x size; Tamil vowel signs above and below the line must not clip. A size change carries its line height with it.",
+        "section": "typography"
+      },
+      {
+        "name": "The One-Family Rule",
+        "body": "Mukta Malar sets every word in both scripts. Doto is for LED numerals on the board and nowhere else; no system display face stands in for either.",
+        "section": "typography"
+      },
+      {
+        "name": "The Printed Stock Rule",
+        "body": "Surfaces sit flat like printed board stock: a 1px line, never a shadow. If something needs to stand out, it goes dark (board black) or green, it does not float.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** lead each learning screen with one lit next step: the board, the route, one primary button that names the time cost.",
+      "**Do** pick a track's colour with `ticketFor(tag)` and its board code with `routeCode(tag)`; never hand-assign hues per course.",
+      "**Do** carry progress with line form and stop shape (solid, ring, dashed), with colour as reinforcement.",
+      "**Do** keep every white-text fill at 4.5:1 or better in both themes.",
+      "**Do** give every tappable thing at least 44pt (buttons 52pt, list and stop rows 64pt, punch rows 48pt), using hitSlop for inline text actions.",
+      "**Do** use Feather line icons or drawn SVG marks (flame, bus, logo) for every icon.",
+      "**Do** honour Reduce Motion: skip the board blink, place the bus instantly, shorten fades and drop their travel.",
+      "**Do** keep Tamil line heights at about 1.4x or more and let text wrap rather than truncate titles to one line on the board."
+    ],
+    "donts": [
+      "**Don't** put LED amber anywhere except on board black (the flame and logo dot excepted).",
+      "**Don't** use emoji or unicode symbols as icons.",
+      "**Don't** add tracked uppercase eyebrows or kicker labels above headings.",
+      "**Don't** use side-stripe borders (a thick coloured left edge) on cards, callouts or banners.",
+      "**Don't** add shadows, glow, or gradients; surfaces are flat with 1px lines.",
+      "**Don't** build Home as a dashboard of hue-coded tiles or draw a placeholder week chart; the week chart appears only when there is real activity.",
+      "**Don't** use a second display face; Doto is for LED numerals only."
+    ]
+  }
+}

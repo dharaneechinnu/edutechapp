@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router } from '@/lib/router';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
 import { Button, FadeIn, LogoMark, Row, Screen, Txt } from '@/components/ui';
@@ -45,10 +45,9 @@ export default function Login() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen contentStyle={{ flexGrow: 1 }}>
         <FadeIn>
-          <Row gap={9}>
-            <LogoMark size={34} />
-            <Txt variant="h3" style={{ fontSize: 18 }}>Curiomate</Txt>
-          </Row>
+          <View accessibilityRole="header" accessibilityLabel="Curiomate">
+            <LogoMark size={40} />
+          </View>
         </FadeIn>
 
         <FadeIn delay={60} style={{ marginTop: 22 }}>
@@ -92,7 +91,7 @@ export default function Login() {
               accessibilityLabel="Mobile number"
               returnKeyType="done"
               onSubmitEditing={send}
-              style={{ flex: 1, height: 52, color: c.text, fontSize: 18, fontFamily: font.semibold, letterSpacing: 0.6 }}
+              style={{ flex: 1, height: 52, color: c.text, fontSize: 18, fontFamily: font.semibold }}
             />
             {valid ? (
               <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: brand.green, alignItems: 'center', justifyContent: 'center' }}>
