@@ -1,12 +1,12 @@
 import { ChevronLeft, ChevronRight, Flame, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { api, type Learner, type Page } from '../api'
+import { api, type Learner, type Page } from '../api/client'
 import { Empty, SearchBox, Spinner, Switch } from '../components/ui'
-import { fmtDate } from '../lib'
-import { useToast } from '../toast'
-import { useData } from '../useData'
+import { fmtDate } from '../lib/utils'
+import { useToast } from '../lib/toast'
+import { useData } from '../hooks/useData'
 import { PageTitle } from '../components/Layout'
-import { useCan } from '../useSession'
+import { useCan } from '../session/useSession'
 
 const STAGE: Record<string, string> = { school: 'School', college: 'College', grad: 'Fresher', self: 'Self-learner' }
 

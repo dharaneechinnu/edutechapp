@@ -1,12 +1,12 @@
 import { PlayCircle, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { api, type Options, type Video } from '../api'
+import { api, type Options, type Video } from '../api/client'
 import { Confirm, Drawer, DrawerCancel, Empty, Field, Spinner, Status, PublishPanel, StatusTabs } from '../components/ui'
-import { useDirty } from '../useDirty'
-import { openRow, slugify, byStatus, type StatusFilter } from '../lib'
-import { useToast } from '../toast'
-import { useCan } from '../useSession'
-import { useData } from '../useData'
+import { useDirty } from '../hooks/useDirty'
+import { openRow, slugify, byStatus, type StatusFilter } from '../lib/utils'
+import { useToast } from '../lib/toast'
+import { useCan } from '../session/useSession'
+import { useData } from '../hooks/useData'
 import { PageTitle } from '../components/Layout'
 
 export default function Videos() {

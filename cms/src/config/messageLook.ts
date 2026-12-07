@@ -1,5 +1,5 @@
 import { Award, Bell, BookOpen, Gift, Heart, Star, TrendingUp, Zap, type LucideIcon } from 'lucide-react'
-import type { InAppMessage } from './api'
+import type { InAppMessage } from '../api/client'
 
 /** Same icon names the app uses (Feather), drawn with the matching Lucide icon. */
 export const MESSAGE_ICONS: Record<string, { label: string; Icon: LucideIcon | null }> = {

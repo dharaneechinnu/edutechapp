@@ -1,12 +1,12 @@
 import { CalendarPlus, Copy, ExternalLink, Pin, Plus, RefreshCw, Trash2, UserPlus, UsersRound } from 'lucide-react'
 import { useState } from 'react'
-import { api, type Cohort, type CohortMemberRow, type CohortPost, type CohortSession, type Options } from '../api'
+import { api, type Cohort, type CohortMemberRow, type CohortPost, type CohortSession, type Options } from '../api/client'
 import { Confirm, Drawer, DrawerCancel, Empty, Field, Seg, Spinner, Switch } from '../components/ui'
-import { fmtDate, openRow, plural } from '../lib'
-import { useToast } from '../toast'
-import { useCan } from '../useSession'
-import { useData } from '../useData'
-import { useDirty } from '../useDirty'
+import { fmtDate, openRow, plural } from '../lib/utils'
+import { useToast } from '../lib/toast'
+import { useCan } from '../session/useSession'
+import { useData } from '../hooks/useData'
+import { useDirty } from '../hooks/useDirty'
 import { PageTitle } from '../components/Layout'
 
 const PHASE: Record<Cohort['phase'], [string, string]> = { upcoming: ['Upcoming', 'blue'], running: ['Running', 'live'], finished: ['Finished', 'draft'] }

@@ -48,3 +48,18 @@ In development, Vite forwards `/api` and `/media` to `http://127.0.0.1:8000`. Fo
 - On a phone, the ☰ button opens the full menu.
 
 Checks: `npm run build` (types + build), `npm run lint`.
+
+## Folders
+
+```
+src/
+  main.tsx      routes and providers
+  styles.css    all styles
+  pages/        one file per CMS page
+  components/   shared UI (Layout, ui, editors, charts)
+  api/          API client and types (client.ts), bundle upload
+  session/      signed-in staff member and role checks (useSession, SessionProvider)
+  hooks/        useData (load a URL), useDirty (unsaved changes), useAttention (work waiting)
+  lib/          helpers (utils), theme, toast, editor bar context
+  config/       menu (nav), certificate and message looks, sample activity bundle
+```

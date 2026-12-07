@@ -1,7 +1,7 @@
 import { Eye, EyeOff } from 'lucide-react'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { login } from '../api'
+import { login } from '../api/client'
 import { Logo } from '../components/Layout'
 import { Field } from '../components/ui'
 

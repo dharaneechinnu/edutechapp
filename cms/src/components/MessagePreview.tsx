@@ -1,6 +1,6 @@
 import { X } from 'lucide-react'
-import type { InAppMessage, MessageText } from '../api'
-import { MESSAGE_COLORS, MESSAGE_ICONS } from '../messageLook'
+import type { InAppMessage, MessageText } from '../api/client'
+import { MESSAGE_COLORS, MESSAGE_ICONS } from '../config/messageLook'
 
 type Props = { m: Partial<InAppMessage>; text: MessageText; image: string | null }
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { api } from './api'
-import type { Area } from './useSession'
+import { api } from '../api/client'
+import type { Area } from '../session/useSession'
 
 /** Work waiting on the team: shown on the dashboard and as counts in the sidebar. */
 export type Attention = { to: string; label: string; hint: string; count: number }

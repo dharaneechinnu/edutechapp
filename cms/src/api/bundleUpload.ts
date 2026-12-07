@@ -1,4 +1,4 @@
-import { api, type BundleCode } from './api'
+import { api, type BundleCode } from './client'
 
 /** What the editor will upload when the activity is saved. */
 export type PendingBundle = { kind: 'zip'; file: File } | { kind: 'files'; files: { file: File; path: string }[] } | { kind: 'code'; code: BundleCode }

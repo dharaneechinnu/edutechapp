@@ -1,12 +1,12 @@
 import { KeyRound, Plus, UserCog } from 'lucide-react'
 import { useState } from 'react'
-import { api, ROLE_LABEL, type AccessLevel, type AccessOptions, type Role, type StaffMember } from '../api'
+import { api, ROLE_LABEL, type AccessLevel, type AccessOptions, type Role, type StaffMember } from '../api/client'
 import { Drawer, DrawerCancel, Empty, Field, Seg, Spinner, Switch } from '../components/ui'
-import { useDirty } from '../useDirty'
-import { fmtDate, openRow } from '../lib'
-import { useSession } from '../useSession'
-import { useToast } from '../toast'
-import { useData } from '../useData'
+import { useDirty } from '../hooks/useDirty'
+import { fmtDate, openRow } from '../lib/utils'
+import { useSession } from '../session/useSession'
+import { useToast } from '../lib/toast'
+import { useData } from '../hooks/useData'
 import { PageTitle } from '../components/Layout'
 
 const ROLE_INFO: { role: Role; c: string; can: string; who: string }[] = [

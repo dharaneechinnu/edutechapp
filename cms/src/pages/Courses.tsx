@@ -1,12 +1,12 @@
 import { BookOpen, FileText, ImagePlus, PlayCircle, Plus, Zap } from 'lucide-react'
 import { useState } from 'react'
-import { api, type Course, type Language, type LessonRow, type ModuleRow, type Options, type Tr } from '../api'
+import { api, type Course, type Language, type LessonRow, type ModuleRow, type Options, type Tr } from '../api/client'
 import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, RowTools, Seg, Spinner, Status, StringList, PublishPanel, SearchBox, StatusTabs, Switch } from '../components/ui'
-import { useDirty } from '../useDirty'
-import { byStatus, move, openRow, plural, slugify, type StatusFilter } from '../lib'
-import { useToast } from '../toast'
-import { useCan } from '../useSession'
-import { useData } from '../useData'
+import { useDirty } from '../hooks/useDirty'
+import { byStatus, move, openRow, plural, slugify, type StatusFilter } from '../lib/utils'
+import { useToast } from '../lib/toast'
+import { useCan } from '../session/useSession'
+import { useData } from '../hooks/useData'
 import { PageTitle } from '../components/Layout'
 
 const LEVELS = ['Beginner', 'Beginner to pro', 'Intermediate', 'Advanced']

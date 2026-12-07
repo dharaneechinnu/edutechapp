@@ -1,8 +1,8 @@
 import { Code2, Download, FolderOpen, Moon, RotateCcw, Sun, Upload, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { api, API_BASE, apiDownload, type BundleCode, type BundleInfo } from '../api'
-import type { PendingBundle } from '../bundleUpload'
-import { EXAMPLE } from '../bundleExample'
+import { api, API_BASE, apiDownload, type BundleCode, type BundleInfo } from '../api/client'
+import type { PendingBundle } from '../api/bundleUpload'
+import { EXAMPLE } from '../config/bundleExample'
 import { Seg } from './ui'
 
 const MAX = 30 * 1024 * 1024

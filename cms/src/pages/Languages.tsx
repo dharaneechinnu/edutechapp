@@ -1,12 +1,12 @@
 import { Languages as LangIcon, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { api, type Language } from '../api'
+import { api, type Language } from '../api/client'
 import { Drawer, DrawerCancel, Field, Spinner, Switch } from '../components/ui'
-import { useDirty } from '../useDirty'
-import { useToast } from '../toast'
-import { useData } from '../useData'
+import { useDirty } from '../hooks/useDirty'
+import { useToast } from '../lib/toast'
+import { useData } from '../hooks/useData'
 import { PageTitle } from '../components/Layout'
-import { useCan } from '../useSession'
+import { useCan } from '../session/useSession'
 
 export default function Languages() {
   const toast = useToast()

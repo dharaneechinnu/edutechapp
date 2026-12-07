@@ -17,7 +17,7 @@ import {
   UsersRound,
   Zap,
 } from 'lucide-react'
-import type { Area } from './useSession'
+import type { Area } from '../session/useSession'
 
 export type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; area: Area; desc: string }
 export const NAV: { group: string; items: NavItem[] }[] = [

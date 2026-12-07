@@ -1,10 +1,10 @@
 import { ArrowDown, ArrowLeft, ArrowUp, Check, MessageCircle, Plus, Search, Share2, ThumbsUp, Trash2, X } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
-import { EditorBar } from '../editorBar'
-import { matchRoute } from '../nav'
-import { ToastContext, type ToastCtx } from '../toast'
-import { move, type StatusFilter } from '../lib'
+import { EditorBar } from '../lib/editorBar'
+import { matchRoute } from '../config/nav'
+import { ToastContext, type ToastCtx } from '../lib/toast'
+import { move, type StatusFilter } from '../lib/utils'
 
 // ---------- toast ----------
 

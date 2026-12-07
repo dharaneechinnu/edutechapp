@@ -1,9 +1,9 @@
 import { useEffect, type ReactNode } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { auth, onSignedOut } from '../api'
+import { auth, onSignedOut } from '../api/client'
 import SetPassword from '../pages/SetPassword'
-import { SessionProvider } from '../session'
-import { useCan, type Area } from '../useSession'
+import { SessionProvider } from '../session/SessionProvider'
+import { useCan, type Area } from '../session/useSession'
 import { Spinner } from './ui'
 
 /** Signed in → load my role. New team members must set their own password before anything else. */

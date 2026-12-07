@@ -1,4 +1,4 @@
-import type { BundleCode } from './api'
+import type { BundleCode } from '../api/client'
 
 /** A small, complete coding activity that shows every part of the Curiomate bridge. Editors start from this. */
 export const EXAMPLE: BundleCode = {

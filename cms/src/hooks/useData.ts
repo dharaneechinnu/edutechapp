@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api } from './api'
+import { api } from '../api/client'
 
 /** Load JSON from the API and expose reload(). */
 export function useData<T>(path: string | null) {

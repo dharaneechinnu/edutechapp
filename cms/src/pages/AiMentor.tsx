@@ -1,12 +1,12 @@
 import { Bot, CheckCircle2, KeyRound, Plus, Send, XCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { api, type AIKind, type AIProvider, type AIUsage, type MentorConfig } from '../api'
+import { api, type AIKind, type AIProvider, type AIUsage, type MentorConfig } from '../api/client'
 import { Confirm, Drawer, DrawerCancel, Empty, Field, Seg, Spinner, StringList, Switch } from '../components/ui'
-import { fmtDate, openRow } from '../lib'
-import { useToast } from '../toast'
-import { useCan } from '../useSession'
-import { useData } from '../useData'
-import { useDirty } from '../useDirty'
+import { fmtDate, openRow } from '../lib/utils'
+import { useToast } from '../lib/toast'
+import { useCan } from '../session/useSession'
+import { useData } from '../hooks/useData'
+import { useDirty } from '../hooks/useDirty'
 import { PageTitle } from '../components/Layout'
 
 const KIND_LABEL: Record<AIKind, string> = {

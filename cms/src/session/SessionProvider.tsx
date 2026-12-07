@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { api, type Me } from './api'
+import { api, type Me } from '../api/client'
 import { SessionContext, type Area } from './useSession'
 
 export function SessionProvider({ children, loading, error }: { children: (me: Me) => ReactNode; loading: ReactNode; error: (msg: string) => ReactNode }) {

@@ -1,9 +1,9 @@
 import { Eye, ImagePlus, Plus, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { api, apiImage, type CertDesign, type CertField } from '../api'
-import { CERT_FIELDS, SAMPLE_TEXT } from '../certLook'
-import { useDirty } from '../useDirty'
-import { useToast } from '../toast'
+import { api, apiImage, type CertDesign, type CertField } from '../api/client'
+import { CERT_FIELDS, SAMPLE_TEXT } from '../config/certLook'
+import { useDirty } from '../hooks/useDirty'
+import { useToast } from '../lib/toast'
 import { Confirm, Drawer, DrawerCancel, Field, Seg } from './ui'
 
 const newField = (key: CertField['key']): CertField => ({ key, x: 50, y: 50, size: key === 'name' ? 4.5 : 1.8, color: '#101828', align: 'center', font: 'sans', bold: key === 'name' })

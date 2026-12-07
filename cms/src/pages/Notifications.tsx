@@ -1,12 +1,12 @@
 import { Award, Bell, Code, Film, Flame, PlayCircle, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { api, type Notice } from '../api'
+import { api, type Notice } from '../api/client'
 import { Confirm, Drawer, DrawerCancel, Empty, Field, Spinner, Status, Switch } from '../components/ui'
-import { useDirty } from '../useDirty'
-import { openRow } from '../lib'
-import { useToast } from '../toast'
-import { useCan } from '../useSession'
-import { useData } from '../useData'
+import { useDirty } from '../hooks/useDirty'
+import { openRow } from '../lib/utils'
+import { useToast } from '../lib/toast'
+import { useCan } from '../session/useSession'
+import { useData } from '../hooks/useData'
 import { PageTitle } from '../components/Layout'
 
 const ICONS = { code: Code, flame: Flame, reel: Film, play: PlayCircle, badge: Award }

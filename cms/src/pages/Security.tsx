@@ -1,12 +1,12 @@
 import { CheckCircle2, ExternalLink, MessageSquare, ShieldCheck, UserCheck, XCircle } from 'lucide-react'
 import { useState } from 'react'
-import { api, type AuthEvent, type Page, type SmsInfo } from '../api'
+import { api, type AuthEvent, type Page, type SmsInfo } from '../api/client'
 import { Seg, Spinner } from '../components/ui'
-import { useToast } from '../toast'
-import { useData } from '../useData'
+import { useToast } from '../lib/toast'
+import { useData } from '../hooks/useData'
 import { Pager } from './Learners'
 import { PageTitle } from '../components/Layout'
-import { useCan } from '../useSession'
+import { useCan } from '../session/useSession'
 
 const BAD = new Set(['otp_bad', 'otp_send_failed', 'locked', 'staff_bad', 'disabled'])
 const ADMIN_BASE = (import.meta.env.VITE_ADMIN_URL ?? '/admin/').replace(/\/?$/, '/')

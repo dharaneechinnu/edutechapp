@@ -1,8 +1,8 @@
 import { KeyRound } from 'lucide-react'
 import { useState } from 'react'
-import { api, auth } from '../api'
+import { api, auth } from '../api/client'
 import { Field } from '../components/ui'
-import { useSession } from '../useSession'
+import { useSession } from '../session/useSession'
 
 /** First sign-in with a password someone else set: choose your own before using the CMS. */
 export default function SetPassword() {

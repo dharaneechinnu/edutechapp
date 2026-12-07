@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Me } from './api'
+import type { Me } from '../api/client'
 
 export type Area = 'dashboard' | 'content' | 'comments' | 'learners' | 'settings' | 'team'
 export type Session = { me: Me; reload: () => void; can: (area: Area, write?: boolean) => boolean }

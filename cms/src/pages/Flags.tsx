@@ -1,13 +1,13 @@
 import { Flag as FlagIcon, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { api, type Flag } from '../api'
+import { api, type Flag } from '../api/client'
 import { Confirm, Drawer, DrawerCancel, Empty, Field, Spinner, StringList, Switch } from '../components/ui'
-import { useDirty } from '../useDirty'
-import { openRow } from '../lib'
-import { useToast } from '../toast'
-import { useData } from '../useData'
+import { useDirty } from '../hooks/useDirty'
+import { openRow } from '../lib/utils'
+import { useToast } from '../lib/toast'
+import { useData } from '../hooks/useData'
 import { PageTitle } from '../components/Layout'
-import { useCan } from '../useSession'
+import { useCan } from '../session/useSession'
 
 const AUDIENCE = { everyone: 'Everyone', learners: 'Learners', staff: 'Staff only' }
 const PLATFORMS = ['android', 'ios', 'web']

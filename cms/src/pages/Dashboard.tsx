@@ -1,12 +1,12 @@
 import { BarChart3, BookOpen, Film, MessageCircle, Share2, Table2, ThumbsUp, Users, Zap } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { Dashboard as D } from '../api'
+import type { Dashboard as D } from '../api/client'
 import { LineChart } from '../components/LineChart'
 import { Counts, Seg, Spinner } from '../components/ui'
-import { useAttention } from '../attention'
-import { useData } from '../useData'
-import { useSession } from '../useSession'
+import { useAttention } from '../hooks/useAttention'
+import { useData } from '../hooks/useData'
+import { useSession } from '../session/useSession'
 import { PageTitle } from '../components/Layout'
 
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0)

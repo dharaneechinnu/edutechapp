@@ -1,4 +1,4 @@
-import type { CertField, CertStatus } from './api'
+import type { CertField, CertStatus } from '../api/client'
 
 export const CERT_FIELDS: Record<CertField['key'], string> = {
   name: 'Learner name',
