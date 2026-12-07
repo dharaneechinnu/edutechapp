@@ -313,6 +313,9 @@ kbd {
   background: var(--surface);
   border-right: 1px solid var(--line-soft);
   min-width: 0;
+  /* Sticky makes its own layer: lift it above the page (editor 25, app bar 30)
+     so the profile menu opening from the bottom is never painted over. */
+  z-index: 35;
 }
 .brand {
   flex: none;
