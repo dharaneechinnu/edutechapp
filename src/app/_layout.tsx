@@ -7,7 +7,7 @@ import {
   MuktaMalar_800ExtraBold,
   useFonts,
 } from '@expo-google-fonts/mukta-malar';
-import { Stack } from 'expo-router';
+import { Stack, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
@@ -42,6 +42,16 @@ function Shell() {
   });
   // A font that fails to load falls back to the system face instead of a blank screen.
   const ready = (fontsLoaded || !!fontError) && state.hydrated;
+  const { wide, full } = useLayout();
+  const segments = useSegments() as string[];
+  const signedIn = segments.length > 0 && !NO_SIDEBAR.has(segments[0]);
+  const sidebar = wide && signedIn;
+  useWebShortcuts(signedIn);
+  // Screens that draw their own layout (no <Screen>) get a centred reading column on wide windows.
+  // Padding (not maxWidth) so the screen still fills the window and its edges match the page background.
+  const { width } = useLayout();
+  const free = width - (sidebar ? (full ? 248 : 76) : 0);
+  const column = (max: number) => (wide || width >= TABLET ? { backgroundColor: colors.bg, paddingHorizontal: Math.max(0, (free - max) / 2) } : { backgroundColor: colors.bg });
 
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(colors.bg).catch(() => {});
@@ -77,6 +87,7 @@ function Shell() {
       </View>
       <MentorButton />
       </MessagesProvider>
+      </MentorProvider>
       <ThemeTransition isDark={isDark} bg={colors.bg} />
       <Toast />
     </View>

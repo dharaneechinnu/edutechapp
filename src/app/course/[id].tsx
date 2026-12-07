@@ -12,7 +12,7 @@ import { useApp } from '@/store/AppStore';
 import { CourseCertificateCard } from '@/certificates/CourseCertificateCard';
 import { useContent } from '@/store/ContentStore';
 import { lessonHref } from '@/store/lessonRoute';
-import { brand, font, routeCode } from '@/theme/tokens';
+import { brand, font, radius, routeCode } from '@/theme/tokens';
 
 const typeLabel: Record<LessonType, string> = { video: 'Video', doc: 'Notes', activity: 'Activity' };
 

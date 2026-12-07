@@ -1,3 +1,4 @@
+import os
 """AI providers (encrypted keys, failover, SDK request shape) and the mentor (limits, context, history, roles).
 
 No real provider is called: the SDK clients are replaced with fakes.
@@ -69,7 +70,7 @@ REQ = httpx2.Request("POST", "https://example.invalid")
 class AITests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed_demo", "--no-activity", verbosity=0, stdout=open("/dev/null", "w"))
+        call_command("seed_demo", "--no-activity", verbosity=0, stdout=open(os.devnull, "w"))
         cls.admin = make("ai-admin@x.io", ADMIN)
         cls.editor = make("ai-editor@x.io", CONTENT_ADMIN)
         cls.viewer = make("ai-viewer@x.io", CONTENT_VIEWER)

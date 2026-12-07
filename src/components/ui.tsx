@@ -25,13 +25,14 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 import { useT } from '@/i18n/strings';
+import { CONTENT_MAX, TABLET, TABLET_MAX, useLayout } from '@/layout/useLayout';
 import { useApp, useColors } from '@/store/AppStore';
 import { brand, font, radius } from '@/theme/tokens';
 
 export type IconName = React.ComponentProps<typeof Feather>['name'];
 
 // ---------- text ----------
-type Variant = 'display' | 'h1' | 'h2' | 'h3' | 'title' | 'body' | 'bodyStrong' | 'small' | 'caption' | 'overline';
+type Variant = 'display' | 'h1' | 'h2' | 'h3' | 'title' | 'body' | 'bodyStrong' | 'small' | 'caption' | 'overline' | 'mono';
 // Line heights sit near 1.4-1.5 so Tamil vowel signs above and below the line never clip.
 const variants: Record<Variant, TextStyle> = {
   display: { fontFamily: font.display, fontSize: 32, lineHeight: 47 },
@@ -44,6 +45,7 @@ const variants: Record<Variant, TextStyle> = {
   small: { fontFamily: font.regular, fontSize: 14, lineHeight: 21 },
   caption: { fontFamily: font.medium, fontSize: 13, lineHeight: 19 },
   overline: { fontFamily: font.semibold, fontSize: 13, lineHeight: 19 },
+  mono: { fontFamily: font.code, fontSize: 13, lineHeight: 18 },
 };
 
 /** True when the learner turned on Reduce Motion / Remove animations. */

@@ -10,6 +10,7 @@ import { currentLesson } from '@/data/content';
 import { useActions } from '@/store/actions';
 import { useContent } from '@/store/ContentStore';
 import { useApp, useStreak } from '@/store/AppStore';
+import { useLayout } from '@/layout/useLayout';
 import { brand, font, radius, routeCode, ticketFor } from '@/theme/tokens';
 
 type Tab = 'routes' | 'video' | 'notes' | 'reels' | 'mylist' | 'activity';
@@ -126,6 +127,12 @@ function TabList<T>({
     />
   );
 }
+
+/** Two columns of rows on laptops, three on big screens; one on phones. */
+const useListCols = () => {
+  const { wide, full } = useLayout();
+  return wide ? (full ? 3 : 2) : 1;
+};
 
 function EmptyNote({ text, icon }: { text: string; icon?: IconName }) {
   const { colors: c } = useApp();
