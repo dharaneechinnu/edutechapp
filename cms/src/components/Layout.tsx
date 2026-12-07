@@ -11,13 +11,14 @@ import {
   Sun,
   X,
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { auth } from '../api'
 import { applyTheme, readTheme, THEME_KEY, type Theme } from '../theme'
 import { matchRoute, NAV, type NavItem } from '../nav'
 import { useSession } from '../useSession'
-import { Seg } from './ui'
+import { EditorBar, type OpenEditor } from '../editorBar'
+import { Confirm, Seg } from './ui'
 
 const RAIL_KEY = 'curiomate.cms.rail'
 
@@ -59,13 +60,36 @@ export function Layout() {
       return false
     }
   })
+  const [editor, setEditor] = useState<OpenEditor | null>(null)
+  const [leaveTo, setLeaveTo] = useState<string | null>(null)
   const here = matchRoute(pathname)
   const nav = useMemo(() => NAV.map((g) => ({ ...g, items: g.items.filter((i) => can(i.area)) })).filter((g) => g.items.length), [can])
   const initials = (me.name || me.email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('')
 
   useEffect(() => {
-    document.title = here ? `${here.label} · Curiomate CMS` : 'Curiomate CMS'
-  }, [here])
+    const item = typeof editor?.title === 'string' ? `${editor.title} · ` : ''
+    document.title = here ? `${item}${here.label} · Curiomate CMS` : 'Curiomate CMS'
+  }, [here, editor?.title])
+
+  /**
+   * Going somewhere else while an item is open: the same page just closes the editor,
+   * another page asks first when there are unsaved changes.
+   */
+  const go = useCallback(
+    (to: string, e?: MouseEvent) => {
+      setMenu(false)
+      if (!editor) {
+        // Links navigate by themselves; the search palette calls this with no event.
+        if (!e) navigate(to)
+        return
+      }
+      e?.preventDefault()
+      if (matchRoute(to)?.to === here?.to) editor.back()
+      else if (editor.dirty) setLeaveTo(to)
+      else navigate(to)
+    },
+    [editor, here, navigate],
+  )
 
   useEffect(() => {
     applyTheme(theme)
@@ -132,7 +156,7 @@ export function Layout() {
                 {gi ? <div className="nav-group">{g.group}</div> : null}
                 {gi ? <div className="nav-sep" /> : null}
                 {g.items.map(({ to, label, icon: Icon }) => (
-                  <NavLink key={to} to={to} end={to === '/'} title={rail ? label : undefined} onClick={() => setMenu(false)}>
+                  <NavLink key={to} to={to} end={to === '/'} title={rail ? label : undefined} onClick={(e) => go(to, e)}>
                     <Icon size={16} />
                     <span>{label}</span>
                   </NavLink>
@@ -195,7 +219,17 @@ export function Layout() {
                   <ChevronRight size={14} className="hide-sm" />
                 </>
               ) : null}
-              <b className="truncate">{here?.label ?? 'Curiomate CMS'}</b>
+              {editor ? (
+                <>
+                  <button className="crumb-link" onClick={editor.back}>
+                    {here?.label}
+                  </button>
+                  <ChevronRight size={14} className="hide-sm" />
+                  <b className="truncate hide-sm" aria-current="page">{editor.title}</b>
+                </>
+              ) : (
+                <b className="truncate" aria-current="page">{here?.label ?? 'Curiomate CMS'}</b>
+              )}
             </nav>
             <button className="btn outline sm appbar-search" onClick={() => setCmd(true)} aria-label="Search pages">
               <Search size={14} />
@@ -204,17 +238,32 @@ export function Layout() {
             </button>
           </header>
           <main className="main">
-            <Outlet />
+            <EditorBar.Provider value={setEditor}>
+              <Outlet />
+            </EditorBar.Provider>
           </main>
         </div>
       </div>
-      {cmd ? <CommandPalette items={nav.flatMap((g) => g.items.map((i) => ({ ...i, group: g.group })))} onClose={() => setCmd(false)} /> : null}
+      {cmd ? <CommandPalette items={nav.flatMap((g) => g.items.map((i) => ({ ...i, group: g.group })))} onGo={go} onClose={() => setCmd(false)} /> : null}
+      {leaveTo ? (
+        <Confirm
+          title="Discard your changes?"
+          text="You have edits that aren't saved yet."
+          action="Discard and leave"
+          cancel="Keep editing"
+          onYes={() => {
+            const to = leaveTo
+            setLeaveTo(null)
+            navigate(to)
+          }}
+          onNo={() => setLeaveTo(null)}
+        />
+      ) : null}
     </>
   )
 }
 
-function CommandPalette({ items, onClose }: { items: (NavItem & { group: string })[]; onClose: () => void }) {
-  const navigate = useNavigate()
+function CommandPalette({ items, onGo, onClose }: { items: (NavItem & { group: string })[]; onGo: (to: string) => void; onClose: () => void }) {
   const [q, setQ] = useState('')
   const [i, setI] = useState(0)
   const listRef = useRef<HTMLDivElement>(null)
@@ -224,8 +273,8 @@ function CommandPalette({ items, onClose }: { items: (NavItem & { group: string 
     return items.filter((x) => `${x.label} ${x.group} ${x.desc}`.toLowerCase().includes(t))
   }, [q, items])
   const go = (to: string) => {
-    navigate(to)
     onClose()
+    onGo(to)
   }
 
   useEffect(() => {

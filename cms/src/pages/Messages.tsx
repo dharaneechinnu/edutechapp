@@ -217,7 +217,6 @@ function MessageForm({ initial, opts, onClose, onSaved, readOnly }: { initial: P
   return (
     <Drawer
       readOnly={readOnly}
-      wide
       dirty={dirty}
       onSave={canSave ? save : undefined}
       title={isNew ? 'New message' : m.name}

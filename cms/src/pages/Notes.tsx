@@ -122,7 +122,6 @@ function NoteForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Part
       dirty={dirty}
       onSave={canSave ? save : undefined}
       readOnly={readOnly}
-      wide
       title={isNew ? 'New note' : n.title}
       onClose={onClose}
       footer={
