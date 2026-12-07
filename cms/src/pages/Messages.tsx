@@ -80,16 +80,13 @@ export default function Messages() {
   return (
     <>
       <div className="page-head">
-        <PageTitle>In-app messages</PageTitle>
+        <PageTitle desc={<>Popups, banners and full pages inside the app. Changes reach phones the next time the app opens or refreshes, with no app update.</>}>In-app messages</PageTitle>
         {canWrite ? (
           <button className="btn" onClick={() => setEditing(blank)}>
             <Plus size={17} /> New message
           </button>
         ) : null}
       </div>
-      <p className="muted" style={{ marginTop: -8, marginBottom: 16 }}>
-        Popups, banners and full pages inside the app. Changes reach phones the next time the app opens or refreshes, with no app update.
-      </p>
       <div className="card">
         {error ? <div className="error-box">{error}</div> : !data ? <Spinner /> : data.length === 0 ? (
           <Empty
