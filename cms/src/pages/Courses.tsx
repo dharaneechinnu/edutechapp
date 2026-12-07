@@ -231,7 +231,6 @@ function CourseForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Pa
       dirty={dirty}
       onSave={canSave ? save : undefined}
       readOnly={readOnly}
-      wide
       title={isNew ? 'New course' : c.title}
       onClose={onClose}
       footer={

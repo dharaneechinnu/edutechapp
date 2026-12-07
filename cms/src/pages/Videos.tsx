@@ -100,7 +100,6 @@ function VideoForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Par
   return (
     <Drawer
       aside={<PublishPanel live={!!v.is_published} onChange={(v) => set({ is_published: v })} meta={[{ label: 'ID', value: <span className="mono">{v.slug || 'Made from the title'}</span> }]} />}
-      page
       dirty={dirty}
       onSave={canSave ? save : undefined}
       readOnly={readOnly}

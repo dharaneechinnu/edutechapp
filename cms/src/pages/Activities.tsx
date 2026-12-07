@@ -155,7 +155,6 @@ function ActivityForm({ initial, opts, onClose, onSaved, readOnly }: { initial: 
       dirty={dirty}
       onSave={canSave ? save : undefined}
       readOnly={readOnly}
-      wide
       title={isNew ? 'New activity' : e.title}
       onClose={onClose}
       footer={

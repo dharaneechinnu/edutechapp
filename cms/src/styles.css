@@ -1012,29 +1012,6 @@ table.table {
   z-index: 40;
   animation: fade 0.15s ease;
 }
-.drawer {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: min(560px, 100vw);
-  background: var(--surface);
-  z-index: 41;
-  display: flex;
-  flex-direction: column;
-  box-shadow: -10px 0 30px rgba(0, 0, 0, 0.12);
-  animation: slide 0.2s ease;
-}
-.drawer.wide {
-  width: min(820px, 100vw);
-}
-.drawer-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--line-soft);
-}
 .drawer-body {
   flex: 1;
   overflow-y: auto;
@@ -1042,13 +1019,6 @@ table.table {
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-.drawer-foot {
-  display: flex;
-  gap: 10px;
-  justify-content: flex-end;
-  padding: 14px 20px;
-  border-top: 1px solid var(--line-soft);
 }
 .dialog {
   position: fixed;
@@ -2046,11 +2016,11 @@ details.more summary {
 /* ---------- full-page edit view (content items) ---------- */
 .editor {
   position: fixed;
-  top: 0;
+  top: var(--appbar-h);
   right: 0;
   bottom: 0;
   left: var(--sb-w);
-  z-index: 35;
+  z-index: 25;
   background: var(--bg);
   overflow-y: auto;
   outline: none;
@@ -2060,14 +2030,27 @@ details.more summary {
   position: sticky;
   top: 0;
   z-index: 5;
-  height: var(--appbar-h);
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 20px 0 12px;
-  background: color-mix(in srgb, var(--bg) 90%, transparent);
-  backdrop-filter: saturate(1.4) blur(8px);
-  border-bottom: 1px solid var(--line-soft);
+  gap: 10px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 20px 32px 16px;
+  background: var(--bg);
+}
+.editor-head .icon-btn {
+  margin-left: -6px;
+}
+.editor-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.editor-head:has(+ .editor-body:not(.has-aside)),
+.editor-body:not(.has-aside) {
+  max-width: 800px;
 }
 .crumb-link {
   border: 0;
@@ -2094,7 +2077,7 @@ details.more summary {
 .editor-body {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 24px 32px 80px;
+  padding: 0 32px 80px;
   display: grid;
   gap: 20px;
   align-items: start;
@@ -2111,7 +2094,7 @@ details.more summary {
 }
 .editor-aside {
   position: sticky;
-  top: calc(var(--appbar-h) + 24px);
+  top: 76px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -2235,13 +2218,16 @@ details.more summary {
 @media (max-width: 820px) {
   .editor {
     left: 0;
-    z-index: 40;
   }
   .editor-head {
-    padding: 0 10px 0 6px;
+    padding: 12px 12px 10px 8px;
+    gap: 6px;
+  }
+  .editor-title {
+    font-size: 18px;
   }
   .editor-body {
-    padding: 16px 12px 64px;
+    padding: 0 12px 64px;
   }
   .editor-main {
     padding: 14px;

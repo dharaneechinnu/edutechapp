@@ -119,7 +119,6 @@ function CohortEditor({ initial, courses, readOnly, onClose, onSaved, reload }: 
   const canSave = !busy && !!c.name?.trim() && !!c.course && !!c.starts_on && !!c.ends_on
   return (
     <Drawer
-      wide
       readOnly={readOnly}
       dirty={tab === 'details' && dirty}
       onSave={tab === 'details' && canSave ? save : undefined}
