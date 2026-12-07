@@ -9,8 +9,9 @@ import { useCan } from '../session/useSession'
 import { useUrlState } from '../hooks/useUrlState'
 import { useData } from '../hooks/useData'
 import { PageTitle } from '../components/Layout'
+import { ReelAnalytics } from '../components/ReelAnalytics'
 
-type Sort = 'new' | 'likes' | 'comments'
+type Sort = 'new' | 'views' | 'likes' | 'comments'
 const blank = (course = ''): Partial<Reel> => ({
   slug: '',
   course,
@@ -37,6 +38,7 @@ export default function Reels() {
   const { data: opts } = useData<Options>('/cms/options/')
 
   const [status, setStatus] = useUrlState<StatusFilter>('status', 'all')
+  const [tab, setTab] = useUrlState<'list' | 'analytics'>('view', 'list')
   const rows = useMemo(() => {
     const term = q.trim().toLowerCase()
     return byStatus(data ?? [], status).filter((r) => !term || `${r.title} ${r.topic} ${r.course_title}`.toLowerCase().includes(term))
@@ -53,6 +55,18 @@ export default function Reels() {
         ) : null}
       </div>
 
+      <div className="tabs" role="tablist" aria-label="Reels view">
+        <button role="tab" className="tab" aria-selected={tab === 'list'} onClick={() => setTab('list')}>
+          All reels
+        </button>
+        <button role="tab" className="tab" aria-selected={tab === 'analytics'} onClick={() => setTab('analytics')}>
+          Analytics
+        </button>
+      </div>
+      {tab === 'analytics' ? (
+        <ReelAnalytics onOpen={(slug) => { const r = data?.find((x) => x.slug === slug); if (r) setEditing(r) }} />
+      ) : (
+        <>
       {data && data.length ? (
         <StatusTiles
           items={data}
@@ -80,6 +94,7 @@ export default function Reels() {
           onChange={setSort}
           options={[
             { value: 'new', label: 'Newest' },
+            { value: 'views', label: 'Most viewed' },
             { value: 'likes', label: 'Most liked' },
             { value: 'comments', label: 'Most comments' },
           ]}
@@ -95,6 +110,7 @@ export default function Reels() {
               <thead>
                 <tr>
                   <th>Reel</th>
+                  <th className="hide-sm" style={{ textAlign: 'right' }} title="Watches of a second or more">Views</th>
                   <th className="hide-sm">Engagement</th>
                   <th className="hide-sm">Saves</th>
                   <th className="hide-sm" title="How many learners got the reel's quick check right">Quiz right</th>
@@ -117,6 +133,9 @@ export default function Reels() {
                           </div>
                         </div>
                       </div>
+                    </td>
+                    <td className="num hide-sm" style={{ textAlign: 'right' }} title={r.stats.views ? `${Math.round((100 * r.stats.completed) / r.stats.views)}% watched to the end` : undefined}>
+                      {r.stats.views.toLocaleString()}
                     </td>
                     <td className="hide-sm">
                       <Counts likes={r.stats.likes} shares={r.stats.shares} comments={r.stats.comments} />
@@ -149,6 +168,8 @@ export default function Reels() {
           </div>
         )}
       </div>
+        </>
+      )}
 
       {editing ? (
         <ReelForm

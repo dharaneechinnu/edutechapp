@@ -162,7 +162,7 @@ export type Reel = {
   quiz_why: string
   is_published: boolean
   created: string
-  stats: { likes: number; shares: number; comments: number; saves: number; answers: number; correct: number }
+  stats: { likes: number; shares: number; comments: number; saves: number; answers: number; correct: number; views: number; completed: number }
 }
 
 export type Question = { kind: 'mcq' | 'fill' | 'tf'; prompt: string; code: string[]; before: string; after: string; options: string[]; answer: number; why: string }
@@ -444,3 +444,13 @@ export type Cohort = {
   updated: string
 }
 export type CohortMemberRow = { user_id: number; rank: number; name: string; full_name: string; phone: string; done: number; total: number; percent: number; streak: number }
+
+/** GET /cms/reels/analytics/ */
+export type ReelAnalytics = {
+  days: string[]
+  totals: { reels: number; live: number; views: number; likes: number; saves: number; shares: number; comments: number }
+  period: { views: number; viewers: number; avg_watch_ms: number; completion: number | null }
+  series: { views: number[]; likes: number[]; shares: number[]; comments: number[] }
+  top: { id: number; slug: string; title: string; course: string; views: number; likes: number; comments: number; completion: number | null }[]
+  activity: { kind: 'like' | 'comment' | 'share'; reel: string; who: string; at: string; text?: string }[]
+}

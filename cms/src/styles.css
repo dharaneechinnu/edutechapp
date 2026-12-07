@@ -2535,3 +2535,57 @@ details.more summary {
     font-size: 20px;
   }
 }
+
+/* ---------- ranked list & activity feed (reel analytics) ---------- */
+.rank-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  padding: var(--s-2);
+  margin: 0 calc(var(--s-2) * -1);
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rank-row:hover {
+  background: var(--surface-2);
+}
+.rank-n {
+  width: 16px;
+  font-weight: 700;
+}
+.feed {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 var(--s-2);
+}
+.feed li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: 10px var(--s-5);
+  border-top: 1px solid var(--line-soft);
+}
+.feed li:first-child {
+  border-top: 0;
+}
+.feed-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+.feed-quote {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
