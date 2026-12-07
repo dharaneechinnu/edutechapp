@@ -359,23 +359,37 @@ kbd {
 .nav {
   flex: 1;
   overflow-y: auto;
-  padding: var(--s-2) var(--s-3) var(--s-4);
+  padding: var(--s-2) var(--s-3) var(--s-3);
   display: flex;
   flex-direction: column;
   gap: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  overscroll-behavior: contain;
+}
+.nav:hover,
+.nav:focus-within {
+  scrollbar-color: var(--line) transparent;
+}
+/* Rows keep their height; the list scrolls instead of squeezing them. */
+.nav > *,
+.nav a,
+.nav-group {
+  flex: none;
 }
 .nav-group {
   font-size: 12.5px;
   font-weight: 700;
+  line-height: 1.3;
   color: var(--dim);
-  padding: var(--s-5) 10px var(--s-2);
+  padding: 18px 10px 6px;
 }
 .nav a {
   position: relative;
   display: flex;
   align-items: center;
   gap: var(--s-3);
-  height: 36px;
+  height: 34px;
   padding: 0 10px;
   border-radius: 8px;
   color: var(--text-2);
