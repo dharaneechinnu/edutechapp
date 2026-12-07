@@ -31,7 +31,7 @@ You don't need a domain. The script uses `<your-ip>.sslip.io`, a free name that 
 ```bash
 ssh root@<server-ip>
 curl -fsSL https://get.docker.com | sh            # Docker + compose plugin
-git clone https://github.com/dharaneechinnu/edutechapp.git
+git clone https://github.com/dharaneechinnu/edutechapp.git   # private repo: sign in with a GitHub token
 cd edutechapp/deploy
 ./deploy.sh                       # or: ./deploy.sh api.yourdomain.com
 ```
