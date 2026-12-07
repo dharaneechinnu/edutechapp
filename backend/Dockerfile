@@ -7,7 +7,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends libfribidi0 && 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
-RUN useradd --create-home app && chown -R app /app
+# Uploads live on a volume mounted at /app/media; create it here so the app user owns it.
+RUN useradd --create-home app && mkdir -p /app/media /app/staticfiles && chown -R app /app
 USER app
 EXPOSE 8000
 # Migrations and static files run on start, since both need the production settings.
