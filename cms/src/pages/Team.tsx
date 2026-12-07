@@ -1,7 +1,7 @@
 import { KeyRound, Plus, UserCog } from 'lucide-react'
 import { useState } from 'react'
-import { api, ROLE_LABEL, type Role, type StaffMember } from '../api'
-import { Drawer, DrawerCancel, Empty, Field, Spinner, Switch } from '../components/ui'
+import { api, ROLE_LABEL, type AccessLevel, type AccessOptions, type Role, type StaffMember } from '../api'
+import { Drawer, DrawerCancel, Empty, Field, Seg, Spinner, Switch } from '../components/ui'
 import { useDirty } from '../useDirty'
 import { fmtDate, openRow } from '../lib'
 import { useSession } from '../useSession'
@@ -15,6 +15,69 @@ const ROLE_INFO: { role: Role; c: string; can: string; who: string }[] = [
   { role: 'content_admin', c: '#00a05a', can: 'Create, edit, delete content; moderate comments', who: 'Made by a Super admin or Admin' },
   { role: 'content_viewer', c: '#8a94a6', can: 'View dashboard and content only', who: 'Made by a Super admin or Admin' },
 ]
+const LEVEL_LABEL: Record<AccessLevel, string> = { none: 'No access', view: 'View', admin: 'Admin' }
+type Access = Record<string, AccessLevel>
+
+/** Area by area: No access, View (see only) or Admin (see and change). The role fills in the starting values. */
+function AccessEditor({ opts, role, value, onChange }: { opts: AccessOptions | null; role: Role; value: Access; onChange: (a: Access) => void }) {
+  if (!opts) return <Spinner />
+  const fixed = opts.fixed_roles.includes(role)
+  const defaults = opts.defaults[role]
+  const changed = opts.areas.some((a) => value[a.key] !== defaults[a.key])
+  return (
+    <div className="stack" style={{ gap: 10 }}>
+      <div className="row" style={{ alignItems: 'baseline' }}>
+        <span className="grow small muted">
+          {fixed ? `${ROLE_LABEL[role]}s always have full access.` : 'View can see an area. Admin can also add, change and delete in it.'}
+        </span>
+        {changed && !fixed ? (
+          <button type="button" className="btn ghost sm" onClick={() => onChange({ ...defaults })}>
+            Reset to {ROLE_LABEL[role]}
+          </button>
+        ) : null}
+      </div>
+      <div className="access-list">
+        {opts.areas.map((a) => {
+          const lvl = fixed ? defaults[a.key] : (value[a.key] ?? defaults[a.key])
+          const top = opts.levels.indexOf(a.max)
+          return (
+            <div key={a.key} className="access-row">
+              <span className="grow">
+                <b>
+                  {a.label}
+                  {!fixed && lvl !== defaults[a.key] ? <span className="pill orange" style={{ marginLeft: 8 }}>Changed</span> : null}
+                </b>
+                <span className="small muted" style={{ display: 'block' }}>{a.desc}</span>
+              </span>
+              <Seg<AccessLevel>
+                label={`${a.label} access`}
+                value={lvl}
+                onChange={(v) => onChange({ ...value, [a.key]: v })}
+                options={opts.levels.map((l, i) => ({
+                  value: l,
+                  label: LEVEL_LABEL[l],
+                  disabled: fixed || i > top,
+                  title: !fixed && i > top ? (a.key === 'team' ? 'Only Admins can add or change people' : 'This area is view-only') : undefined,
+                }))}
+              />
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/** "Learners: View, Settings: No access": what differs from the role, for the list. */
+function accessSummary(m: StaffMember, opts: AccessOptions | null) {
+  if (!opts || !m.custom_access) return null
+  const d = opts.defaults[m.role]
+  return opts.areas
+    .filter((a) => m.access[a.key] !== d[a.key])
+    .map((a) => `${a.label}: ${LEVEL_LABEL[m.access[a.key]]}`)
+    .join(' · ')
+}
+
 const COLOR: Record<Role, string> = Object.fromEntries(ROLE_INFO.map((r) => [r.role, r.c])) as Record<Role, string>
 
 /** A readable temporary password the new member must change at first sign-in. */
@@ -28,6 +91,7 @@ export default function Team() {
   const { me } = useSession()
   const { data, error, reload } = useData<StaffMember[]>('/cms/staff/')
   const [editing, setEditing] = useState<StaffMember | 'new' | null>(null)
+  const { data: opts } = useData<AccessOptions>('/cms/staff/access-options/')
 
   return (
     <>
@@ -67,6 +131,7 @@ export default function Team() {
                         <span className="pill" style={{ background: `color-mix(in srgb, ${COLOR[m.role]} 15%, transparent)`, color: COLOR[m.role] }}>
                           {m.role_label}
                         </span>
+                        {accessSummary(m, opts) ? <div className="small" style={{ color: 'var(--orange-text)', marginTop: 4 }}>Custom: {accessSummary(m, opts)}</div> : null}
                         {!m.is_active ? <div className="small muted">Turned off</div> : m.must_change_password ? <div className="small muted">Password not set yet</div> : null}
                       </td>
                       <td className="hide-sm muted">{m.created_by_name ?? '—'}</td>
@@ -91,11 +156,11 @@ export default function Team() {
               </div>
             ))}
           </div>
-          <div className="small muted">Nobody can change someone above them, or their own role.</div>
+          <div className="small muted">Nobody can change someone above them, or their own role. Admins can also give a Content admin or Content viewer more or less access, area by area.</div>
         </div>
       </div>
-      {editing === 'new' ? <AddMember roles={me.can_create} onClose={() => setEditing(null)} onSaved={() => (setEditing(null), reload())} /> : null}
-      {editing && editing !== 'new' ? <EditMember m={editing} roles={me.can_create} onClose={() => setEditing(null)} onSaved={() => (setEditing(null), reload())} /> : null}
+      {editing === 'new' ? <AddMember opts={opts} roles={me.can_create} onClose={() => setEditing(null)} onSaved={() => (setEditing(null), reload())} /> : null}
+      {editing && editing !== 'new' ? <EditMember opts={opts} m={editing} roles={me.can_create} onClose={() => setEditing(null)} onSaved={() => (setEditing(null), reload())} /> : null}
     </>
   )
 }
@@ -128,17 +193,19 @@ function RolePicker({ roles, value, onChange }: { roles: Role[]; value: Role; on
   )
 }
 
-function AddMember({ roles, onClose, onSaved }: { roles: Role[]; onClose: () => void; onSaved: () => void }) {
+function AddMember({ opts, roles, onClose, onSaved }: { opts: AccessOptions | null; roles: Role[]; onClose: () => void; onSaved: () => void }) {
   const toast = useToast()
   const [f, setF] = useState({ name: '', email: '', role: roles[roles.length - 1], password: tempPassword() })
-  const dirty = useDirty({ name: f.name, email: f.email, role: f.role })
+  const [access, setAccess] = useState<Access>({})
+  const shown = { ...(opts?.defaults[f.role] ?? {}), ...access }
+  const dirty = useDirty({ name: f.name, email: f.email, role: f.role, access })
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const save = async () => {
     setBusy(true)
     setErr(null)
     try {
-      await api('/cms/staff/', { method: 'POST', body: f })
+      await api('/cms/staff/', { method: 'POST', body: { ...f, access: shown } })
       toast(`${f.name} added as ${ROLE_LABEL[f.role]}`)
       onSaved()
     } catch (e) {
@@ -171,7 +238,18 @@ function AddMember({ roles, onClose, onSaved }: { roles: Role[]; onClose: () => 
       </Field>
       <div className="field">
         <span>Role</span>
-        <RolePicker roles={roles} value={f.role} onChange={(role) => setF({ ...f, role })} />
+        <RolePicker
+          roles={roles}
+          value={f.role}
+          onChange={(role) => {
+            setF({ ...f, role })
+            setAccess({}) // a new role starts from its own defaults
+          }}
+        />
+      </div>
+      <div className="field">
+        <span>Access</span>
+        <AccessEditor opts={opts} role={f.role} value={shown} onChange={setAccess} />
       </div>
       <Field label="Temporary password" hint="Share it with them privately. They must change it at first sign-in.">
         <div className="row">
@@ -186,11 +264,12 @@ function AddMember({ roles, onClose, onSaved }: { roles: Role[]; onClose: () => 
   )
 }
 
-function EditMember({ m, roles, onClose, onSaved }: { m: StaffMember; roles: Role[]; onClose: () => void; onSaved: () => void }) {
+function EditMember({ opts, m, roles, onClose, onSaved }: { opts: AccessOptions | null; m: StaffMember; roles: Role[]; onClose: () => void; onSaved: () => void }) {
   const toast = useToast()
   const [role, setRole] = useState<Role>(m.role)
   const [active, setActive] = useState(m.is_active)
-  const dirty = useDirty([role, active])
+  const [access, setAccess] = useState<Access>(m.access)
+  const dirty = useDirty([role, active, access])
   const [reset, setReset] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -199,7 +278,7 @@ function EditMember({ m, roles, onClose, onSaved }: { m: StaffMember; roles: Rol
     setBusy(true)
     setErr(null)
     try {
-      await api(`/cms/staff/${m.id}/`, { method: 'PATCH', body: { role, is_active: active } })
+      await api(`/cms/staff/${m.id}/`, { method: 'PATCH', body: { role, is_active: active, access } })
       if (reset) await api(`/cms/staff/${m.id}/reset-password/`, { method: 'POST', body: { password: reset } })
       toast('Saved. They’ll be signed out to apply it.')
       onSaved()
@@ -229,7 +308,18 @@ function EditMember({ m, roles, onClose, onSaved }: { m: StaffMember; roles: Rol
       <div className="small muted">{m.email} · added {fmtDate(m.date_joined)}{m.created_by_name ? ` by ${m.created_by_name}` : ''}</div>
       <div className="field">
         <span>Role</span>
-        <RolePicker roles={roles} value={role} onChange={setRole} />
+        <RolePicker
+          roles={roles}
+          value={role}
+          onChange={(r) => {
+            setRole(r)
+            if (opts) setAccess({ ...opts.defaults[r] }) // a new role starts from its own defaults
+          }}
+        />
+      </div>
+      <div className="field">
+        <span>Access</span>
+        <AccessEditor opts={opts} role={role} value={access} onChange={setAccess} />
       </div>
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <span>
