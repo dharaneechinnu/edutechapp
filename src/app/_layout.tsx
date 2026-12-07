@@ -1,12 +1,12 @@
-import { AtkinsonHyperlegibleMono_400Regular, AtkinsonHyperlegibleMono_600SemiBold } from '@expo-google-fonts/atkinson-hyperlegible-mono';
+import { Doto_900Black } from '@expo-google-fonts/doto';
 import {
-  AtkinsonHyperlegibleNext_400Regular,
-  AtkinsonHyperlegibleNext_500Medium,
-  AtkinsonHyperlegibleNext_600SemiBold,
-  AtkinsonHyperlegibleNext_700Bold,
-  AtkinsonHyperlegibleNext_800ExtraBold,
+  MuktaMalar_400Regular,
+  MuktaMalar_500Medium,
+  MuktaMalar_600SemiBold,
+  MuktaMalar_700Bold,
+  MuktaMalar_800ExtraBold,
   useFonts,
-} from '@expo-google-fonts/atkinson-hyperlegible-next';
+} from '@expo-google-fonts/mukta-malar';
 import { Stack, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -14,6 +14,7 @@ import * as SystemUI from 'expo-system-ui';
 import React, { useEffect } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ThemeTransition } from '@/components/ThemeTransition';
 import { Toast } from '@/components/ui';
 import { Sidebar } from '@/layout/Sidebar';
 import { TABLET, useLayout } from '@/layout/useLayout';
@@ -31,16 +32,16 @@ const NO_SIDEBAR = new Set(['(auth)', 'onboarding', 'exercise', 'result']);
 
 function Shell() {
   const { colors, isDark, state } = useApp();
-  const [fontsLoaded] = useFonts({
-    AtkinsonHyperlegibleNext_400Regular,
-    AtkinsonHyperlegibleNext_500Medium,
-    AtkinsonHyperlegibleNext_600SemiBold,
-    AtkinsonHyperlegibleNext_700Bold,
-    AtkinsonHyperlegibleNext_800ExtraBold,
-    AtkinsonHyperlegibleMono_400Regular,
-    AtkinsonHyperlegibleMono_600SemiBold,
+  const [fontsLoaded, fontError] = useFonts({
+    MuktaMalar_400Regular,
+    MuktaMalar_500Medium,
+    MuktaMalar_600SemiBold,
+    MuktaMalar_700Bold,
+    MuktaMalar_800ExtraBold,
+    Doto_900Black,
   });
-  const ready = fontsLoaded && state.hydrated;
+  // A font that fails to load falls back to the system face instead of a blank screen.
+  const ready = (fontsLoaded || !!fontError) && state.hydrated;
   const { wide, full } = useLayout();
   const segments = useSegments() as string[];
   const signedIn = segments.length > 0 && !NO_SIDEBAR.has(segments[0]);
@@ -87,6 +88,7 @@ function Shell() {
       <MentorButton />
       </MessagesProvider>
       </MentorProvider>
+      <ThemeTransition isDark={isDark} bg={colors.bg} />
       <Toast />
     </View>
   );

@@ -263,7 +263,7 @@ function ReelForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Part
         <textarea className="textarea" value={r.description} onChange={(e) => set({ description: e.target.value })} />
       </Field>
 
-      <div className="section-title">Quick check (optional)</div>
+      <h3 className="section-title">Quick check (optional)</h3>
       <Field label="Question">
         <input className="input" value={r.quiz_question} onChange={(e) => set({ quiz_question: e.target.value })} />
       </Field>

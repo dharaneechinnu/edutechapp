@@ -78,7 +78,7 @@ class Video(Base):
     course = models.ForeignKey(Course, related_name="videos", on_delete=models.CASCADE)
     title = models.CharField(max_length=80)
     duration = models.CharField(max_length=8, help_text="m:ss")
-    video_url = models.URLField(blank=True)
+    video_url = models.CharField(max_length=500, blank=True, help_text="Full https:// link, or a /media/ path on this server")
 
     class Meta(Base.Meta):
         pass
@@ -108,7 +108,7 @@ class Reel(Base):
     title = models.CharField(max_length=80)
     description = models.TextField(blank=True)
     duration = models.CharField(max_length=6, help_text="m:ss")
-    video_url = models.URLField(blank=True)
+    video_url = models.CharField(max_length=500, blank=True, help_text="Full https:// link, or a /media/ path on this server")
     quiz_question = models.CharField(max_length=200, blank=True)
     quiz_options = models.JSONField(default=list, blank=True)
     quiz_answer = models.PositiveSmallIntegerField(default=0)
@@ -203,3 +203,30 @@ class LessonTranslation(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["lesson", "language"], name="one_lesson_translation_per_language")]
+
+
+class ReelTranslation(models.Model):
+    """A reel in another language: its words, and its own recording when one was made."""
+
+    reel = models.ForeignKey(Reel, related_name="translations", on_delete=models.CASCADE)
+    language = models.ForeignKey("i18n.Language", related_name="+", on_delete=models.CASCADE)
+    topic = models.CharField(max_length=40, blank=True)
+    title = models.CharField(max_length=120, blank=True)
+    description = models.TextField(blank=True)
+    video_url = models.CharField(max_length=500, blank=True)
+    quiz_question = models.CharField(max_length=240, blank=True)
+    quiz_options = models.JSONField(default=list, blank=True)
+    quiz_why = models.CharField(max_length=240, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["reel", "language"], name="one_reel_translation_per_language")]
+
+
+class VideoTranslation(models.Model):
+    video = models.ForeignKey(Video, related_name="translations", on_delete=models.CASCADE)
+    language = models.ForeignKey("i18n.Language", related_name="+", on_delete=models.CASCADE)
+    title = models.CharField(max_length=120, blank=True)
+    video_url = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["video", "language"], name="one_video_translation_per_language")]

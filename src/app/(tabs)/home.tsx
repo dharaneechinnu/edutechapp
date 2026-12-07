@@ -1,224 +1,194 @@
 import { Feather } from '@expo/vector-icons';
-import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router } from '@/lib/router';
 import React from 'react';
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
-import { Card, FadeIn, IconButton, ProgressBar, Row, Screen, SectionHeader, Tap, Txt, type IconName } from '@/components/ui';
-import { currentLesson, weekMinutes } from '@/data/content';
-import { images } from '@/data/images';
-import { NextSessionCard } from '@/cohorts/NextSessionCard';
-import { cell, useLayout } from '@/layout/useLayout';
+import { Pressable, RefreshControl, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Button, FadeIn, Flame, IconButton, LedBoard, onBarBg, TopBar, RouteLine, Row, Screen, SectionHeader, Tap, Txt, type RouteStopData } from '@/components/ui';
+import { currentLesson, type Course, type Lesson } from '@/data/content';
 import { useContent } from '@/store/ContentStore';
 import { lessonHref, lessonVerb } from '@/store/lessonRoute';
 import { useApp, useStreak } from '@/store/AppStore';
-import { brand, font, radius } from '@/theme/tokens';
+import { useLayout } from '@/layout/useLayout';
+import { brand, font, radius, routeCode, ticketFor } from '@/theme/tokens';
 
-const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-const TODAY = 3;
+
+/** Every lesson of a course in route order, numbered from 1. */
+function stopsOf(course: Course) {
+  const out: { lesson: Lesson; number: number }[] = [];
+  for (const m of course.modules) for (const l of m.lessons) out.push({ lesson: l, number: out.length + 1 });
+  return out;
+}
 
 export default function Home() {
   const { colors: c, state } = useApp();
-  const { courses, notes, exercises, notifications, coverOf, source, refreshing, refresh } = useContent();
-  const hour = new Date().getHours();
-  const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-  const name = state.name || 'Learner';
-  const first = name.split(' ')[0];
-  const today = new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', ' ·');
+  const { courses, notes, exercises, notifications, source, refreshing, refresh } = useContent();
+  const insets = useSafeAreaInsets();
   const streak = useStreak();
   const { wide, cols } = useLayout();
   const unread = notifications.filter((n) => !state.notifRead[n.id]).length;
   const interests = state.interests.length ? state.interests : ['C++', 'Data Science'];
 
-  const shortcuts: { label: string; icon: IconName; fg: string; go: () => void }[] = [
-    { label: 'Videos', icon: 'play-circle', fg: c.primaryText, go: () => router.navigate('/library?tab=video') },
-    { label: 'Notes', icon: 'file-text', fg: c.orangeText, go: () => router.navigate('/library?tab=notes') },
-    { label: 'My List', icon: 'bookmark', fg: c.purpleText, go: () => router.navigate('/library?tab=mylist') },
-    { label: 'Reels', icon: 'film', fg: c.greenText, go: () => router.navigate('/reels') },
-  ];
-
-
-  const wmax = Math.max(...weekMinutes, state.dailyMin) * 1.2;
-  const total = weekMinutes.reduce((a, b) => a + b, 0);
-  const goalY = (state.dailyMin / wmax) * 88;
-
-  // Courses in progress first; with no progress yet, the learner's interests.
+  // The route in front: the course furthest along, else the learner's first interest.
   const withLessons = courses.filter((x) => x.lessons > 0);
   const started = withLessons.filter((x) => x.done > 0 && x.done < x.lessons).sort((a, b) => b.done / b.lessons - a.done / a.lessons);
-  const myCourses = (started.length ? started : [...withLessons].sort((a, b) => Number(interests.includes(b.tag)) - Number(interests.includes(a.tag)))).slice(0, 3);
+  const ranked = started.length ? started : [...withLessons].sort((a, b) => Number(interests.includes(b.tag)) - Number(interests.includes(a.tag)));
+  const focus = ranked[0];
+  const others = [...ranked.slice(1), ...withLessons.filter((x) => !ranked.includes(x))].slice(0, 3);
 
-  // Today's plan: the next lesson in the main course, one practice set, one quick read.
-  type PlanItem = { title: string; type: string; meta: string; state: 'done' | 'current' | 'todo'; go: () => void };
-  const focus = myCourses[0];
-  const next = focus ? currentLesson(focus).lesson : null;
+  const now = focus ? currentLesson(focus) : null;
+  const next = now?.lesson ?? null;
+  const open = (course: Course, l: Lesson) => {
+    const href = lessonHref(course, l, { notes, exercises });
+    if (href) router.push(href);
+    else router.push(`/course/${course.id}`);
+  };
+
+  // Four stops around the current one: the last one passed, this one, and the next two.
+  let routeStops: RouteStopData[] = [];
+  if (focus && now) {
+    const all = stopsOf(focus);
+    const at = Math.max(0, all.findIndex((s) => s.number === now.number));
+    const from = Math.max(0, Math.min(at - 1, all.length - 4));
+    routeStops = all.slice(from, from + 4).map(({ lesson, number }) => {
+      const st: RouteStopData['state'] = lesson.state === 'done' ? 'done' : number === now.number ? 'now' : 'up';
+      return {
+        key: `${focus.id}-${number}`,
+        title: lesson.title,
+        meta: `Stop ${number} · ${lessonVerb[lesson.type]}${lesson.meta ? ` · ${lesson.meta}` : ''}`,
+        state: st,
+        onPress: st === 'up' ? undefined : () => open(focus, lesson),
+      };
+    });
+  }
+
+  const left = focus && now ? Math.max(0, focus.lessons - now.number) : 0;
+  const ending = focus?.certificate ? 'to certificate' : 'to the last stop';
+  const boardMeta = next && now?.number ? `${lessonVerb[next.type]}${next.meta ? ` · ${next.meta}` : ''} · ${left === 0 ? 'last stop' : `${left} ${left === 1 ? 'stop' : 'stops'} ${ending}`}` : undefined;
+  const code = focus && now?.number ? `${routeCode(focus.tag)} ${String(now.number).padStart(2, '0')}` : '--';
+
+  // Today's ticket: the lesson above, one practice set and one quick read.
   const practice = exercises.find((e) => e.status !== 'Done') ?? exercises[0];
   const reading = notes.find((n) => !state.notesRead[n.id]) ?? notes[0];
-  const plan: PlanItem[] = [];
-  if (focus && next) {
-    const href = lessonHref(focus, next, { notes, exercises });
-    plan.push({ title: next.title, type: lessonVerb[next.type], meta: next.meta, state: next.state === 'done' ? 'done' : 'current', go: () => (href ? router.push(href) : router.push(`/course/${focus.id}`)) });
-  }
-  if (practice) {
-    plan.push({ title: practice.title, type: 'Practise', meta: practice.type === 'web' ? 'Interactive' : `${practice.questions.length} questions`, state: state.practisedToday ? 'done' : 'todo', go: () => router.push(`/exercise/${practice.id}`) });
-  }
-  if (reading) {
-    plan.push({ title: reading.title, type: 'Read', meta: reading.read, state: state.notesRead[reading.id] ? 'done' : 'todo', go: () => router.push(`/note/${reading.id}`) });
-  }
-  const planDone = plan.filter((p) => p.state === 'done').length;
-  const picks = [...courses].sort((a, b) => Number(interests.includes(b.tag)) - Number(interests.includes(a.tag))).slice(0, wide ? cols * 2 : 4);
+  const punches: { key: string; label: string; done: boolean }[] = [];
+  if (focus && next && now?.number) punches.push({ key: 'lesson', label: `${lessonVerb[next.type]}: ${next.title}`, done: next.state === 'done' });
+  if (practice) punches.push({ key: 'practise', label: `Practise: ${practice.title}`, done: !!state.practisedToday });
+  if (reading) punches.push({ key: 'read', label: `Read: ${reading.title}`, done: !!state.notesRead[reading.id] });
+  const punched = punches.filter((p) => p.done).length;
+  const ticket = ticketFor(focus?.tag ?? 'today');
 
   return (
-    <Screen bottomSpace={110} refreshControl={source === 'sample' ? undefined : <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={brand.primary} colors={[brand.primary]} />}>
-      {/* Greeting first; the date sits under it as context, not above it as a label. */}
-      <Row gap={12} style={{ alignItems: 'flex-start' }}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Txt variant={wide ? 'display' : 'h1'} accessibilityRole="header" style={wide ? undefined : { fontSize: 26, lineHeight: 30 }}>{greet}, {first}</Txt>
-          <Txt variant="small" muted>{today}</Txt>
-        </View>
-        {wide ? null : (
-          <Pressable onPress={() => router.navigate('/settings')} accessibilityRole="button" accessibilityLabel="Open settings">
-            <Image source={images.avatarUser} style={{ width: 40, height: 40, borderRadius: 10 }} />
-          </Pressable>
-        )}
-        <IconButton icon="search" label="Search" onPress={() => router.push('/search')} />
-        <IconButton icon="bell" label={unread ? `Notifications, ${unread} unread` : 'Notifications'} badge={unread || undefined} onPress={() => router.push('/notifications')} />
-      </Row>
+    <Screen
+      padded={false}
+      bottomSpace={110}
+      contentStyle={{ paddingTop: 0 }}
+      refreshControl={source === 'sample' ? undefined : <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={brand.primary} colors={[brand.primary]} progressViewOffset={insets.top} />}
+    >
+      {/* Top bar */}
+      <TopBar logo>
+        <Tap
+          onPress={() => router.push('/streak')}
+          accessibilityRole="button"
+          accessibilityLabel={`${streak} day streak, open streak`}
+          style={{ minHeight: 44, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: onBarBg, flexDirection: 'row', alignItems: 'center', gap: 6 }}
+        >
+          <Flame size={16} color="#FFFFFF" />
+          <Txt variant="caption" color="#FFFFFF" style={{ fontFamily: font.bold, fontSize: 14 }}>{streak} {streak === 1 ? 'day' : 'days'}</Txt>
+        </Tap>
+        <IconButton icon="search" label="Search" color="#FFFFFF" bg={onBarBg} onPress={() => router.push('/search')} />
+        <IconButton icon="bell" label={unread ? `Notifications, ${unread} unread` : 'Notifications'} color="#FFFFFF" bg={onBarBg} badge={unread || undefined} onPress={() => router.push('/notifications')} />
+      </TopBar>
 
-      {wide ? null : (
-      <FadeIn delay={40}>
-        <Row style={{ marginTop: 18, justifyContent: 'space-between' }} gap={8}>
-          {shortcuts.map((s) => (
-            <Tap key={s.label} onPress={s.go} accessibilityRole="button" accessibilityLabel={s.label} style={{ flex: 1, height: 64, borderWidth: 1, borderColor: c.line, borderRadius: radius.md, backgroundColor: c.surface, paddingHorizontal: 10, paddingVertical: 9, justifyContent: 'space-between' }}>
-              <Feather name={s.icon} size={17} color={s.fg} />
-              <Txt variant="overline" color={c.text} style={{ fontSize: 10 }}>{s.label}</Txt>
-            </Tap>
-          ))}
-        </Row>
-      </FadeIn>
-      )}
+      {/* The board */}
+      <LedBoard code={code} title={next && now?.number ? next.title : 'Pick a route to start'} meta={boardMeta} />
 
-      {/* Desktop: plan and week on the left, courses in progress on the right. Phones: one column. */}
-      <View style={wide ? { flexDirection: 'row', gap: 28, alignItems: 'flex-start', marginTop: 8 } : undefined}>
-      <View style={wide ? { flex: 1.6, minWidth: 0 } : undefined}>
-      <View style={{ marginTop: 18 }}><NextSessionCard /></View>
-      <SectionHeader title="Today’s plan" style={{ marginTop: 26 }} />
-      <FadeIn delay={80}>
-        <Card style={{ overflow: 'hidden' }}>
-          {plan.map((p, i) => {
-            const done = p.state === 'done';
-            const current = p.state === 'current';
-            return (
-              <Pressable key={p.title} onPress={p.go} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.lineSoft, backgroundColor: pressed ? c.surface2 : 'transparent' })}>
-                <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: done ? brand.green : current ? brand.primary : c.line, alignItems: 'center', justifyContent: 'center' }}>
-                  {done ? <Feather name="check" size={12} color={brand.green} /> : <Txt variant="caption" color={current ? c.primaryText : c.muted} style={{ fontFamily: font.bold }}>{i + 1}</Txt>}
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Txt variant="title" color={done ? c.muted : c.text} style={{ textDecorationLine: done ? 'line-through' : 'none' }}>{p.title}</Txt>
-                  <Txt variant="caption" muted>
-                    <Txt variant="caption" color={done ? c.greenText : current ? c.primaryText : c.muted} style={{ fontFamily: font.label }}>{p.type}</Txt> · {p.meta}
-                  </Txt>
-                </View>
-                {current ? (
-                  <Row gap={6} style={{ height: 30, paddingHorizontal: 12, borderRadius: 6, backgroundColor: brand.primary }}>
-                    <Txt variant="title" color="#FFFFFF" style={{ fontSize: 13.5 }}>Start</Txt>
-                    <Feather name="arrow-right" size={12} color="#FFFFFF" />
-                  </Row>
-                ) : !done ? (
-                  <Feather name="chevron-right" size={18} color={c.muted} />
-                ) : null}
+      <View style={{ paddingHorizontal: 20 }}>
+        {focus && now?.number ? (
+          <>
+            <Row style={{ marginTop: 18, marginBottom: 6, justifyContent: 'space-between' }}>
+              <View style={{ flex: 1 }}>
+                <Txt variant="title" numberOfLines={1}>{focus.title}</Txt>
+                <Txt variant="caption" muted>Stop {now.number} of {focus.lessons}</Txt>
+              </View>
+              <Pressable onPress={() => router.push(`/course/${focus.id}`)} hitSlop={10} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
+                <Txt variant="title" color={c.primaryText} style={{ fontSize: 14 }}>Full route</Txt>
               </Pressable>
-            );
-          })}
-        </Card>
-        <Txt variant="caption" muted style={{ marginTop: 8, textAlign: 'right' }}>{planDone} of {plan.length} done</Txt>
-      </FadeIn>
-
-      <FadeIn delay={120}>
-        <Card style={{ marginTop: 18, padding: 16 }}>
-          <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <View>
-              <Txt variant="small" muted>This week</Txt>
-              <Txt variant="h2">{total} min</Txt>
-            </View>
-            <Row gap={6}>
-              <Tap onPress={() => router.push('/streak')} accessibilityRole="button" accessibilityLabel={`${streak} day streak, open streak`} style={{ height: 34, paddingHorizontal: 10, borderRadius: 17, backgroundColor: c.warm, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                <Feather name="zap" size={14} color={c.orangeText} />
-                <Txt variant="caption" color={c.orangeText} style={{ fontFamily: font.bold, fontSize: 13 }}>{streak} {streak === 1 ? 'day' : 'days'}</Txt>
-              </Tap>
-              <Tap onPress={() => router.navigate('/library?tab=activity')} accessibilityRole="button" accessibilityLabel={`${state.xp} XP, open activity`} style={{ height: 34, paddingHorizontal: 10, borderRadius: 17, backgroundColor: c.purpleSoft, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                <Feather name="award" size={14} color={c.purpleText} />
-                <Txt variant="caption" color={c.purpleText} style={{ fontFamily: font.bold, fontSize: 13 }}>{state.xp} XP</Txt>
-              </Tap>
             </Row>
-          </Row>
-          <View accessible accessibilityLabel={`Minutes learned this week: ${weekMinutes.slice(0, 4).join(', ')} so far`} style={{ marginTop: 12, height: 112 }}>
-            <View style={{ position: 'absolute', left: 0, right: 0, bottom: goalY + 20, borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: c.line }} />
-            <Txt variant="caption" muted style={{ position: 'absolute', right: 0, bottom: goalY + 23, fontSize: 10.5 }}>goal {state.dailyMin}m</Txt>
-            <Row gap={10} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'flex-end' }}>
-              {DAYS.map((d, i) => {
-                const h = Math.max(4, (weekMinutes[i] / wmax) * 88);
-                const color = i === TODAY ? brand.primary : weekMinutes[i] >= state.dailyMin ? c.text : weekMinutes[i] > 0 ? c.line : c.lineSoft;
-                return (
-                  <View key={i} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
-                    <View style={{ width: '100%', height: h, borderRadius: 2, backgroundColor: color }} />
-                    <Txt variant="caption" color={i === TODAY ? c.text : c.muted} style={{ fontSize: 11, fontFamily: i === TODAY ? font.bold : font.medium }}>{d}</Txt>
+            <FadeIn delay={40}>
+              <RouteLine stops={routeStops} />
+            </FadeIn>
+            <Button label={next?.meta ? `Start · ${next.meta}` : 'Start'} icon="play" onPress={() => next && open(focus, next)} style={{ marginTop: 14 }} />
+          </>
+        ) : (
+          <View style={{ marginTop: 18, gap: 12 }}>
+            <Txt variant="body" muted>No route yet. Choose a course and today&apos;s first stop will light up here.</Txt>
+            <Button label="Browse courses" icon="book-open" onPress={() => router.navigate('/library')} />
+          </View>
+        )}
+
+        {/* Today's ticket */}
+        {punches.length ? (
+          <FadeIn delay={80}>
+            <View
+              style={{ marginTop: 26, flexDirection: 'row', borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: c.line, backgroundColor: c.surface }}
+            >
+              <View style={{ width: 92, backgroundColor: ticket.fill, padding: 12, justifyContent: 'center', alignItems: 'center', gap: 2 }}>
+                <Txt variant="caption" color={ticket.on} style={{ fontFamily: font.semibold }}>Today</Txt>
+                <Txt variant="h2" color={ticket.on}>{state.dailyMin}</Txt>
+                <Txt variant="caption" color={ticket.on}>min goal</Txt>
+              </View>
+              <View style={{ width: 1, borderLeftWidth: 1.5, borderStyle: 'dashed', borderColor: c.line }} />
+              <View style={{ flex: 1, paddingVertical: 8 }} accessible accessibilityLabel={`Today's ticket, ${state.dailyMin} minute goal. ${punches.map((p) => `${p.label}, ${p.done ? 'done' : 'not done'}`).join('. ')}`}>
+                {punches.map((p) => (
+                  <View key={p.key} style={{ minHeight: 34, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    {/* A punched hole when done, a printed ring when not. */}
+                    <View style={{ width: 16, height: 16, borderRadius: 8, borderWidth: p.done ? 0 : 1.5, borderColor: c.stopUp, backgroundColor: p.done ? c.text : 'transparent' }} />
+                    <Txt variant="small" numberOfLines={1} color={p.done ? c.muted : c.text} style={{ flex: 1, textDecorationLine: p.done ? 'line-through' : 'none' }}>{p.label}</Txt>
                   </View>
+                ))}
+                <Txt variant="caption" muted style={{ paddingHorizontal: 12, paddingTop: 4 }}>{punched} of {punches.length} punched</Txt>
+              </View>
+            </View>
+          </FadeIn>
+        ) : null}
+
+        {/* This week: no chart until there is real activity to draw. */}
+        <Row style={{ marginTop: 14, justifyContent: 'space-between' }}>
+          <Txt variant="small" muted style={{ flex: 1 }}>Your week chart appears after your first lesson.</Txt>
+          <Pressable onPress={() => router.navigate('/library?tab=activity')} hitSlop={10} accessibilityRole="button" accessibilityLabel={`${state.xp} XP, open activity`} style={{ minHeight: 44, justifyContent: 'center' }}>
+            <Txt variant="title" color={c.primaryText} style={{ fontSize: 14 }}>{state.xp} XP</Txt>
+          </Pressable>
+        </Row>
+
+        {/* Other routes */}
+        {others.length ? (
+          <>
+            <SectionHeader title="Your other routes" action="All courses" onAction={() => router.navigate('/library')} />
+            <View style={{ borderTopWidth: 1, borderTopColor: c.lineSoft }}>
+              {others.map((course) => {
+                const t = ticketFor(course.tag);
+                const at = course.done ? Math.min(course.done + 1, course.lessons) : 0;
+                return (
+                  <Pressable
+                    key={course.id}
+                    onPress={() => router.push(`/course/${course.id}`)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${course.title}, ${at ? `stop ${at} of ${course.lessons}` : `${course.lessons} stops, not started`}`}
+                    style={({ pressed }) => ({ minHeight: 64, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: c.lineSoft, backgroundColor: pressed ? c.surface2 : 'transparent' })}
+                  >
+                    <View style={{ minWidth: 48, height: 32, paddingHorizontal: 6, borderRadius: 6, backgroundColor: t.fill, alignItems: 'center', justifyContent: 'center' }}>
+                      <Txt variant="caption" color={t.on} style={{ fontFamily: font.bold, fontSize: 14 }}>{routeCode(course.tag)}</Txt>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Txt variant="title" numberOfLines={1}>{course.title}</Txt>
+                      <Txt variant="caption" muted>{at ? `Stop ${at} of ${course.lessons}` : `${course.lessons} stops · ${course.level}`}</Txt>
+                    </View>
+                    <Feather name="chevron-right" size={18} color={c.muted} />
+                  </Pressable>
                 );
               })}
-            </Row>
-          </View>
-        </Card>
-      </FadeIn>
-
-      </View>
-      <View style={wide ? { flex: 1, minWidth: 300 } : undefined}>
-      <SectionHeader title="Continue learning" action="See all" onAction={() => router.navigate('/library?tab=video')} style={wide ? { marginTop: 26 } : undefined} />
-      <ScrollView
-        horizontal={!wide}
-        scrollEnabled={!wide}
-        showsHorizontalScrollIndicator={false}
-        style={wide ? undefined : { marginHorizontal: -20 }}
-        contentContainerStyle={wide ? { gap: 12 } : { paddingHorizontal: 20, gap: 12 }}
-        snapToInterval={wide ? undefined : 292}
-        decelerationRate="fast"
-      >
-        {myCourses.map((course) => {
-          const id = course.id;
-          const done = course.done;
-          const pct = course.lessons ? done / course.lessons : 0;
-          return (
-            <Tap key={id} onPress={() => router.push(`/course/${id}`)} accessibilityRole="button" accessibilityLabel={`${course.title}, ${Math.round(pct * 100)} percent`}>
-              <Card style={{ width: wide ? '100%' : 280, padding: 12, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-                <Image source={coverOf(course.id)} style={{ width: 72, height: 72, borderRadius: 16 }} contentFit="cover" />
-                <View style={{ flex: 1, gap: 6 }}>
-                  <Txt variant="title" numberOfLines={2} style={{ fontSize: 14.5 }}>{course.title}</Txt>
-                  <Txt variant="caption" muted>{done ? `Lesson ${Math.min(done + 1, course.lessons)} of ${course.lessons}` : `${course.lessons} lessons · Start`}</Txt>
-                  <Row gap={8}>
-                    <View style={{ flex: 1 }}><ProgressBar value={pct} /></View>
-                    <Txt variant="caption" color={c.primaryText} style={{ fontFamily: font.bold }}>{Math.round(pct * 100)}%</Txt>
-                  </Row>
-                </View>
-              </Card>
-            </Tap>
-          );
-        })}
-      </ScrollView>
-      </View>
-      </View>
-
-      <SectionHeader title="Recommended for you" />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        {picks.map((course) => (
-          <Tap key={course.id} onPress={() => router.push(`/course/${course.id}`)} style={{ width: cell(wide ? cols : 2, 12) }} accessibilityRole="button" accessibilityLabel={course.title}>
-            <Card style={{ overflow: 'hidden' }}>
-              <Image source={coverOf(course.id)} style={{ height: wide ? 132 : 96 }} contentFit="cover" />
-              <View style={{ padding: 12, gap: 4 }}>
-                <Txt variant="overline" color={c.purpleText} style={{ fontSize: 10.5 }}>{course.tag}</Txt>
-                <Txt variant="title" numberOfLines={2} style={{ fontSize: 14 }}>{course.title}</Txt>
-                <Txt variant="caption" muted>{course.lessons} lessons · {course.level}</Txt>
-              </View>
-            </Card>
-          </Tap>
-        ))}
+            </View>
+          </>
+        ) : null}
       </View>
     </Screen>
   );

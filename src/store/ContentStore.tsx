@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ImageSourcePropType } from 'react-native';
-import { router } from 'expo-router';
+import { router } from '@/lib/router';
 import { hasApi, isAuthed, loadDeviceId, loadTokens, session, setRequestLanguage } from '@/api/client';
 import { api, type AppLanguage, type Bootstrap, type InAppMessage } from '@/api/endpoints';
 import * as sample from '@/data/content';
@@ -20,10 +20,9 @@ const SAMPLE: Content = {
   notifications: sample.notifications,
 };
 const CACHE_KEY = 'curiomate:content:v2';
-// Without a server the built-in content is English; both languages stay listed for the picker.
+// The app is English only; the server may still list other languages, which the app ignores.
 const DEFAULT_LANGUAGES: AppLanguage[] = [
   { code: 'en', name: 'English', native_name: 'English', default: true },
-  { code: 'ta', name: 'Tamil', native_name: 'தமிழ்' },
 ];
 const bundledCovers = images.cover as Record<string, ImageSourcePropType>;
 
@@ -39,6 +38,8 @@ type Ctx = Content & {
   messages: InAppMessage[];
   setMessages: (m: InAppMessage[]) => void;
   patchReel: (id: string, patch: Partial<Reel>) => void;
+  /** Update one lesson video here so every screen (Library, Home) shows new progress at once. */
+  patchVideo: (id: string, patch: Partial<Video>) => void;
   courseById: (id: string) => Course;
   noteById: (id: string) => Note;
   exerciseById: (id: string) => ExerciseSet;
@@ -93,7 +94,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
           interests: me.interests.length ? me.interests : s.interests,
           dailyMin: me.daily_min,
           reminder: me.reminder,
-          language: me.language || s.language,
+          language: 'en',
           xp: me.xp,
           streak: me.streak,
           saved: toMap(me.saved),
@@ -160,6 +161,10 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
     setContent((c) => ({ ...c, reels: c.reels.map((r) => (r.id === id ? { ...r, ...patch } : r)) }));
   }, []);
 
+  const patchVideo = useCallback((id: string, patch: Partial<Video>) => {
+    setContent((c) => ({ ...c, videos: c.videos.map((v) => (v.id === id ? { ...v, ...patch } : v)) }));
+  }, []);
+
   const value = useMemo<Ctx>(() => {
     const first = <T,>(list: T[], fallback: T) => list[0] ?? fallback;
     return {
@@ -172,6 +177,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
       messages,
       setMessages,
       patchReel,
+      patchVideo,
       courseById: (id) => content.courses.find((c) => c.id === id) ?? first(content.courses, sample.courses[0]),
       noteById: (id) => content.notes.find((n) => n.id === id) ?? first(content.notes, sample.notes[0]),
       exerciseById: (id) => content.exercises.find((e) => e.id === id) ?? first(content.exercises, sample.exercises[0]),
@@ -181,7 +187,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
         return bundledCovers[courseId] ?? images.cover.cpp;
       },
     };
-  }, [content, source, refreshing, refresh, patchReel, flags, languages, messages]);
+  }, [content, source, refreshing, refresh, patchReel, patchVideo, flags, languages, messages]);
 
   return <ContentContext.Provider value={value}>{children}</ContentContext.Provider>;
 }

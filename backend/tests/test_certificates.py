@@ -1,3 +1,4 @@
+import os
 """Certificates: auto and manual release, project review, verify page, designs and roles."""
 
 import io
@@ -31,7 +32,7 @@ def png(w=1600, h=1131):
 class CertificateTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed_demo", "--no-activity", verbosity=0, stdout=open("/dev/null", "w"))
+        call_command("seed_demo", "--no-activity", verbosity=0, stdout=open(os.devnull, "w"))
         cls.editor = make("certs@x.io", CONTENT_ADMIN)
         cls.viewer = make("seeonly@x.io", CONTENT_VIEWER)
 

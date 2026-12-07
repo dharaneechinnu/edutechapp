@@ -1,5 +1,5 @@
 import { Feather } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router } from '@/lib/router';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { Card, Txt } from '@/components/ui';

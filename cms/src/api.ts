@@ -28,16 +28,28 @@ export class ApiError extends Error {
   status: number
   data: unknown
   constructor(status: number, data: unknown) {
-    super(errorText(data) || `Request failed (${status})`)
+    super(friendly(status, errorText(data)))
     this.status = status
     this.data = data
   }
 }
 
+/** What went wrong and what to do about it, for the error box. */
+function friendly(status: number, text: string): string {
+  if (status >= 500) return `The server hit an error (${status}). Try again in a moment; if it keeps happening, check the backend log.`
+  if (text) return text
+  if (status === 401) return 'Your session ended. Sign in again.'
+  if (status === 403) return 'Your role cannot do this. Ask a Super admin if you need it.'
+  if (status === 404) return 'This item no longer exists. It may have been deleted; refresh the list.'
+  if (status === 429) return 'Too many tries. Wait a minute, then try again.'
+  return `The request did not work (${status}). Check the form and try again.`
+}
+
 /** Turn DRF error bodies into one short readable line. */
 function errorText(data: unknown): string {
   if (!data) return ''
-  if (typeof data === 'string') return data
+  // A Django debug page or proxy error is HTML, not a message for staff.
+  if (typeof data === 'string') return data.trimStart().startsWith('<') ? '' : data
   if (Array.isArray(data)) return data.map(errorText).filter(Boolean).join(' ')
   if (typeof data === 'object') {
     const d = data as Record<string, unknown>
@@ -95,8 +107,9 @@ export async function api<T = unknown>(path: string, opts: { method?: string; bo
   return data as T
 }
 
-export async function login(email: string, password: string) {
-  const d = await api<Tokens>('/cms/auth/login/', { method: 'POST', body: { email, password }, retry: false })
+/** `username` is the staff name or the part of the email before the @; a full email also works. */
+export async function login(username: string, password: string) {
+  const d = await api<Tokens>('/cms/auth/login/', { method: 'POST', body: { username, password }, retry: false })
   auth.set(d)
   return d
 }

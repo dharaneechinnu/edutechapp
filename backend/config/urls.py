@@ -4,10 +4,14 @@ from django.contrib import admin
 from django.http import JsonResponse
 from django.urls import include, path
 
+from accounts.forms import AdminLoginForm
+
 admin.site.site_header = "Curiomate admin"
 # Django admin is for Super admins only; everyone else uses the CMS.
 admin.site.has_permission = lambda request: request.user.is_active and request.user.is_superuser
 admin.site.site_title = "Curiomate admin"
+# Sign in with a username (the Super admin's name) and password; see accounts/backends.py.
+admin.site.login_form = AdminLoginForm
 
 
 def health(_request):

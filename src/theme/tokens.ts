@@ -1,23 +1,55 @@
-/**
- * Curiomate design language: "a field notebook for people learning to code".
- * Warm paper and ink, one vermilion signal colour, pine for the AI mentor, ochre for notes.
- * Instrument Serif for headlines, IBM Plex Sans for reading, IBM Plex Mono for labels, numbers and code.
- * Hairline rules instead of drop shadows; small corner radii.
- */
+// Curiomate "route board" world: route green shell, board black with LED amber (board only),
+// fare-ticket colours per track. Every fill that carries white text is AA (4.5:1) or better.
 export const brand = {
-  /** Signal vermilion: progress, active states, the Practise button. */
-  primary: '#E4572E',
-  /** Pine: the AI mentor and interactive activities. */
-  purple: '#24614F',
-  /** Ochre: notes and documents. */
-  orange: '#B7791F',
-  orangeBright: '#E3A32B',
-  green: '#3F8F5A',
-  red: '#C2362B',
+  /** Route green: primary actions, done stops, the top bar. White on it is 6.4:1. */
+  primary: '#0A6B4B',
+  route: '#0A6B4B',
+  /** The LED board and its lettering. Amber is only ever drawn on board black. */
+  board: '#121416',
+  boardLine: '#30353A',
+  led: '#FFB020',
+  ledDim: '#FFCF73',
+  purple: '#5B3CC4',
+  /** Deep orange fill (white text 4.9:1). */
+  orange: '#A84A06',
+  /** Streak flame and LED accents only, never under text. */
+  orangeBright: '#FFB020',
+  /** Success fill, same family as the route (white text 6.4:1). */
+  green: '#0A6B4B',
+  red: '#C8322A',
   white: '#FFFFFF',
-  ink: '#17160F',
-  paper: '#F2EFE6',
+  ink: '#14171A',
+  /** Light page ground behind framed screens (sign-in frame, sidebar sheets). */
+  paper: '#F4F6F5',
 } as const;
+
+/** Fare-ticket colours, one per track. `on` is the text drawn on `fill` (AA or better). */
+export const tickets = {
+  pink: { fill: '#B8215A', on: '#FFFFFF', soft: '#FCE4EE', text: '#7A0F3A' },
+  blue: { fill: '#1F5FC2', on: '#FFFFFF', soft: '#E2ECFB', text: '#123D80' },
+  yellow: { fill: '#F2C230', on: '#2A2000', soft: '#FFF3C8', text: '#5C4600' },
+  lilac: { fill: '#5B3CC4', on: '#FFFFFF', soft: '#EEE8FC', text: '#3D2490' },
+  orange: { fill: '#A84A06', on: '#FFFFFF', soft: '#FDE9DA', text: '#6E3003' },
+} as const;
+export type Ticket = (typeof tickets)[keyof typeof tickets];
+
+// Each track keeps its own ticket, like a fare stage; unknown tracks fall back by hash.
+const TRACK_TICKET: Record<string, keyof typeof tickets> = {
+  'c++': 'blue', dsa: 'blue', java: 'blue',
+  python: 'pink', 'data science': 'pink', 'machine learning': 'pink',
+  'data analysis': 'yellow', sql: 'yellow',
+  'full stack': 'lilac', react: 'lilac', 'git & github': 'lilac',
+  'ai engineering': 'orange',
+};
+
+export function ticketFor(tag: string): Ticket {
+  const named = TRACK_TICKET[tag.trim().toLowerCase()];
+  if (named) return tickets[named];
+  const all = Object.values(tickets);
+  let h = 0;
+  for (let i = 0; i < tag.length; i++) h = (h * 31 + tag.charCodeAt(i)) >>> 0;
+  return all[h % all.length];
+}
 
 export type Palette = {
   bg: string;
@@ -40,81 +72,93 @@ export type Palette = {
   greenSoft: string;
   greenText: string;
   danger: string;
+  /** Background for destructive buttons; white text on it is AA in both themes. */
+  dangerFill: string;
   dangerSoft: string;
   navBg: string;
   overlay: string;
+  /** Upcoming (dashed) stops on the route. */
+  stopUp: string;
 };
 
 export const light: Palette = {
-  bg: '#F2EFE6',
-  surface: '#FAF8F2',
-  surface2: '#EAE6DA',
-  sel: '#F8E3D9',
-  lineSoft: '#E0DBCD',
-  line: '#C9C2B1',
-  text: '#17160F',
-  text2: '#3B382E',
-  muted: '#5F5A4D',
-  dim: '#7A7466',
-  primaryText: '#B23C18',
-  purpleText: '#1F5A4A',
-  orangeText: '#8A5708',
-  purpleSoft: '#DDE9E2',
-  warm: '#F5EAD2',
-  warmLine: '#E6D2A6',
-  warmText: '#6B4407',
-  greenSoft: '#DCEADB',
-  greenText: '#2B6A3F',
-  danger: '#B3261E',
-  dangerSoft: '#F5DCD5',
-  navBg: 'rgba(250,248,242,0.97)',
-  overlay: 'rgba(23,22,15,0.45)',
+  bg: '#FFFFFF',
+  surface: '#FFFFFF',
+  surface2: '#F1F5F3',
+  sel: '#E3F1EB',
+  lineSoft: '#E2E8E5',
+  line: '#C9D3CE',
+  text: '#14171A',
+  text2: '#323B38',
+  muted: '#4D5955',
+  dim: '#5F6B67',
+  primaryText: '#0A6B4B',
+  purpleText: '#5B3CC4',
+  orangeText: '#8F3F05',
+  purpleSoft: '#EEE8FC',
+  warm: '#FFF4DE',
+  warmLine: '#F2D08A',
+  warmText: '#6E4300',
+  greenSoft: '#E3F1EB',
+  greenText: '#0A6B4B',
+  danger: '#B42D22',
+  dangerFill: '#C8322A',
+  dangerSoft: '#FBE6E3',
+  navBg: 'rgba(255,255,255,0.98)',
+  overlay: 'rgba(10,14,12,0.5)',
+  stopUp: '#7A8C85',
 };
 
 export const dark: Palette = {
-  bg: '#13120E',
-  surface: '#1C1B16',
-  surface2: '#26241D',
-  sel: '#3A231A',
-  lineSoft: '#2C2A22',
-  line: '#3F3C31',
-  text: '#F1ECDF',
-  text2: '#D9D3C3',
-  muted: '#A8A291',
-  dim: '#8F8978',
-  primaryText: '#FF8A5C',
-  purpleText: '#80C9B0',
-  orangeText: '#EBB54D',
-  purpleSoft: '#1B2B25',
-  warm: '#2A2215',
-  warmLine: '#4A3A1C',
-  warmText: '#EFC77A',
-  greenSoft: '#18281C',
-  greenText: '#86CF99',
-  danger: '#FF8A7A',
-  dangerSoft: '#3A1A16',
-  navBg: 'rgba(19,18,14,0.97)',
-  overlay: 'rgba(0,0,0,0.62)',
+  bg: '#0F1214',
+  surface: '#171B1D',
+  surface2: '#1E2427',
+  sel: '#11301F',
+  lineSoft: '#242B2E',
+  line: '#343E42',
+  text: '#EEF1EE',
+  text2: '#CFD6D3',
+  muted: '#A3AEAA',
+  dim: '#8D9894',
+  primaryText: '#5FD1A4',
+  purpleText: '#B9A6FF',
+  orangeText: '#F2A779',
+  purpleSoft: '#221D3A',
+  warm: '#2A2110',
+  warmLine: '#4A3A17',
+  warmText: '#F5C98B',
+  greenSoft: '#0F2A20',
+  greenText: '#5FD1A4',
+  danger: '#FF9A8C',
+  dangerFill: '#C8322A',
+  dangerSoft: '#3A1A18',
+  navBg: 'rgba(15,18,20,0.98)',
+  overlay: 'rgba(0,0,0,0.6)',
+  stopUp: '#6B7873',
 };
 
-/**
- * One family, chosen for a reason: Atkinson Hyperlegible Next (Braille Institute) keeps easily confused
- * characters distinct (0/O, 1/l/I, rn/m), which matters to people learning to read and write code,
- * often on small, low-cost phones. Headlines use its ExtraBold; there is no second display face.
- * Its mono sibling is used only for real code, never as decoration.
- */
+/** Mukta Malar covers Tamil and Latin in one family; Doto is only for LED numerals on the board. */
 export const font = {
-  regular: 'AtkinsonHyperlegibleNext_400Regular',
-  medium: 'AtkinsonHyperlegibleNext_500Medium',
-  semibold: 'AtkinsonHyperlegibleNext_600SemiBold',
-  bold: 'AtkinsonHyperlegibleNext_700Bold',
-  /** Headlines and big numbers. */
-  display: 'AtkinsonHyperlegibleNext_800ExtraBold',
-  /** Short labels, counts and metadata. */
-  label: 'AtkinsonHyperlegibleNext_600SemiBold',
-  /** Code only: snippets, editors, exercises. */
-  code: 'AtkinsonHyperlegibleMono_400Regular',
-  codeBold: 'AtkinsonHyperlegibleMono_600SemiBold',
+  regular: 'MuktaMalar_400Regular',
+  medium: 'MuktaMalar_500Medium',
+  semibold: 'MuktaMalar_600SemiBold',
+  bold: 'MuktaMalar_700Bold',
+  display: 'MuktaMalar_800ExtraBold',
+  displayMedium: 'MuktaMalar_700Bold',
+  led: 'Doto_900Black',
+  mono: 'monospace',
+  /** Labels and buttons (shared name with the layout screens). */
+  label: 'MuktaMalar_600SemiBold',
+  /** Codes, OTP digits and inline code. */
+  code: 'monospace',
 };
 
-export const radius = { sm: 6, md: 10, lg: 12, xl: 14, pill: 999 };
+export const radius = { sm: 8, md: 12, lg: 14, xl: 16, pill: 999 };
+
+/** Short route code for a track, as painted on the board: "C++", "Data Science" -> "DS". */
+export function routeCode(tag: string) {
+  const t = tag.trim();
+  if (t.length <= 3) return t.toUpperCase();
+  const words = t.split(/[\s&/-]+/).filter(Boolean);
+  return (words.length > 1 ? words.map((w) => w[0]).join('').slice(0, 3) : t.slice(0, 2)).toUpperCase();
+}

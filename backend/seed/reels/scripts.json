@@ -1,0 +1,213 @@
+{
+  "_note": "Slides for the demo reel videos (English). h = heading, p = paragraph, code = monospaced lines, list = short items, array = binary-search strip, boxes = flexbox diagram. The last slide of every reel (the quick-check teaser) is added by the generator from the reel's quiz.",
+  "r1": {
+    "en": [
+      {
+        "h": "Recursion",
+        "p": "A function that solves a big problem by calling a smaller copy of itself."
+      },
+      {
+        "h": "The base case stops it",
+        "code": [
+          "int fact(int n) {",
+          "  if (n == 0) return 1;",
+          "  return n * fact(n - 1);",
+          "}"
+        ],
+        "p": "n == 0 is the answer it knows without calling itself again."
+      },
+      {
+        "h": "The stack unwinds",
+        "code": [
+          "fact(3)",
+          "= 3 × fact(2)",
+          "= 3 × 2 × fact(1)",
+          "= 3 × 2 × 1 × fact(0)",
+          "= 6"
+        ],
+        "p": "Every call returns in reverse order."
+      },
+      {
+        "h": "Where you'll see it",
+        "list": [
+          "Factorial",
+          "Fibonacci",
+          "Walking a folder tree"
+        ]
+      }
+    ]
+  },
+  "r2": {
+    "en": [
+      {
+        "h": "Mean vs median",
+        "p": "Nine friends score about 40 in a test. One scores 240."
+      },
+      {
+        "h": "The mean says 60",
+        "code": [
+          "(9 × 40 + 240) ÷ 10",
+          "= 60"
+        ],
+        "p": "But nobody actually scored 60."
+      },
+      {
+        "h": "The median says 40",
+        "code": [
+          "40 40 40 40 [40] 40 40 40 40 240"
+        ],
+        "p": "Sort the marks and take the middle one. One extreme score barely moves it."
+      },
+      {
+        "h": "Use the median for",
+        "list": [
+          "Salaries",
+          "Prices",
+          "Marks with outliers"
+        ]
+      }
+    ]
+  },
+  "r3": {
+    "en": [
+      {
+        "h": "How does an LLM write?",
+        "p": "One token at a time."
+      },
+      {
+        "h": "Score every next token",
+        "code": [
+          "The sky is ___",
+          "",
+          "blue      0.62",
+          "clear     0.21",
+          "falling   0.04"
+        ]
+      },
+      {
+        "h": "Pick one, add it, repeat",
+        "p": "Thousands of times a second. There is no table of stored answers."
+      },
+      {
+        "h": "Better prompt, better context",
+        "p": "Clear, specific prompts give the model more to predict from."
+      }
+    ]
+  },
+  "r4": {
+    "en": [
+      {
+        "h": "Git in 40 seconds",
+        "list": [
+          "commit",
+          "branch",
+          "merge",
+          "push"
+        ]
+      },
+      {
+        "h": "commit",
+        "code": [
+          "git commit -m \"Add login\""
+        ],
+        "p": "Saves a snapshot of your code, on your laptop."
+      },
+      {
+        "h": "branch & merge",
+        "code": [
+          "git switch -c new-idea",
+          "git merge new-idea"
+        ],
+        "p": "A branch is a parallel timeline for safe experiments. merge joins it back."
+      },
+      {
+        "h": "push",
+        "code": [
+          "git push"
+        ],
+        "p": "Sends your commits to GitHub so your team can see them."
+      }
+    ]
+  },
+  "r5": {
+    "en": [
+      {
+        "h": "Flexbox in 50 seconds",
+        "code": [
+          ".parent {",
+          "  display: flex;",
+          "}"
+        ],
+        "p": "Set it on the parent. The children line up in a row."
+      },
+      {
+        "h": "justify-content",
+        "boxes": [
+          "center",
+          "start"
+        ],
+        "p": "Moves the children along the main axis."
+      },
+      {
+        "h": "align-items",
+        "boxes": [
+          "start",
+          "center"
+        ],
+        "p": "Moves them across it."
+      },
+      {
+        "h": "Both together",
+        "boxes": [
+          "center",
+          "center"
+        ],
+        "code": [
+          "justify-content: center;",
+          "align-items: center;"
+        ],
+        "p": "Centres anything."
+      }
+    ]
+  },
+  "r6": {
+    "en": [
+      {
+        "h": "Binary search",
+        "array": [
+          0,
+          9,
+          -1
+        ],
+        "p": "Works on sorted data. We are looking for 23."
+      },
+      {
+        "h": "Look at the middle",
+        "array": [
+          0,
+          9,
+          4
+        ],
+        "p": "Middle is 16. Too small, so drop the left half."
+      },
+      {
+        "h": "Halve again",
+        "array": [
+          5,
+          9,
+          7
+        ],
+        "p": "Middle is 56. Too big, so drop the right half."
+      },
+      {
+        "h": "Found it",
+        "array": [
+          5,
+          6,
+          5
+        ],
+        "p": "Each step halves the work. A million items take about 20 steps."
+      }
+    ]
+  }
+}

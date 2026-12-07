@@ -1,0 +1,59 @@
+{
+  "_note": "Slides for the demo lesson videos (16:9). h = heading, p = paragraph, code = monospaced lines, list = short items. duration is the video's length; slides share it evenly.",
+  "v1": {
+    "duration": "1:45",
+    "slides": [
+      {"h": "Pointers, visually", "p": "A pointer is a variable that stores a memory address: where a value lives, not the value itself."},
+      {"h": "Every variable has an address", "code": ["int score = 90;", "// score lives at an address, e.g. 0x7ffd"], "p": "Think of memory as a long row of numbered lockers."},
+      {"h": "& gets the address", "code": ["int* p = &score;   // p holds 0x7ffd"], "p": "p does not copy 90. It remembers which locker 90 is in."},
+      {"h": "* reads what lives there", "code": ["cout << *p;   // 90", "*p = 95;      // score is now 95"], "p": "Changing *p changes score itself."},
+      {"h": "nullptr means nothing", "code": ["int* q = nullptr;", "if (q) cout << *q;   // check first"], "p": "Reading through a null pointer crashes the program. Always check before you use it."},
+      {"h": "Why pointers matter", "list": ["Pass big data without copying it", "Build linked lists and trees", "Work with arrays and strings"]},
+      {"h": "Recap", "list": ["& gives the address of a value", "* reads the value at an address", "nullptr points to nothing"]}
+    ]
+  },
+  "v2": {
+    "duration": "1:30",
+    "slides": [
+      {"h": "Your first DataFrame", "p": "A DataFrame is a table you can program: rows, columns, and one name for the whole thing."},
+      {"h": "Make one", "code": ["import pandas as pd", "", "df = pd.DataFrame({", "    'name': ['Asha', 'Ravi', 'Meena'],", "    'marks': [78, 91, 64],", "})"]},
+      {"h": "Peek before you analyse", "code": ["df.head()", "", "    name    marks", "0   Asha       78", "1   Ravi       91", "2   Meena      64"]},
+      {"h": "A column is a Series", "code": ["df['marks'].mean()   # 77.67", "df['marks'] + 5      # every row at once"], "p": "Maths runs on the whole column. No loop needed."},
+      {"h": "Filter rows", "code": ["df[df['marks'] > 70]"], "p": "Keeps Asha and Ravi. The condition builds a True/False column and pandas keeps the True rows."},
+      {"h": "Recap", "list": ["pd.DataFrame builds a table", "df.head() to look first", "Columns do maths all at once"]}
+    ]
+  },
+  "v3": {
+    "duration": "1:40",
+    "slides": [
+      {"h": "SQL GROUP BY", "p": "GROUP BY splits rows into buckets, then sums up each bucket."},
+      {"h": "The canteen orders table", "code": ["item       price", "Dosa          40", "Tea           15", "Dosa          40", "Coffee        20", "Tea           15"]},
+      {"h": "Count per item", "code": ["SELECT item, COUNT(*) AS orders", "FROM orders", "GROUP BY item;"], "p": "Dosa 2, Tea 2, Coffee 1."},
+      {"h": "Sum per item", "code": ["SELECT item, SUM(price) AS revenue", "FROM orders", "GROUP BY item;"], "p": "Dosa 80, Tea 30, Coffee 20."},
+      {"h": "Filter groups with HAVING", "code": ["SELECT item, SUM(price) AS revenue", "FROM orders", "GROUP BY item", "HAVING SUM(price) > 25;"], "p": "WHERE filters rows before grouping. HAVING filters the groups after."},
+      {"h": "Recap", "list": ["GROUP BY makes buckets", "COUNT, SUM and AVG summarise them", "HAVING filters the buckets"]}
+    ]
+  },
+  "v4": {
+    "duration": "1:35",
+    "slides": [
+      {"h": "React components", "p": "A component is a reusable piece of UI: a function that returns what to show."},
+      {"h": "Your first component", "code": ["function Greeting() {", "  return <h1>Hello!</h1>;", "}"]},
+      {"h": "Props pass data in", "code": ["function Greeting({ name }) {", "  return <h1>Hello, {name}!</h1>;", "}", "", "<Greeting name=\"Asha\" />"], "p": "Props work like function arguments."},
+      {"h": "Reuse it anywhere", "code": ["<Greeting name=\"Asha\" />", "<Greeting name=\"Ravi\" />"], "p": "One component, many places, different data."},
+      {"h": "Keep them small", "list": ["One job per component", "Clear names: ProfileCard, not Box2", "Build pages from small parts"]},
+      {"h": "Recap", "list": ["Components are functions", "Props pass data in", "Small and well named"]}
+    ]
+  },
+  "v5": {
+    "duration": "1:30",
+    "slides": [
+      {"h": "Next-word prediction", "p": "A language model writes by predicting the next token, again and again."},
+      {"h": "Tokens, not words", "code": ["\"unbelievable\"  ->  un | believ | able"], "p": "Text is split into tokens: whole words or pieces of words."},
+      {"h": "Score every candidate", "code": ["The capital of India is ___", "", "New        0.91", "Mumbai     0.04", "Delhi      0.03"], "p": "Then \"Delhi\" follows \"New\" on the next step."},
+      {"h": "Temperature", "p": "Low temperature picks the top token almost every time. Higher temperature lets less likely tokens through: more creative, less predictable."},
+      {"h": "Your prompt is the context", "p": "The model only knows what is in the conversation. Clear, specific prompts give it better context to predict from."},
+      {"h": "Recap", "list": ["One token at a time", "Each token is a scored guess", "Better context, better output"]}
+    ]
+  }
+}

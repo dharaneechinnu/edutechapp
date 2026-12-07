@@ -1,7 +1,9 @@
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { router } from '@/lib/router';
 import { StatusBar } from 'expo-status-bar';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,7 +23,7 @@ export default function Player() {
   const { wide, height: winHeight } = useLayout();
   const mentor = useMentor();
   const { id, video: videoParam, lesson } = useLocalSearchParams<{ id: string; video?: string; lesson?: string }>();
-  const { courseById, videos, coverOf, flag } = useContent();
+  const { courseById, videos, coverOf, flag, patchVideo } = useContent();
   const course = courseById(id ?? 'cpp');
   // The requested video, else the course's current lesson video, else its first video.
   const current = currentLesson(course).lesson;
@@ -35,7 +37,9 @@ export default function Player() {
   const insets = useSafeAreaInsets();
 
   const [mins, secs] = video.duration.split(':').map(Number);
-  const total = mins * 60 + secs;
+  // The listed length until the real file reports its own.
+  const [total, setTotal] = useState(mins * 60 + secs);
+  const hasVideo = !!video.url;
   const [time, setTime] = useState(Math.round((total * Math.min(video.progress, 99)) / 100));
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
@@ -49,44 +53,108 @@ export default function Player() {
   const dlKey = `vid:${video.id}`;
   const dl = state.downloads[dlKey];
 
-  // Simulated playback clock (swap for expo-video once lessons have real video links).
+  const player = useVideoPlayer(video.url ? { uri: video.url } : null, (p) => {
+    p.timeUpdateEventInterval = 0.5;
+  });
+
   const timeRef = useRef(time);
+  const totalRef = useRef(total);
   const actionsRef = useRef(learn);
+  const patchRef = useRef(patchVideo);
   const completed = useRef(video.progress >= 100);
+  // The furthest point saved so far, in percent. Progress only ever moves forward.
+  const savedPct = useRef(video.progress);
   useEffect(() => {
     actionsRef.current = learn;
-  }, [learn]);
+    patchRef.current = patchVideo;
+  }, [learn, patchVideo]);
+
+  /** Record progress on the server and in the app at once, so Library and Home update straight away. */
+  const save = useCallback(
+    (pct: number) => {
+      const p = Math.max(0, Math.min(100, Math.round(pct)));
+      if (p <= savedPct.current) return;
+      savedPct.current = p;
+      patchRef.current(video.id, { progress: p });
+      actionsRef.current.videoProgress(video.id, p);
+    },
+    [video.id],
+  );
 
   const finish = useCallback(() => {
     if (completed.current) return;
     completed.current = true;
+    save(100);
     toast('Lesson complete');
-    actionsRef.current.videoProgress(video.id, 100);
     actionsRef.current.lessonDone(lesson);
-  }, [toast, video.id, lesson]);
+  }, [toast, save, lesson]);
+
+  const onTick = useCallback(
+    (t: number) => {
+      timeRef.current = t;
+      setTime(t);
+      // Save every 10% watched, so leaving mid-way never loses much.
+      const pct = (t / totalRef.current) * 100;
+      if (pct < 100 && pct >= savedPct.current + 10) save(Math.floor(pct / 10) * 10);
+    },
+    [save],
+  );
+
+  // Real video: follow the file's clock, length and end.
+  useEffect(() => {
+    if (!hasVideo) return;
+    let resumed = false;
+    const subs = [
+      player.addListener('statusChange', ({ status }) => {
+        if (status !== 'readyToPlay' || resumed) return;
+        resumed = true;
+        if (player.duration > 0) {
+          totalRef.current = player.duration;
+          setTotal(player.duration);
+        }
+        // Pick up where the learner stopped (a finished video starts again from the top).
+        const at = savedPct.current < 100 ? (totalRef.current * savedPct.current) / 100 : 0;
+        if (at > 1) player.seekBy(at - player.currentTime);
+      }),
+      player.addListener('timeUpdate', ({ currentTime }) => onTick(currentTime)),
+      player.addListener('playingChange', ({ isPlaying }) => setPlaying(isPlaying)),
+      player.addListener('playToEnd', () => {
+        setPlaying(false);
+        onTick(totalRef.current);
+        finish();
+      }),
+    ];
+    return () => subs.forEach((sub) => sub.remove());
+  }, [hasVideo, player, onTick, finish]);
 
   useEffect(() => {
-    if (!playing) return;
+    // expo-video players are mutable native objects; setting playbackRate is the documented API.
+    // eslint-disable-next-line react-hooks/immutability
+    if (hasVideo) player.playbackRate = speed;
+  }, [hasVideo, player, speed]);
+
+  // No file yet: a simulated clock that runs for the listed length.
+  useEffect(() => {
+    if (hasVideo || !playing) return;
     const t = setInterval(() => {
-      const next = Math.min(total, timeRef.current + speed);
-      timeRef.current = next;
-      setTime(next);
-      if (next >= total) {
+      const next = Math.min(totalRef.current, timeRef.current + speed);
+      onTick(next);
+      if (next >= totalRef.current) {
         setPlaying(false);
         finish();
       }
     }, 1000);
     return () => clearInterval(t);
-  }, [playing, speed, total, finish]);
+  }, [hasVideo, playing, speed, finish, onTick]);
 
-  // Save how far the learner got when they leave the player.
-  useEffect(() => {
-    const start = video.progress;
-    return () => {
-      const pct = Math.round((timeRef.current / total) * 100);
-      if (pct > start && pct < 100) actionsRef.current.videoProgress(video.id, pct);
-    };
-  }, [video.id, video.progress, total]);
+  // Save the exact point reached when the learner leaves the player.
+  useEffect(
+    () => () => {
+      const pct = Math.round((timeRef.current / totalRef.current) * 100);
+      if (pct < 100) save(pct);
+    },
+    [save],
+  );
 
   // Controls fade away while playing.
   useEffect(() => {
@@ -97,9 +165,19 @@ export default function Player() {
   }, [controls, playing, fade]);
 
   const seek = (d: number) => {
-    const next = Math.max(0, Math.min(total, timeRef.current + d));
-    timeRef.current = next;
-    setTime(next);
+    if (hasVideo) return player.seekBy(d);
+    onTick(Math.max(0, Math.min(total, timeRef.current + d)));
+  };
+  const togglePlay = () => {
+    setControls(true);
+    if (hasVideo) {
+      if (playing) player.pause();
+      else if (time >= total - 0.5) player.replay();
+      else player.play();
+      return;
+    }
+    if (time >= total) onTick(0);
+    setPlaying((p) => !p);
   };
   const download = () => {
     if (dl) return toast(dl === 'done' ? 'Already downloaded' : 'Downloading…');
@@ -127,7 +205,8 @@ export default function Player() {
       <View style={[{ backgroundColor: '#05080F', paddingTop: insets.top }, wide && { marginTop: 20, marginHorizontal: 24, borderRadius: 20, overflow: 'hidden' }]}>
         <View style={{ aspectRatio: 16 / 10, width: '100%', maxHeight: wide ? winHeight * 0.6 : undefined }}>
           <Pressable onPress={() => setControls((v) => !v)} accessibilityRole="button" accessibilityLabel={controls ? 'Hide video controls' : 'Show video controls'} style={{ position: 'absolute', width: '100%', height: '100%' }}>
-            <Image source={coverOf(course.id)} style={{ width: '100%', height: '100%', opacity: 0.85 }} contentFit="cover" />
+            <Image source={coverOf(course.id)} style={{ width: '100%', height: '100%', opacity: hasVideo ? 1 : 0.85 }} contentFit="cover" />
+            {hasVideo ? <VideoView player={player} pointerEvents="none" style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="contain" nativeControls={false} /> : null}
           </Pressable>
           <Animated.View pointerEvents={controls ? 'box-none' : 'none'} style={{ position: 'absolute', width: '100%', height: '100%', backgroundColor: 'rgba(5,8,15,0.45)', opacity: fade }}>
             <Row style={{ padding: 12, justifyContent: 'space-between' }}>
@@ -142,7 +221,7 @@ export default function Player() {
               <Pressable onPress={() => seek(-10)} accessibilityRole="button" accessibilityLabel="Back 10 seconds" hitSlop={10}>
                 <Feather name="rotate-ccw" size={26} color="#FFFFFF" />
               </Pressable>
-              <Pressable onPress={() => { if (time >= total) { timeRef.current = 0; setTime(0); } setPlaying((p) => !p); setControls(true); }} accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : 'Play'} style={{ width: 68, height: 68, borderRadius: 34, backgroundColor: brand.primary, alignItems: 'center', justifyContent: 'center' }}>
+              <Pressable onPress={togglePlay} accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : 'Play'} style={{ width: 68, height: 68, borderRadius: 34, backgroundColor: brand.primary, alignItems: 'center', justifyContent: 'center' }}>
                 <Feather name={playing ? 'pause' : 'play'} size={28} color="#FFFFFF" style={playing ? undefined : { marginLeft: 3 }} />
               </Pressable>
               <Pressable onPress={() => seek(10)} accessibilityRole="button" accessibilityLabel="Forward 10 seconds" hitSlop={10}>
@@ -151,19 +230,19 @@ export default function Player() {
             </Row>
             <Row style={{ paddingHorizontal: 14, paddingBottom: 6, justifyContent: 'space-between' }}>
               <Txt variant="caption" color="#FFFFFF" style={{ fontFamily: font.semibold }}>{fmt(time)}</Txt>
-              <Txt variant="caption" color="rgba(255,255,255,0.75)">{video.duration}</Txt>
+              <Txt variant="caption" color="rgba(255,255,255,0.75)">{fmt(total)}</Txt>
             </Row>
           </Animated.View>
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 4, backgroundColor: 'rgba(255,255,255,0.25)' }}>
-            <View style={{ height: 4, width: `${(time / total) * 100}%`, backgroundColor: brand.primary }} />
+            <View style={{ height: 4, width: `${Math.min(100, (time / total) * 100)}%`, backgroundColor: brand.primary }} />
           </View>
         </View>
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 110 }} showsVerticalScrollIndicator={false}>
-        <Txt variant="overline" color={c.purpleText}>{course.title}</Txt>
+        <Txt variant="caption" muted>{course.title}</Txt>
         <Txt variant="h2" style={{ marginTop: 6 }}>{video.title}</Txt>
-        <Txt variant="small" muted style={{ marginTop: 4 }}>{video.duration} · {Math.round((time / total) * 100)}% watched</Txt>
+        <Txt variant="small" muted style={{ marginTop: 4 }}>{fmt(total)} · {Math.min(100, Math.round((time / total) * 100))}% watched</Txt>
 
         <Row gap={10} style={{ marginTop: 16 }}>
           {actions.map((a) => (
@@ -217,8 +296,8 @@ export default function Player() {
               </View>
               {ran ? (
                 <View style={{ padding: 14, borderTopWidth: 1, borderTopColor: '#222C44', gap: 4 }}>
-                  <Txt variant="overline" color="#47CD89">Output</Txt>
-                  <Txt style={{ color: '#F2EFE6', fontFamily: font.code, fontSize: 13.5 }}>{course.code.lines.at(-1)?.split('//')[1]?.trim() ?? 'Done'}</Txt>
+                  <Txt variant="caption" color="#5FD1A4">Output</Txt>
+                  <Txt style={{ color: '#F2F4F7', fontFamily: 'monospace', fontSize: 13.5 }}>{course.code.lines.at(-1)?.split('//')[1]?.trim() ?? 'Done'}</Txt>
                 </View>
               ) : null}
             </View>

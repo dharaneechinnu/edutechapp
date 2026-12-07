@@ -33,6 +33,7 @@ def reels_qs():
     return (
         Reel.objects.live()
         .select_related("course")
+        .prefetch_related("translations__language")
         .annotate(
             n_likes=Count("likes", distinct=True),
             n_shares=Count("shares", distinct=True),
@@ -42,7 +43,7 @@ def reels_qs():
 
 
 def videos_qs():
-    return Video.objects.live().select_related("course")
+    return Video.objects.live().select_related("course").prefetch_related("translations__language")
 
 
 def notes_qs():

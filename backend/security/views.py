@@ -2,6 +2,7 @@
 
 import re
 
+from django.db.models import Q
 from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -41,7 +42,11 @@ class CodeIn(PhoneIn):
 
 
 class StaffIn(serializers.Serializer):
-    email = serializers.EmailField()
+    """`username` is the staff member's name or the part of their email before the @.
+    A full email works too, as `username` or as the older `email` field."""
+
+    username = serializers.CharField(max_length=254, required=False, trim_whitespace=True)
+    email = serializers.CharField(max_length=254, required=False, trim_whitespace=True)
     password = serializers.CharField(max_length=200, trim_whitespace=False)
 
 
@@ -110,6 +115,15 @@ class OtpVerifyView(Public):
         return Response({**tokens_for(user), "is_new": created or not user.name, "user": MeSerializer(user).data})
 
 
+def staff_for(name: str):
+    """The active staff account a sign-in name points to, or None when none or several match."""
+    staff = User.objects.filter(is_active=True).exclude(role="")
+    if "@" in name:
+        return staff.filter(email__iexact=name).first()
+    matches = list(staff.filter(Q(name__iexact=name) | Q(email__istartswith=f"{name}@"))[:2])
+    return matches[0] if len(matches) == 1 else None
+
+
 class StaffLoginView(Public):
     """CMS login. Staff only, strong passwords, lockout after repeated failures."""
 
@@ -118,17 +132,21 @@ class StaffLoginView(Public):
     def post(self, request):
         s = StaffIn(data=request.data)
         s.is_valid(raise_exception=True)
-        email = s.validated_data["email"].lower()
+        name = (s.validated_data.get("username") or s.validated_data.get("email") or "").strip()
+        if not name:
+            return Response({"detail": "Enter your username and password."}, status=status.HTTP_400_BAD_REQUEST)
+        user = staff_for(name)
+        # Lock by account when we know it, so trying name, email and alias does not get more guesses.
+        email = (user.email if user else name).lower()
         wait = locked_for(email)
         if wait:
             return error(LoginError(lock_message(wait), 429, wait))
-        user = User.objects.filter(email__iexact=email, is_active=True).exclude(role="").first()
         if not user or not user.check_password(s.validated_data["password"]):
             audit(request, "staff_bad", email, user)
             locked = record_failure(request, email, email, user)
             if locked:
                 return error(LoginError(lock_message(locked), 429, locked))
-            return Response({"detail": "Wrong email or password."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"detail": "Wrong username or password."}, status=status.HTTP_400_BAD_REQUEST)
         clear_failures(email)
         audit(request, "staff_ok", email, user)
         return Response({

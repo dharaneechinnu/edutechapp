@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router } from '@/lib/router';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Button, Card, FadeIn, Pill, Row, Screen, Txt } from '@/components/ui';
@@ -72,7 +72,7 @@ export default function Ready() {
         </Card>
       </FadeIn>
       <FadeIn delay={160}>
-        <Txt variant="overline" muted style={{ marginTop: 22 }}>Your first lesson</Txt>
+        <Txt variant="title" style={{ marginTop: 22 }}>Your first lesson</Txt>
         <Card style={{ marginTop: 10, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Image source={coverOf(first.id)} style={{ width: 64, height: 64, borderRadius: 16 }} contentFit="cover" />
           <View style={{ flex: 1, gap: 3 }}>

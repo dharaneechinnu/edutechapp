@@ -16,6 +16,27 @@ def media_url(request, field):
     return request.build_absolute_uri(field.url) if request else field.url
 
 
+def link_url(request, url):
+    """Video links may be full URLs or /media/ paths on this server; the app always gets a full URL."""
+    if not url:
+        return ""
+    if url.startswith("/") and request is not None:
+        return request.build_absolute_uri(url)
+    return url
+
+
+class Translated:
+    """Mixin: an object's text in the requested language, falling back to English field by field."""
+
+    def _tr(self, obj, fields):
+        lang = self.context["ctx"].lang
+        base = {f: getattr(obj, f) for f in fields}
+        if lang == DEFAULT:
+            return base
+        t = next((t for t in obj.translations.all() if t.language.code == lang), None)
+        return pick(base, {f: getattr(t, f) for f in fields} if t else None)
+
+
 class Ctx:
     """Per-request personal data so list serializers avoid N+1 queries."""
 
@@ -37,7 +58,7 @@ class Ctx:
         self.progress = dict(VideoProgress.objects.filter(user=user).values_list("video_id", "percent"))
 
 
-class CourseSerializer(serializers.ModelSerializer):
+class CourseSerializer(Translated, serializers.ModelSerializer):
     id = serializers.CharField(source="slug")
     cover = serializers.SerializerMethodField()
     lessons = serializers.SerializerMethodField()
@@ -61,15 +82,6 @@ class CourseSerializer(serializers.ModelSerializer):
 
     def _all_lessons(self, c):
         return [lesson for m in c.modules.all() for lesson in m.lessons.all()]
-
-    def _tr(self, obj, fields):
-        """This object's text in the requested language, falling back to English field by field."""
-        lang = self.context["ctx"].lang
-        base = {f: getattr(obj, f) for f in fields}
-        if lang == DEFAULT:
-            return base
-        t = next((t for t in obj.translations.all() if t.language.code == lang), None)
-        return pick(base, {f: getattr(t, f) for f in fields} if t else None)
 
     def to_representation(self, c):
         data = super().to_representation(c)
@@ -125,15 +137,21 @@ class CourseSerializer(serializers.ModelSerializer):
         return {"file": c.code_file, "lines": c.code_lines}
 
 
-class VideoSerializer(serializers.ModelSerializer):
+class VideoSerializer(Translated, serializers.ModelSerializer):
     id = serializers.CharField(source="slug")
     course = serializers.CharField(source="course.slug")
-    url = serializers.CharField(source="video_url")
     progress = serializers.SerializerMethodField()
 
     class Meta:
         model = Video
-        fields = ["id", "title", "course", "duration", "url", "progress"]
+        fields = ["id", "title", "course", "duration", "progress"]
+
+    def to_representation(self, v):
+        data = super().to_representation(v)
+        text = self._tr(v, ["title", "video_url"])
+        data["title"] = text["title"]
+        data["url"] = link_url(self.context.get("request"), text["video_url"])
+        return data
 
     def get_progress(self, v):
         return self.context["ctx"].progress.get(v.id, 0)
@@ -152,11 +170,9 @@ class NoteSerializer(serializers.ModelSerializer):
         return n.course.slug if n.course_id else None
 
 
-class ReelSerializer(serializers.ModelSerializer):
+class ReelSerializer(Translated, serializers.ModelSerializer):
     id = serializers.CharField(source="slug")
     course = serializers.CharField(source="course.slug")
-    url = serializers.CharField(source="video_url")
-    quiz = serializers.SerializerMethodField()
     likes = serializers.IntegerField(source="n_likes", read_only=True, default=0)
     shares = serializers.IntegerField(source="n_shares", read_only=True, default=0)
     comments = serializers.IntegerField(source="n_comments", read_only=True, default=0)
@@ -164,12 +180,21 @@ class ReelSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Reel
-        fields = ["id", "course", "topic", "duration", "title", "description", "url", "quiz", "likes", "shares", "comments", "liked"]
+        fields = ["id", "course", "topic", "duration", "title", "description", "likes", "shares", "comments", "liked"]
 
-    def get_quiz(self, r):
-        if not r.quiz_question:
-            return None
-        return {"q": r.quiz_question, "options": r.quiz_options, "answer": r.quiz_answer, "why": r.quiz_why}
+    TEXT = ["topic", "title", "description", "video_url", "quiz_question", "quiz_options", "quiz_why"]
+
+    def to_representation(self, r):
+        data = super().to_representation(r)
+        text = self._tr(r, self.TEXT)
+        data.update({k: text[k] for k in ("topic", "title", "description")})
+        data["url"] = link_url(self.context.get("request"), text["video_url"])
+        data["quiz"] = None
+        if r.quiz_question:
+            # A translated quiz only counts when it has as many options as the English one, so the answer index still fits.
+            options = text["quiz_options"] if len(text["quiz_options"]) == len(r.quiz_options) else r.quiz_options
+            data["quiz"] = {"q": text["quiz_question"], "options": options, "answer": r.quiz_answer, "why": text["quiz_why"]}
+        return data
 
     def get_liked(self, r):
         return r.id in self.context["ctx"].liked

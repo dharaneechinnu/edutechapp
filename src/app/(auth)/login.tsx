@@ -1,5 +1,6 @@
 import { Feather } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { Image } from 'expo-image';
+import { router } from '@/lib/router';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
 import { Button, FadeIn, LogoMark, Row, Screen, Txt } from '@/components/ui';
@@ -45,28 +46,10 @@ export default function Login() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen contentStyle={{ flexGrow: 1 }}>
-        {/* On wide windows the ink panel beside the form already carries the brand and the code card. */}
-        {wide ? <View style={{ flex: 1, maxHeight: 150 }} /> : (
-          <>
-            <FadeIn>
-              <Row gap={10} style={{ justifyContent: 'space-between' }}>
-                <Row gap={10}>
-                  <LogoMark size={30} />
-                  <Txt style={{ fontFamily: font.display, fontSize: 21, lineHeight: 26, letterSpacing: -0.4 }}>Curiomate</Txt>
-                </Row>
-                <Txt variant="small" muted>Learn to code</Txt>
-              </Row>
-            </FadeIn>
-
-            <FadeIn delay={60} style={{ marginTop: 26 }}>
-              <CodeCard compact />
-            </FadeIn>
-          </>
-        )}
-
-        <FadeIn delay={120} style={{ marginTop: 30, gap: 10 }}>
-          <Txt variant="h1" accessibilityRole="header">Sign in to Curiomate</Txt>
-          <Txt muted>Sign in or sign up with your mobile number. No password needed.</Txt>
+        <FadeIn>
+          <View accessibilityRole="header" accessibilityLabel="Curiomate">
+            <LogoMark size={40} />
+          </View>
         </FadeIn>
 
         <FadeIn delay={180} style={{ marginTop: 28, gap: 8 }}>
@@ -101,7 +84,7 @@ export default function Login() {
               accessibilityLabel="Mobile number"
               returnKeyType="done"
               onSubmitEditing={send}
-              style={{ flex: 1, minWidth: 0, height: 52, color: c.text, fontSize: 18, fontFamily: font.label, letterSpacing: 0.6 }}
+              style={{ flex: 1, height: 52, color: c.text, fontSize: 18, fontFamily: font.semibold }}
             />
             {valid ? (
               <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: brand.green, alignItems: 'center', justifyContent: 'center' }}>

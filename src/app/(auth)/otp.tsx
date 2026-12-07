@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { router } from '@/lib/router';
 import React, { useEffect, useState } from 'react';
 import { Animated, Platform, Pressable, View } from 'react-native';
 import { hasApi, setTokens } from '@/api/client';

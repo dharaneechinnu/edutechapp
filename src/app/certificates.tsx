@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router } from '@/lib/router';
 import React from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { hasApi, isAuthed } from '@/api/client';

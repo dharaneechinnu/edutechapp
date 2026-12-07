@@ -1,3 +1,4 @@
+import os
 """Security (login, demo accounts, SMS providers, tokens), feature flags and course languages."""
 
 from datetime import timedelta
@@ -20,7 +21,7 @@ ADMIN_PW = "Admin-pass-12345"
 class Base(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed_demo", "--no-activity", verbosity=0, stdout=open("/dev/null", "w"))
+        call_command("seed_demo", "--no-activity", verbosity=0, stdout=open(os.devnull, "w"))
         cls.admin = User.objects.get(email="admin@curiomate.app")
         cls.admin.set_password(ADMIN_PW)
         cls.admin.save()
@@ -225,11 +226,47 @@ class FlagTests(Base):
         self.assertEqual(r.data["testers"], ["9876543210"])
 
 
+class EnglishOnlyTests(Base):
+    def test_app_ships_english_only(self):
+        self.assertEqual([x["code"] for x in self.c.get("/api/languages/").data], ["en"])
+        data = self.c.get("/api/bootstrap/?lang=ta").data
+        self.assertEqual(data["lang"], "en", "an unknown language falls back to English")
+        r1 = next(r for r in data["reels"] if r["id"] == "r1")
+        self.assertEqual(r1["title"], "Recursion in 45 seconds")
+        self.assertTrue(r1["url"].startswith("http") and r1["url"].endswith("/media/reels/r1-en.mp4"), r1["url"])
+        self.assertNotRegex(str(data["courses"]) + str(data["reels"]), "[஀-௿]", "no Tamil anywhere")
+
+
+class LessonVideoTests(Base):
+    def test_lesson_videos_have_files_and_real_lengths(self):
+        videos = {v["id"]: v for v in self.c.get("/api/bootstrap/").data["videos"]}
+        self.assertTrue(videos["v1"]["url"].endswith("/media/videos/v1.mp4"), videos["v1"]["url"])
+        self.assertEqual(videos["v1"]["duration"], "1:45")
+        self.assertEqual(videos["v3"]["title"], "SQL GROUP BY, step by step")
+        cpp = next(c for c in self.c.get("/api/bootstrap/").data["courses"] if c["id"] == "cpp")
+        pointers = next(l for m in cpp["modules"] for l in m["lessons"] if l["video"] == "v1")
+        self.assertEqual(pointers["meta"], "2 min", "the lesson shows the video's real length")
+
+
 class LanguageTests(Base):
+    """English only ships today, but the translation support stays; these tests add Tamil themselves."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        from i18n.models import Language
+
+        cls.ta, _ = Language.objects.get_or_create(code="ta", defaults={"name": "Tamil", "native_name": "தமிழ்", "order": 1})
+
     def course(self, data):
         return next(c for c in data["courses"] if c["id"] == "cpp")
 
     def test_tamil_with_english_fallback(self):
+        from content.models import CourseTranslation, Lesson
+
+        cpp_course = Course.objects.get(slug="cpp")
+        CourseTranslation.objects.create(course=cpp_course, language=self.ta, title="C++ & DSA அடிப்படைகள்")
+        LessonTranslation.objects.create(lesson=Lesson.objects.get(module__course=cpp_course, title="Variables & types"), language=self.ta, title="மாறிகள் & வகைகள்")
         data = self.c.get("/api/bootstrap/?lang=ta").data
         cpp = self.course(data)
         self.assertEqual(data["lang"], "ta")
@@ -241,6 +278,19 @@ class LanguageTests(Base):
         self.assertEqual(self.course(self.c.get("/api/bootstrap/?lang=fr").data)["title"], "C++ & DSA Foundations")
         self.assertEqual(self.course(self.c.get("/api/bootstrap/", HTTP_ACCEPT_LANGUAGE="ta-IN,ta;q=0.9").data)["lang"], "ta")
         self.assertEqual([lang["code"] for lang in data["languages"]], ["en", "ta"])
+
+    def test_reel_translation_falls_back_to_english_video(self):
+        from content.models import Reel, ReelTranslation
+
+        ReelTranslation.objects.create(
+            reel=Reel.objects.get(slug="r1"), language=self.ta, title="45 விநாடிகளில் ரிகர்ஷன்",
+            quiz_options=["ஒரு base case", "பெரிய உள்ளீடு", "வேகமான கணினி"],
+        )
+        ta = next(r for r in self.c.get("/api/bootstrap/?lang=ta").data["reels"] if r["id"] == "r1")
+        self.assertEqual(ta["title"], "45 விநாடிகளில் ரிகர்ஷன்")
+        self.assertTrue(ta["url"].endswith("/media/reels/r1-en.mp4"), "no Tamil video, so the English one plays")
+        self.assertEqual(ta["quiz"]["options"][0], "ஒரு base case")
+        self.assertEqual(ta["quiz"]["q"], "What stops a recursive function from running forever?")
 
     def test_english_is_required_in_the_cms(self):
         self.staff()

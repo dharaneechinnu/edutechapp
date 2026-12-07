@@ -1,23 +1,22 @@
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
-import React, { useState } from 'react';
-import { Pressable, Switch, TextInput, View } from 'react-native';
-import { Button, Card, Row, Screen, Sheet, Txt, type IconName } from '@/components/ui';
-import { NARROW } from '@/layout/useLayout';
+import { router } from '@/lib/router';
+import React, { useEffect, useState } from 'react';
+import { Animated, Easing, Pressable, Switch, TextInput, View } from 'react-native';
+import { beginThemeTransition } from '@/components/ThemeTransition';
+import { Button, Card, Row, Screen, Sheet, Txt, useReducedMotion, type IconName } from '@/components/ui';
 import { dailyGoals, stages } from '@/data/content';
 import { images } from '@/data/images';
 import { useActions } from '@/store/actions';
 import { useContent } from '@/store/ContentStore';
 import { useApp, useStreak, type ThemePref } from '@/store/AppStore';
+import { NARROW } from '@/layout/useLayout';
 import { brand, font } from '@/theme/tokens';
-
 
 export default function Settings() {
   const { colors: c, state, update, toast } = useApp();
   const account = useActions();
-  const { languages, flag } = useContent();
-  const langName = languages.find((l) => l.code === state.language)?.native_name ?? 'English';
+  const { flag } = useContent();
   const streak = useStreak();
   const [deleting, setDeleting] = useState(false);
   const [editName, setEditName] = useState(false);
@@ -25,7 +24,6 @@ export default function Settings() {
   const [logout, setLogout] = useState(false);
   const [del, setDel] = useState(false);
   const [understood, setUnderstood] = useState(false);
-  const [lang, setLang] = useState(false);
 
   const savedCount = Object.values(state.saved).filter(Boolean).length;
   const dlCount = Object.values(state.downloads).filter((d) => d === 'done').length;
@@ -73,36 +71,13 @@ export default function Settings() {
 
       {/* Appearance */}
       <Group title="Appearance">
-        <View style={{ padding: 6, flexDirection: 'row', gap: 6 }} accessibilityRole="radiogroup">
-          {(
-            [
-              ['light', 'Light', 'sun'],
-              ['dark', 'Dark', 'moon'],
-              ['system', 'System', 'smartphone'],
-            ] as [ThemePref, string, IconName][]
-          ).map(([key, label, icon]) => {
-            const on = state.themePref === key;
-            return (
-              <Pressable
-                key={key}
-                onPress={() => update({ themePref: key })}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: on }}
-                style={{ flex: 1, height: 74, borderRadius: 16, backgroundColor: on ? brand.primary : c.surface2, alignItems: 'center', justifyContent: 'center', gap: 6 }}
-              >
-                <Feather name={icon} size={19} color={on ? '#FFFFFF' : c.text} />
-                <Txt variant="caption" color={on ? '#FFFFFF' : c.text} style={{ fontFamily: font.bold, fontSize: 13 }}>{label}</Txt>
-              </Pressable>
-            );
-          })}
-        </View>
+        <ThemePicker />
       </Group>
 
       {/* Preferences */}
       <Group title="Preferences">
         <Item icon="bell" tint={c.primaryText} label="Notifications" right={<Switch value={state.notifOn} onValueChange={(v) => update({ notifOn: v })} trackColor={{ true: brand.primary, false: c.line }} thumbColor="#FFFFFF" accessibilityLabel="Notifications" />} />
-        <Item icon="target" tint={c.greenText} label="Daily goal" value={`${state.dailyMin} min`} onPress={cycleGoal} />
-        <Item icon="globe" tint={c.purpleText} label="Language" value={langName} onPress={() => setLang(true)} last />
+        <Item icon="target" tint={c.greenText} label="Daily goal" value={`${state.dailyMin} min`} onPress={cycleGoal} last />
       </Group>
 
       {/* Library */}
@@ -116,7 +91,7 @@ export default function Settings() {
       {/* Account */}
       <Group title="Account">
         <Item icon="shield" tint={c.greenText} label="Privacy" onPress={() => router.push('/privacy')} />
-        <Item icon="help-circle" tint={c.purpleText} label="Help & support" onPress={() => toast('Support chat opens in the full app')} />
+        <Item icon="help-circle" tint={c.purpleText} label="Help & support" onPress={() => toast('Support chat opens in the full app', 'info')} />
         <Item icon="log-out" tint={c.text} label="Log out" onPress={() => setLogout(true)} />
         <Item icon="trash-2" tint={c.danger} label="Delete account" labelColor={c.danger} onPress={() => { setUnderstood(false); setDel(true); }} last />
       </Group>
@@ -140,26 +115,6 @@ export default function Settings() {
         <Button label="Save" disabled={!draft.trim()} onPress={() => { account.saveProfile({ name: draft.trim() }); setEditName(false); toast('Name updated'); }} />
       </Sheet>
 
-      {/* Language */}
-      <Sheet visible={lang} onClose={() => setLang(false)} label="Language">
-        <Txt variant="h3">App language</Txt>
-        <Txt variant="small" muted>Courses show in this language. Anything not translated yet shows in English.</Txt>
-        <View accessibilityRole="radiogroup">
-          {languages.map((lang) => {
-            const l = lang.code;
-            const on = state.language === l;
-            return (
-              <Pressable key={l} onPress={() => { account.saveProfile({ language: l }); setLang(false); }} accessibilityRole="radio" accessibilityState={{ checked: on }} style={{ height: 54, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: c.lineSoft }}>
-                <View style={{ flex: 1 }}>
-                  <Txt variant="bodyStrong">{lang.native_name}</Txt>
-                  {lang.native_name !== lang.name ? <Txt variant="caption" muted>{lang.name}</Txt> : null}
-                </View>
-                {on ? <Feather name="check" size={20} color={c.primaryText} /> : null}
-              </Pressable>
-            );
-          })}
-        </View>
-      </Sheet>
 
       {/* Logout */}
       <Sheet visible={logout} onClose={() => setLogout(false)} label="Log out">
@@ -187,7 +142,7 @@ export default function Settings() {
         <Txt variant="h3">Delete your account?</Txt>
         <Txt muted>Your XP, streak, saved items and downloads are removed. This can’t be undone.</Txt>
         <Pressable onPress={() => setUnderstood((u) => !u)} accessibilityRole="checkbox" accessibilityState={{ checked: understood }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}>
-          <View style={{ width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: understood ? c.danger : c.line, backgroundColor: understood ? c.danger : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: understood ? c.danger : c.line, backgroundColor: understood ? c.dangerFill : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
             {understood ? <Feather name="check" size={15} color="#FFFFFF" /> : null}
           </View>
           <Txt variant="bodyStrong">I understand</Txt>
@@ -214,7 +169,7 @@ export default function Settings() {
 function Group({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <View style={{ marginTop: 22 }}>
-      <Txt variant="overline" muted style={{ marginBottom: 8, marginLeft: 4 }}>{title}</Txt>
+      <Txt variant="title" style={{ marginBottom: 8, marginLeft: 4 }}>{title}</Txt>
       <Card style={{ overflow: 'hidden' }}>{children}</Card>
     </View>
   );
@@ -238,5 +193,74 @@ function Item({ icon, tint, label, labelColor, value, right, onPress, last }: { 
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={value ? `${label}, ${value}` : label} style={({ pressed }) => [style, pressed && { backgroundColor: c.surface2 }]}>
       {body}
     </Pressable>
+  );
+}
+
+const THEMES: [ThemePref, string, IconName][] = [
+  ['light', 'Light', 'sun'],
+  ['dark', 'Dark', 'moon'],
+  ['system', 'System', 'smartphone'],
+];
+
+/** Light / Dark / System. The green selection slides to the new choice while the colours fade over. */
+function ThemePicker() {
+  const { colors: c, state, update } = useApp();
+  const reduced = useReducedMotion();
+  const [width, setWidth] = useState(0);
+  const index = Math.max(0, THEMES.findIndex(([key]) => key === state.themePref));
+  const [slide] = useState(() => new Animated.Value(index));
+  const pad = 6;
+  const gap = 6;
+  const cell = width ? (width - pad * 2 - gap * (THEMES.length - 1)) / THEMES.length : 0;
+
+  useEffect(() => {
+    if (reduced) slide.setValue(index);
+    else Animated.timing(slide, { toValue: index, duration: 380, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [index, reduced, slide]);
+
+  return (
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ padding: pad, flexDirection: 'row', gap }} accessibilityRole="radiogroup">
+      {/* Track: the unselected cells, under the sliding selection. */}
+      <View pointerEvents="none" style={{ position: 'absolute', top: pad, left: pad, right: pad, height: 74, flexDirection: 'row', gap }}>
+        {THEMES.map(([key]) => (
+          <View key={key} style={{ flex: 1, borderRadius: 16, backgroundColor: c.surface2 }} />
+        ))}
+      </View>
+      {cell ? (
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: pad,
+            left: pad,
+            width: cell,
+            height: 74,
+            borderRadius: 16,
+            backgroundColor: brand.primary,
+            transform: [{ translateX: slide.interpolate({ inputRange: [0, THEMES.length - 1], outputRange: [0, (cell + gap) * (THEMES.length - 1)] }) }],
+          }}
+        />
+      ) : null}
+      {THEMES.map(([key, label, icon]) => {
+        const on = state.themePref === key;
+        return (
+          <Pressable
+            key={key}
+            onPress={() => {
+              if (on) return;
+              beginThemeTransition();
+              update({ themePref: key });
+            }}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            accessibilityLabel={`${label} theme`}
+            style={{ flex: 1, height: 74, borderRadius: 16, backgroundColor: cell || !on ? 'transparent' : brand.primary, alignItems: 'center', justifyContent: 'center', gap: 6 }}
+          >
+            <Feather name={icon} size={19} color={on ? '#FFFFFF' : c.text} />
+            <Txt variant="caption" color={on ? '#FFFFFF' : c.text} style={{ fontFamily: font.bold, fontSize: 13 }}>{label}</Txt>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }

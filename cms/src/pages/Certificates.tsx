@@ -447,7 +447,7 @@ function RuleForm({ initial, designs, courses, readOnly, onClose, onSaved }: { i
       </Field>
       {design ? <img src={design.background} alt="" className="cert-thumb" /> : null}
 
-      <div className="section-title">How it's released</div>
+      <h3 className="section-title">How it's released</h3>
       <div className="choice-row two" role="radiogroup" aria-label="Release">
         <button type="button" role="radio" aria-checked={r.mode === 'auto'} className="choice" onClick={() => set({ mode: 'auto', requires_project: false })}>
           <b>Auto release</b>

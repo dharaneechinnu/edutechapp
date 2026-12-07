@@ -140,7 +140,7 @@ export function CertDesigner({ initial, onClose, onSaved, readOnly }: { initial:
 
       {bg ? (
         <>
-          <div className="section-title">Drag each field into place</div>
+          <h3 className="section-title">Drag each field into place</h3>
           <div ref={box} className="cert-canvas" style={{ aspectRatio: ratio }} tabIndex={0} onKeyDown={nudge} aria-label="Certificate design. Arrow keys move the selected field.">
             <img src={bg} alt="" draggable={false} />
             {layout.map((f) => (

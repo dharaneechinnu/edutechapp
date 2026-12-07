@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
-import { router, usePathname } from 'expo-router';
+import { usePathname } from 'expo-router';
+import { router } from '@/lib/router';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -281,12 +282,12 @@ function Banner({ m, onClick, onDismiss }: ViewProps) {
   return (
     <Animated.View
       accessibilityLiveRegion="polite"
-      style={{ position: 'absolute', ...(wide ? { right: 24, width: 420, top: 20 } : { left: 12, right: 12, top: insets.top + 8 }), transform: [{ translateY: y }], zIndex: 50, elevation: 12 }}
+      style={{ position: 'absolute', left: 12, right: 12, top: insets.top + 8, transform: [{ translateY: y }], zIndex: 50 }}
     >
       <Pressable
         onPress={hasLink ? onClick : undefined}
         accessibilityRole={hasLink ? 'button' : 'text'}
-        style={{ flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: c.surface, borderRadius: 14, padding: 12, paddingRight: 44, borderWidth: 1, borderColor: t.main, shadowColor: '#000', shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } }}
+        style={{ flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: c.surface, borderRadius: 14, padding: 12, paddingRight: 44, borderWidth: 1, borderColor: c.line }}
       >
         {m.image ? (
           <Image source={{ uri: m.image }} contentFit="cover" style={{ width: 44, height: 44, borderRadius: 12 }} />
@@ -298,7 +299,7 @@ function Banner({ m, onClick, onDismiss }: ViewProps) {
         <View style={{ flex: 1, gap: 2 }}>
           <Txt variant="title" numberOfLines={2}>{m.test ? `[Test] ${m.title}` : m.title}</Txt>
           {m.body ? <Txt variant="caption" muted numberOfLines={2}>{m.body}</Txt> : null}
-          {hasLink ? <Txt variant="caption" color={t.text} style={{ fontWeight: '700', marginTop: 2 }}>{m.button_label} →</Txt> : null}
+          {hasLink ? <Txt variant="caption" color={t.text} style={{ fontWeight: '700', marginTop: 2 }}>{m.button_label}</Txt> : null}
         </View>
         <Pressable onPress={onDismiss} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} style={{ position: 'absolute', right: 10, top: 10, width: 28, height: 28, alignItems: 'center', justifyContent: 'center' }}>
           <Feather name="x" size={18} color={c.muted} />

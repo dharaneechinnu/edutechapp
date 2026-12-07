@@ -1,3 +1,4 @@
+import os
 """CMS roles: Super admin > Admin > Content admin / Content viewer."""
 
 from django.core.cache import cache
@@ -21,7 +22,7 @@ def make(email, role, **kw):
 class RoleTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed_demo", "--no-activity", verbosity=0, stdout=open("/dev/null", "w"))
+        call_command("seed_demo", "--no-activity", verbosity=0, stdout=open(os.devnull, "w"))
         cls.boss = User.objects.get(email="admin@curiomate.app")
         cls.boss.set_password(PW)
         cls.boss.save()

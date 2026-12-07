@@ -1,7 +1,7 @@
 import { BookOpen, FileText, ImagePlus, PlayCircle, Plus, Zap } from 'lucide-react'
 import { useState } from 'react'
 import { api, type Course, type Language, type LessonRow, type ModuleRow, type Options, type Tr } from '../api'
-import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, RowTools, Seg, Spinner, Status, StringList, PublishPanel, SearchBox, StatusTabs } from '../components/ui'
+import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, RowTools, Seg, Spinner, Status, StringList, PublishPanel, SearchBox, StatusTabs, Switch } from '../components/ui'
 import { useDirty } from '../useDirty'
 import { byStatus, move, openRow, plural, slugify, type StatusFilter } from '../lib'
 import { useToast } from '../toast'
@@ -165,6 +165,8 @@ function CourseForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Pa
   const { data: langs } = useData<Language[]>('/cms/languages/')
   const [lang, setLang] = useState(EN)
   const other = lang !== EN
+  // Other languages staff can translate into; with none, the editor is plain English.
+  const extraLangs = (langs ?? []).filter((l) => !l.default && l.is_active)
   const set = (patch: Partial<Course>) => setC((x) => ({ ...x, ...patch }))
   const missing = missingEnglish(c)
   const modules = c.modules ?? []
@@ -247,17 +249,19 @@ function CourseForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Pa
         </>
       }
     >
+      {extraLangs.length ? (
       <div className="row" style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
         <Seg
           value={lang}
           onChange={setLang}
           options={[
             { value: EN, label: 'English' },
-            ...(langs ?? []).filter((l) => !l.default && l.is_active).map((l) => ({ value: l.code, label: l.native_name })),
+            ...extraLangs.map((l) => ({ value: l.code, label: l.native_name })),
           ]}
         />
         <span className="small muted">{other ? 'Optional · empty fields show English' : 'Required'}</span>
       </div>
+      ) : null}
       {missing.length ? (
         <div className="error-box" style={{ fontWeight: 500 }}>
           English needed before saving: {missing.slice(0, 3).join(', ')}
@@ -311,7 +315,11 @@ function CourseForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Pa
               ) : null}
             </div>
           </div>
-          <Field label={other ? 'Title' : 'Title · English'}>
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <span style={{ fontWeight: 600 }}>Show in app</span>
+            <Switch checked={!!c.is_published} onChange={(v) => set({ is_published: v })} label="Show in app" />
+          </div>
+          <Field label={other || !extraLangs.length ? 'Title' : 'Title · English'}>
             {other ? (
               <input className="input" value={trGet(c, lang, 'title') ?? ''} placeholder={c.title} maxLength={120} onChange={(e) => setC((x) => trSet(x, lang, 'title', e.target.value))} />
             ) : (
@@ -445,7 +453,7 @@ function CourseForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Pa
           </Field>
           {other ? null : (
           <>
-          <div className="section-title">Try the code</div>
+          <h3 className="section-title">Try the code</h3>
           <Field label="File name">
             <input className="input mono" value={c.code_file} placeholder="pointers.cpp" onChange={(e) => set({ code_file: e.target.value })} />
           </Field>

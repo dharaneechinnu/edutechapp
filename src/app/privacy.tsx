@@ -5,7 +5,7 @@ import { BackHeader, Card, Screen, Sheet, Txt, Button, type IconName } from '@/c
 import { NARROW } from '@/layout/useLayout';
 import { useActions } from '@/store/actions';
 import { useApp, type AppState } from '@/store/AppStore';
-import { router } from 'expo-router';
+import { router } from '@/lib/router';
 import { brand } from '@/theme/tokens';
 
 type Key = keyof AppState['privacy'];

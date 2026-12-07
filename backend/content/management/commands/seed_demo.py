@@ -8,6 +8,7 @@ import json
 import os
 import random
 import secrets
+import shutil
 from datetime import timedelta
 from pathlib import Path
 
@@ -21,12 +22,9 @@ from django.utils import timezone
 from accounts.models import User
 from content.models import (
     Course,
-    CourseTranslation,
     ExerciseSet,
     Lesson,
-    LessonTranslation,
     Module,
-    ModuleTranslation,
     Note,
     Notification,
     Question,
@@ -34,7 +32,6 @@ from content.models import (
     Video,
 )
 from flags.models import FeatureFlag
-from i18n.models import Language
 from security.models import DemoAccount
 from engagement.models import Attempt, Comment, LessonDone, Like, NoteRead, Share
 
@@ -44,16 +41,10 @@ NOTE_COURSE = {"d1": "cpp", "d2": "cpp", "d3": "cpp", "d4": "fs"}
 # Sample learners for the dashboard. Kept apart from demo account numbers (90000000xx).
 SAMPLE_PREFIX = "70000"
 DEMO_NAMES = ["Arjun", "Priya", "Rahul", "Sneha", "Karthik", "Ananya", "Vikram", "Divya", "Rohan", "Meera"]
-# Sample Tamil text (course, section and lesson titles). Anything missing falls back to English.
-TAMIL = {
-    "cpp": {
-        "title": "C++ & DSA அடிப்படைகள்",
-        "outcomes": ["பாயிண்டர்கள், ரெஃபரன்ஸ்களுடன் C++ எழுதுங்கள்", "அரே, ஸ்ட்ரிங் கேள்விகளைத் தீர்க்கவும்", "நேர்காணலில் Big-O விளக்குங்கள்"],
-        "modules": ["C++ இல் சிந்தித்தல்", "அரேகள் & ஸ்ட்ரிங்குகள்", "DSA தொடக்கம்"],
-        "lessons": {"Variables & types": "மாறிகள் & வகைகள்", "Pointers, visually": "பாயிண்டர்கள், காட்சியாக", "Loops cheat sheet": "லூப் குறிப்புத் தாள்"},
-    },
-    "ds": {"title": "பைத்தானுடன் டேட்டா சயின்ஸ்", "modules": ["டேட்டாவுக்கான பைத்தான்"]},
-}
+# Demo reel videos: seed/reels/<reel id>-en.mp4 (make_reel_videos.py draws them). The app is English only.
+# Demo lesson videos: seed/videos/<video id>.mp4 (make_lesson_videos.py draws them).
+LESSON_VIDEOS = SEED / "videos"
+REEL_VIDEOS = SEED / "reels"
 FLAGS = [
     ("reel_comments", "Reel comments", "Comment button and list on reels", True, "everyone", 100, []),
     ("ask_ai", "Ask AI", "Ask AI on notes and Ask a doubt in the player", True, "everyone", 100, []),
@@ -84,7 +75,7 @@ class Command(BaseCommand):
     def handle(self, *args, **opts):
         if os.environ.get("DJANGO_ENV", "").lower() == "production" and not opts["allow_production"]:
             raise CommandError("seed_demo adds demo logins with known codes. Don't run it on production (or pass --allow-production).")
-        data = json.loads((SEED / "content.json").read_text())
+        data = json.loads((SEED / "content.json").read_text(encoding="utf8"))
         if opts["reset"]:
             for m in (Notification, Reel, ExerciseSet, Note, Video, Course):
                 m.objects.all().delete()
@@ -99,7 +90,8 @@ class Command(BaseCommand):
         self._lessons(data, courses, videos, notes, exercises)
         reels = self._reels(data, courses)
         self._notifications(data)
-        self._tamil(courses)
+        self._reel_videos(reels)
+        self._lesson_videos(data, videos)
         self._flags()
         self._demo_accounts()
         call_command("seed_certificates", stdout=self.stdout)
@@ -214,20 +206,48 @@ class Command(BaseCommand):
             obj = Notification.objects.create(title=n["title"], sub=n["sub"], icon=n["icon"], link=n["to"])
             Notification.objects.filter(pk=obj.pk).update(created=now - age)
 
-    def _tamil(self, courses):
-        ta = Language.objects.filter(code="ta").first()
-        if not ta:
-            return
-        for slug, t in TAMIL.items():
-            course = courses.get(slug)
-            if not course or CourseTranslation.objects.filter(course=course, language=ta).exists():
+    def _reel_video(self, reel_id, lang):
+        """Copy a demo reel video into media/ and return its /media/ path, or "" when there is none."""
+        src = REEL_VIDEOS / f"{reel_id}-{lang}.mp4"
+        if not src.exists():
+            return ""
+        dest = Path(settings.MEDIA_ROOT) / "reels" / src.name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if not dest.exists() or dest.stat().st_size != src.stat().st_size:
+            shutil.copyfile(src, dest)
+        return f"{settings.MEDIA_URL}reels/{src.name}"
+
+    def _copy_media(self, src, folder):
+        """Copy a seed file into media/<folder>/ and return its /media/ path."""
+        dest = Path(settings.MEDIA_ROOT) / folder / src.name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if not dest.exists() or dest.stat().st_size != src.stat().st_size:
+            shutil.copyfile(src, dest)
+        return f"{settings.MEDIA_URL}{folder}/{src.name}"
+
+    def _lesson_videos(self, data, videos):
+        """Attach the demo lesson videos and keep their lengths (and their lessons' "n min") in step."""
+        durations = {v["id"]: v["duration"] for v in data["videos"]}
+        for slug, video in videos.items():
+            src = LESSON_VIDEOS / f"{slug}.mp4"
+            if not src.exists():
                 continue
-            CourseTranslation.objects.create(course=course, language=ta, title=t["title"], outcomes=t.get("outcomes", []))
-            for mod, title in zip(course.modules.all(), t.get("modules", [])):
-                ModuleTranslation.objects.create(module=mod, language=ta, title=title)
-            for lesson in Lesson.objects.filter(module__course=course):
-                if lesson.title in t.get("lessons", {}):
-                    LessonTranslation.objects.create(lesson=lesson, language=ta, title=t["lessons"][lesson.title])
+            url = self._copy_media(src, "videos")
+            fields = {}
+            if not video.video_url:
+                fields["video_url"] = url
+            if slug in durations and video.duration != durations[slug]:
+                fields["duration"] = durations[slug]
+            if fields:
+                Video.objects.filter(pk=video.pk).update(**fields)
+            m, s = map(int, durations.get(slug, video.duration).split(":"))
+            Lesson.objects.filter(video=video, type="video").update(meta=f"{-(-(m * 60 + s) // 60)} min")
+
+    def _reel_videos(self, reels):
+        for slug, reel in reels.items():
+            url = self._reel_video(slug, "en")
+            if url and not reel.video_url:
+                Reel.objects.filter(pk=reel.pk).update(video_url=url)
 
     def _flags(self):
         for key, name, desc, enabled, audience, rollout, platforms in FLAGS:

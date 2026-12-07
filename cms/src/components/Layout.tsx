@@ -42,9 +42,11 @@ export function Logo({ size = 28 }: { size?: number }) {
   // Same mark as the learner app: an open bracket "c" with a vermilion cursor, on an ink tile.
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden>
-      <rect width="32" height="32" rx="7" style={{ fill: 'var(--logo-tile)' }} />
-      <path d="M19.5 10.2A7.2 7.2 0 1 0 19.5 21.8" fill="none" style={{ stroke: 'var(--logo-mark)' }} strokeWidth="3" strokeLinecap="round" />
-      <rect x="21.2" y="13.2" width="3.4" height="5.6" rx="0.6" fill="#E4572E" />
+      <rect width="32" height="32" rx="9" fill="#0A6B4B" />
+      <g transform="translate(4.4 4.4) scale(.96)">
+        <path d="M17.2 7.4A6.6 6.6 0 1 0 17.2 16.6" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" />
+        <circle cx="17.7" cy="12" r="1.9" fill="#FFB020" />
+      </g>
     </svg>
   )
 }
