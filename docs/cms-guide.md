@@ -2,11 +2,44 @@
 
 The CMS is where the Curiomate team builds lessons for people learning to code: courses (C++ & DSA, Python, SQL, full-stack web, AI engineering), reels, practice sets, notes and videos. This page covers how editing works. The list of pages is in [`cms/README.md`](../cms/README.md).
 
+## Layout
+
+The CMS follows the layout most admin tools use (Stripe, Linear, Vercel), so new team members find their way without training.
+
+| Area | What it does |
+| --- | --- |
+| **Sidebar** | Pages in five groups: Overview, Content, People, Engagement, Settings. You only see the pages your role can open. Your name is at the bottom; click it for the theme (light, dark, auto) and **Log out** |
+| **Top bar** | Where you are (`Content › Courses`), the sidebar button and **Search** |
+| **Page header** | The page name, one line on what the page is for, and the main action (like **New course**) on the right |
+
+### Lists and editors
+
+The CMS follows the two-screen pattern of Strapi, Payload, Contentful and Shopify:
+
+- **List page:** **All / Live / Draft** tabs with counts, a search box, then a table. Click a row to open it. Courses, reels, activities, videos and notes all work this way.
+- **Edit page:** everything opens as a full page; there are no pop-up panels. That includes content (courses, reels, activities, videos, notes, cohorts, messages, certificates) and settings (feature flags, languages, team members, AI providers, notifications):
+  - The top bar stays in place and its breadcrumb ends in the item (`Content › Courses › C++ & DSA Foundations`). Click **Courses** in it to go back. On a phone it shows just **Courses**.
+  - Below it, the page head has a back arrow, the item's title, an **Unsaved** badge when you change something, and **Delete**, **Cancel** and **Save** on the right.
+  - The fields are on the left. The sidebar on the right has **Status**, with the **Show in app** switch and what it means for learners, and **Details** (ID, counts).
+  - The back arrow, the breadcrumb or `Esc` takes you back to the list. If you have unsaved changes, the CMS asks first.
+  - The sidebar and search still work while you edit. Picking another page with unsaved changes asks **Discard your changes?**; picking the page you're on returns to its list.
+  - Short forms (a flag, a language) use a narrower single column.
+
+Shortcuts:
+
+| Keys | Action |
+| --- | --- |
+| `Ctrl` + `K` (`⌘` + `K` on a Mac) | Search: type part of a page name and press `Enter` |
+| `[` | Collapse the sidebar to icons, or expand it again. The CMS remembers your choice |
+| `Esc` | Close search, a menu or an editor |
+
+Look and feel: neutral greys, ink buttons, and vermilion only to mark where you are and which field has focus. The same brand as the learner app ([design.md](design.md)). It uses your computer's own interface font, the usual choice for admin tools: it loads instantly and looks native.
+
 ## Editing
 
 - **Open:** click a row or a course card, or move to a row with `Tab` and press `Enter`.
 - **Save:** the **Save** button, or `Ctrl` + `S` (`⌘` + `S` on a Mac).
-- **Close:** `Esc`, the ✕, **Cancel**, or clicking outside the panel.
+- **Close:** `Esc`, the back arrow, **Cancel**, or the list name in the breadcrumb.
   - If you changed something, an **Unsaved** badge shows and the CMS asks **Discard your changes?** first.
   - Refreshing or closing the tab with unsaved changes also asks.
 - **IDs** (like `cpp` or `r1`) are made from the title when you create an item and can't change afterwards. The app links to them, and learners' saved items use them.
@@ -22,7 +55,7 @@ The CMS is where the Curiomate team builds lessons for people learning to code: 
 
 ## On a phone
 
-- The ☰ button at the top opens the full menu.
+- The ☰ button in the top bar opens the full menu; picking a page closes it.
 - Tables show the important numbers (likes, status, scores) under each title, with no sideways scrolling.
 
 ## Comments

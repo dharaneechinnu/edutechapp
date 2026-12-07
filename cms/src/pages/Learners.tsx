@@ -5,6 +5,7 @@ import { Empty, SearchBox, Spinner, Switch } from '../components/ui'
 import { fmtDate } from '../lib'
 import { useToast } from '../toast'
 import { useData } from '../useData'
+import { PageTitle } from '../components/Layout'
 
 const STAGE: Record<string, string> = { school: 'School', college: 'College', grad: 'Fresher', self: 'Self-learner' }
 
@@ -56,7 +57,7 @@ export default function Learners() {
   return (
     <>
       <div className="page-head">
-        <h1>Learners</h1>
+        <PageTitle>Learners</PageTitle>
         {data ? <span className="pill blue num">{data.count} total</span> : null}
       </div>
       <div className="row" style={{ marginBottom: 14 }}>

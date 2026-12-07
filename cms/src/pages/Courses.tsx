@@ -1,12 +1,13 @@
-import { BookOpen, FileText, ImagePlus, PlayCircle, Plus, Users, Zap } from 'lucide-react'
+import { BookOpen, FileText, ImagePlus, PlayCircle, Plus, Zap } from 'lucide-react'
 import { useState } from 'react'
 import { api, type Course, type Language, type LessonRow, type ModuleRow, type Options, type Tr } from '../api'
-import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, RowTools, Seg, Spinner, Status, StringList, Switch } from '../components/ui'
+import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, RowTools, Seg, Spinner, Status, StringList, PublishPanel, SearchBox, StatusTabs } from '../components/ui'
 import { useDirty } from '../useDirty'
-import { move, plural, slugify } from '../lib'
+import { byStatus, move, openRow, plural, slugify, type StatusFilter } from '../lib'
 import { useToast } from '../toast'
 import { useCan } from '../useSession'
 import { useData } from '../useData'
+import { PageTitle } from '../components/Layout'
 
 const LEVELS = ['Beginner', 'Beginner to pro', 'Intermediate', 'Advanced']
 const TYPE_ICON = { video: PlayCircle, doc: FileText, activity: Zap }
@@ -54,11 +55,15 @@ export default function Courses() {
   const { data, error, reload } = useData<Course[]>('/cms/courses/')
   const { data: opts, reload: reloadOpts } = useData<Options>('/cms/options/')
   const [editing, setEditing] = useState<Partial<Course> | null>(null)
+  const [status, setStatus] = useState<StatusFilter>('all')
+  const [q, setQ] = useState('')
+  const term = q.trim().toLowerCase()
+  const shown = byStatus(data ?? [], status).filter((c) => !term || `${c.title} ${c.tag} ${c.level}`.toLowerCase().includes(term))
 
   return (
     <>
       <div className="page-head">
-        <h1>Courses</h1>
+        <PageTitle>Courses</PageTitle>
         {canWrite ? (
         <button className="btn" onClick={() => setEditing(blank)}>
           <Plus size={17} /> New course
@@ -70,44 +75,63 @@ export default function Courses() {
           <Empty icon={<BookOpen size={30} />} title="No courses yet" />
         </div>
       ) : (
-        <div className="grid grid-3">
-          {data.map((c) => (
-            <button key={c.id} className="card" style={{ padding: 0, textAlign: 'left', cursor: 'pointer', overflow: 'hidden' }} onClick={() => setEditing(c)}>
-              <div style={{ position: 'relative', height: 128, background: 'var(--surface-2)' }}>
-                {c.cover ? <img src={c.cover} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /> : null}
-                <div style={{ position: 'absolute', top: 10, left: 10 }}>
-                  <Status live={c.is_published} />
-                </div>
-              </div>
-              <div className="stack" style={{ padding: 16, gap: 8 }}>
-                <div className="small" style={{ color: 'var(--purple-text)', fontWeight: 700 }}>
-                  {c.tag} · {c.level}
-                </div>
-                <h3 style={{ fontSize: 16 }}>{c.title}</h3>
-                <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-                  <span className="pill live">EN</span>
-                  {Object.entries(c.languages ?? {}).map(([code, v]) => (
-                    <span key={code} className={`pill ${v.done === v.total ? 'live' : v.done ? 'orange' : 'draft'}`} title={`${v.done} of ${v.total} titles translated`}>
-                      {code.toUpperCase()} {v.done}/{v.total}
-                    </span>
+        <>
+          <StatusTabs items={data} value={status} onChange={setStatus} />
+          <div className="list-toolbar">
+            <SearchBox value={q} onChange={setQ} placeholder="Search courses" />
+          </div>
+          <div className="card">
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Course</th>
+                    <th className="hide-sm">Languages</th>
+                    <th style={{ textAlign: 'right' }} className="hide-sm">Lessons</th>
+                    <th style={{ textAlign: 'right' }} className="hide-sm">Learners</th>
+                    <th className="hide-sm">Engagement</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((c) => (
+                    <tr key={c.id} {...openRow(() => setEditing(c))}>
+                      <td>
+                        <div className="cell-title">
+                          {c.cover ? <img src={c.cover} alt="" /> : <span className="thumb"><BookOpen size={16} /></span>}
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontWeight: 600 }} className="truncate">{c.title}</div>
+                            <div className="small muted truncate">{c.tag} · {c.level}{c.hours ? ` · ${c.hours}` : ''}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="hide-sm">
+                        <div className="row" style={{ gap: 4, flexWrap: 'wrap' }}>
+                          <span className="pill blue">EN</span>
+                          {Object.entries(c.languages ?? {}).map(([code, v]) => (
+                            <span key={code} className={`pill ${v.done === v.total ? 'blue' : v.done ? 'orange' : 'draft'}`} title={`${v.done} of ${v.total} titles translated`}>
+                              {code.toUpperCase()} {v.done}/{v.total}
+                            </span>
+                          ))}
+                        </div>
+                      </td>
+                      <td className="hide-sm num" style={{ textAlign: 'right' }}>{c.stats.lessons}</td>
+                      <td className="hide-sm num" style={{ textAlign: 'right' }}>{c.stats.learners}</td>
+                      <td className="hide-sm">
+                        <div className="row" style={{ gap: 10 }}>
+                          <Counts likes={c.stats.likes} shares={c.stats.shares} comments={c.stats.comments} />
+                          <span className="small muted">{plural(c.stats.reels, 'reel')}</span>
+                        </div>
+                      </td>
+                      <td><Status live={c.is_published} /></td>
+                    </tr>
                   ))}
-                </div>
-                <div className="counts num">
-                  <span title="Lessons">
-                    <BookOpen size={14} /> {c.stats.lessons}
-                  </span>
-                  <span title="Learners">
-                    <Users size={14} /> {c.stats.learners}
-                  </span>
-                </div>
-                <div className="row small muted" style={{ borderTop: '1px solid var(--line-soft)', paddingTop: 10 }}>
-                  <span className="grow">{plural(c.stats.reels, 'reel')}</span>
-                  <Counts likes={c.stats.likes} shares={c.stats.shares} comments={c.stats.comments} />
-                </div>
-              </div>
-            </button>
-          ))}
-        </div>
+                </tbody>
+              </table>
+              {shown.length === 0 ? <div className="empty small">No courses match.</div> : null}
+            </div>
+          </div>
+        </>
       )}
       {editing ? (
         <CourseForm
@@ -203,10 +227,10 @@ function CourseForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Pa
   const canSave = !(busy || missing.length > 0)
   return (
     <Drawer
+      aside={<PublishPanel live={!!c.is_published} onChange={(v) => set({ is_published: v })} meta={[{ label: 'ID', value: <span className="mono">{c.slug || 'Made from the title'}</span> }, { label: 'Lessons', value: modules.reduce((n, m) => n + m.lessons.length, 0) }, ...(c.stats ? [{ label: 'Learners', value: c.stats.learners }, { label: 'Reels', value: c.stats.reels }] : [])]} />}
       dirty={dirty}
       onSave={canSave ? save : undefined}
       readOnly={readOnly}
-      wide
       title={isNew ? 'New course' : c.title}
       onClose={onClose}
       footer={
@@ -286,10 +310,6 @@ function CourseForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Pa
                 </button>
               ) : null}
             </div>
-          </div>
-          <div className="row" style={{ justifyContent: 'space-between' }}>
-            <span style={{ fontWeight: 600 }}>Show in app</span>
-            <Switch checked={!!c.is_published} onChange={(v) => set({ is_published: v })} label="Show in app" />
           </div>
           <Field label={other ? 'Title' : 'Title · English'}>
             {other ? (

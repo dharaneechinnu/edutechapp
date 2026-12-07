@@ -6,6 +6,7 @@ import { useDirty } from '../useDirty'
 import { openRow } from '../lib'
 import { useToast } from '../toast'
 import { useData } from '../useData'
+import { PageTitle } from '../components/Layout'
 
 const AUDIENCE = { everyone: 'Everyone', learners: 'Learners', staff: 'Staff only' }
 const PLATFORMS = ['android', 'ios', 'web']
@@ -40,7 +41,7 @@ export default function Flags() {
   return (
     <>
       <div className="page-head">
-        <h1>Feature flags</h1>
+        <PageTitle>Feature flags</PageTitle>
         <button className="btn" onClick={() => setEditing(blank)}>
           <Plus size={17} /> New flag
         </button>

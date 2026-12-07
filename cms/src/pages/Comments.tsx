@@ -6,6 +6,7 @@ import { useToast } from '../toast'
 import { useCan } from '../useSession'
 import { useData } from '../useData'
 import { Pager } from './Learners'
+import { PageTitle } from '../components/Layout'
 
 type Show = 'all' | 'visible' | 'hidden'
 
@@ -44,7 +45,7 @@ export default function Comments() {
   return (
     <>
       <div className="page-head">
-        <h1>Comments</h1>
+        <PageTitle>Comments</PageTitle>
       </div>
       <div className="row" style={{ flexWrap: 'wrap', marginBottom: 14 }}>
         <SearchBox value={q} onChange={setQ} placeholder="Search comments or names" />

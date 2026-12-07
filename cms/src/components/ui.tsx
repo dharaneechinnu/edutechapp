@@ -1,7 +1,10 @@
-import { ArrowDown, ArrowUp, Check, MessageCircle, Plus, Search, Share2, ThumbsUp, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Check, MessageCircle, Plus, Search, Share2, ThumbsUp, Trash2, X } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
+import { EditorBar } from '../editorBar'
+import { matchRoute } from '../nav'
 import { ToastContext, type ToastCtx } from '../toast'
-import { move } from '../lib'
+import { move, type StatusFilter } from '../lib'
 
 // ---------- toast ----------
 
@@ -108,45 +111,51 @@ export function Seg<T extends string>({ value, options, onChange }: { value: T; 
   )
 }
 
-// ---------- side panel (forms) ----------
+// ---------- edit view ----------
 
 const DrawerClose = createContext<() => void>(() => {})
 
-/** Cancel button for a Drawer footer. It asks before throwing away unsaved changes. */
+/** Cancel button for an editor. It asks before throwing away unsaved changes. */
 export function DrawerCancel({ label = 'Cancel' }: { label?: string }) {
   const close = useContext(DrawerClose)
   return (
-    <button type="button" className="btn outline" onClick={close}>
+    <button type="button" className="btn outline cancel-btn" onClick={close}>
       {label}
     </button>
   )
 }
 
-
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-
+/**
+ * Full-page edit view, the standard CMS pattern (Strapi, Payload, Shopify):
+ * the top bar's breadcrumb ends in the item, the page head holds the title and
+ * actions, fields sit on the left and status/details in a right-hand sidebar.
+ */
 export function Drawer({
   title,
   onClose,
   children,
   footer,
-  wide,
   readOnly,
   dirty,
   onSave,
+  aside,
 }: {
   title: ReactNode
   onClose: () => void
   children: ReactNode
   footer?: ReactNode
-  wide?: boolean
   /** View-only roles: fields can't be changed and Save/Delete are replaced by Close. */
   readOnly?: boolean
   /** Unsaved changes: closing asks first. */
   dirty?: boolean
   /** Ctrl/Cmd + S runs this (pass undefined while saving isn't allowed). */
   onSave?: () => void
+  /** Right-hand sidebar: status, publishing, details. */
+  aside?: ReactNode
 }) {
+  const { pathname } = useLocation()
+  const parent = matchRoute(pathname)
+  const setBar = useContext(EditorBar)
   const [asking, setAsking] = useState(false)
   const panel = useRef<HTMLElement>(null)
   const guard = useRef({ dirty: false, onSave, onClose, asking })
@@ -154,6 +163,15 @@ export function Drawer({
     guard.current = { dirty: !!dirty && !readOnly, onSave: readOnly ? undefined : onSave, onClose, asking }
   })
   const close = useCallback(() => (guard.current.dirty ? setAsking(true) : guard.current.onClose()), [])
+  const unsaved = !!dirty && !readOnly
+  // A title cleared while editing still needs a heading and a breadcrumb.
+  const heading = typeof title === 'string' && !title.trim() ? 'Untitled' : title
+
+  // Put this item at the end of the top bar's breadcrumb while it's open.
+  useEffect(() => {
+    setBar({ title: heading, dirty: unsaved, back: close })
+  }, [setBar, heading, unsaved, close])
+  useEffect(() => () => setBar(null), [setBar])
 
   useEffect(() => {
     const back = document.activeElement as HTMLElement | null
@@ -162,21 +180,11 @@ export function Drawer({
     const first = [...(fields ?? [])].find((n) => n.offsetParent !== null)
     ;(readOnly || !first ? panel.current : first)?.focus({ preventScroll: true })
     const onKey = (e: KeyboardEvent) => {
-      if (guard.current.asking || document.querySelector(".dialog")) return
+      if (guard.current.asking || document.querySelector('.dialog, .cmd')) return
       if (e.key === 'Escape') close()
       else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
         e.preventDefault()
         guard.current.onSave?.()
-      } else if (e.key === 'Tab' && panel.current) {
-        // Keep keyboard focus inside the panel.
-        const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((n) => n.offsetParent !== null)
-        if (!items.length) return
-        const [a, z] = [items[0], items[items.length - 1]]
-        const to = e.shiftKey && document.activeElement === a ? z : !e.shiftKey && document.activeElement === z ? a : null
-        if (to) {
-          e.preventDefault()
-          to.focus()
-        }
       }
     }
     // Leaving the page (refresh, close tab) with unsaved changes asks too.
@@ -189,34 +197,31 @@ export function Drawer({
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('beforeunload', onUnload)
       document.body.style.overflow = prev
-      back?.focus?.({ preventScroll: true })
+      if (back?.isConnected) back.focus({ preventScroll: true })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const actions = readOnly ? <DrawerCancel label="Close" /> : footer
   return (
     <DrawerClose.Provider value={close}>
-      <div className="overlay" onClick={close} />
-      <aside ref={panel} tabIndex={-1} className={`drawer ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
-        <div className="drawer-head">
-          <h2 className="grow truncate">{title}</h2>
-          {dirty && !readOnly ? <span className="pill draft">Unsaved</span> : null}
-          <button className="icon-btn" onClick={close} aria-label="Close">
-            <X size={18} />
+      <section ref={panel} tabIndex={-1} className="editor" aria-label={typeof heading === 'string' ? heading : 'Editor'}>
+        <header className="editor-head">
+          <button className="icon-btn" onClick={close} aria-label={`Back to ${parent?.label ?? 'list'}`} title={`Back to ${parent?.label ?? 'list'} (Esc)`}>
+            <ArrowLeft size={18} />
           </button>
-        </div>
-        <div className={`drawer-body ${readOnly ? 'ro' : ''}`} onBeforeInputCapture={readOnly ? (e) => e.preventDefault() : undefined}>
-          {readOnly ? <div className="ro-note">View only · your role can't change this</div> : null}
-          {children}
-        </div>
-        {readOnly ? (
-          <div className="drawer-foot">
-            <DrawerCancel label="Close" />
+          <h1 className="editor-title grow truncate">{heading}</h1>
+          {unsaved ? <span className="pill orange">Unsaved</span> : null}
+          <div className="editor-actions">{actions}</div>
+        </header>
+        <div className={`editor-body ${aside ? 'has-aside' : ''}`}>
+          <div className={`editor-main card card-pad drawer-body ${readOnly ? 'ro' : ''}`} onBeforeInputCapture={readOnly ? (e) => e.preventDefault() : undefined}>
+            {readOnly ? <div className="ro-note">View only · your role can't change this</div> : null}
+            {children}
           </div>
-        ) : footer ? (
-          <div className="drawer-foot">{footer}</div>
-        ) : null}
-      </aside>
+          {aside ? <aside className={`editor-aside ${readOnly ? 'ro' : ''}`}>{aside}</aside> : null}
+        </div>
+      </section>
       {asking ? (
         <Confirm
           title="Discard your changes?"
@@ -300,6 +305,61 @@ export function StringList({ value, onChange, placeholder, mono, addLabel = 'Add
       <button type="button" className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={() => onChange([...value, ''])}>
         <Plus size={15} /> {addLabel}
       </button>
+    </div>
+  )
+}
+
+/** The "Status" box in an editor's sidebar: whether learners can see this item. */
+export function PublishPanel({ live, onChange, meta }: { live: boolean; onChange: (v: boolean) => void; meta?: { label: string; value: ReactNode }[] }) {
+  return (
+    <>
+      <div className="card panel">
+        <div className="panel-head">
+          <h3>Status</h3>
+          <Status live={live} />
+        </div>
+        <label className="row" style={{ justifyContent: 'space-between', cursor: 'pointer' }}>
+          <span style={{ fontWeight: 500 }}>Show in app</span>
+          <Switch checked={live} onChange={onChange} label="Show in app" />
+        </label>
+        <p className="small muted" style={{ margin: 0 }}>
+          {live ? 'Learners can see this in the app.' : 'Only your team can see this. Turn on to show it to learners.'}
+        </p>
+      </div>
+      {meta?.length ? (
+        <div className="card panel">
+          <div className="panel-head">
+            <h3>Details</h3>
+          </div>
+          <dl className="meta">
+            {meta.map(({ label, value }) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ) : null}
+    </>
+  )
+}
+
+/** All / Live / Draft tabs above a content list, with counts. */
+export function StatusTabs<T extends { is_published?: boolean }>({ items, value, onChange }: { items: T[]; value: StatusFilter; onChange: (v: StatusFilter) => void }) {
+  const live = items.filter((x) => x.is_published).length
+  const tabs: [StatusFilter, string, number][] = [
+    ['all', 'All', items.length],
+    ['live', 'Live', live],
+    ['draft', 'Draft', items.length - live],
+  ]
+  return (
+    <div className="tabs" role="tablist" aria-label="Filter by status">
+      {tabs.map(([k, label, n]) => (
+        <button key={k} role="tab" aria-selected={value === k} className="tab" onClick={() => onChange(k)}>
+          {label} <span className="tab-count">{n}</span>
+        </button>
+      ))}
     </div>
   )
 }

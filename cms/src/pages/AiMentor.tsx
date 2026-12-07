@@ -7,6 +7,7 @@ import { useToast } from '../toast'
 import { useCan } from '../useSession'
 import { useData } from '../useData'
 import { useDirty } from '../useDirty'
+import { PageTitle } from '../components/Layout'
 
 const KIND_LABEL: Record<AIKind, string> = {
   anthropic: 'Claude (Anthropic)',
@@ -31,11 +32,8 @@ export default function AiMentor() {
   return (
     <>
       <div className="page-head">
-        <h1>AI mentor</h1>
+        <PageTitle desc={<>A coding mentor learners can open from a floating button in the app. Write how it should help here, and choose which AI provider answers. Changes reach the app at once.</>}>AI mentor</PageTitle>
       </div>
-      <p className="muted" style={{ marginTop: -8, marginBottom: 16 }}>
-        A coding mentor learners can open from a floating button in the app. Write how it should help here, and choose which AI provider answers. Changes reach the app at once.
-      </p>
       <div style={{ marginBottom: 16 }}>
         <Seg
           value={tab}
