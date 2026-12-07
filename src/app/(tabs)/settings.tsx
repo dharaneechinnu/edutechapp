@@ -37,7 +37,7 @@ export default function Settings() {
   };
 
   return (
-    <Screen bottomSpace={110}>
+    <Screen maxWidth={NARROW} bottomSpace={110}>
       <Txt variant="h1" style={{ fontSize: 32, lineHeight: 38 }}>Settings</Txt>
 
       {/* Profile */}
@@ -81,6 +81,7 @@ export default function Settings() {
 
       {/* Library */}
       <Group title="Library">
+        <Item icon="users" tint={c.greenText} label="Cohorts" onPress={() => router.push('/cohorts')} />
         <Item icon="award" tint={c.orangeText} label="Certificates" onPress={() => router.push('/certificates')} />
         <Item icon="bookmark" tint={c.orangeText} label="My List" value={String(savedCount)} onPress={() => router.navigate('/library?tab=mylist')} last={!flag('offline_downloads')} />
         {flag('offline_downloads') ? <Item icon="download" tint={c.primaryText} label="Downloads" value={String(dlCount)} onPress={() => router.navigate('/library?tab=notes')} last /> : null}

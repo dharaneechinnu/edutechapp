@@ -3,10 +3,11 @@ import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams } from 'expo-router';
 import { router } from '@/lib/router';
 import React, { useEffect, useState } from 'react';
-import { Animated, Pressable, View } from 'react-native';
+import { Animated, Platform, Pressable, View } from 'react-native';
 import { hasApi, setTokens } from '@/api/client';
 import { api } from '@/api/endpoints';
 import { IconButton, Row, Screen, Txt } from '@/components/ui';
+import { useLayout } from '@/layout/useLayout';
 import { useApp } from '@/store/AppStore';
 import { brand, font, radius } from '@/theme/tokens';
 
@@ -17,6 +18,7 @@ export default function Otp() {
   const { colors: c, state, update } = useApp();
   const params = useLocalSearchParams<{ demo?: string; length?: string }>();
   const len = Math.min(8, Math.max(4, Number(params.length) || 4));
+  const { wide } = useLayout();
   const [code, setCode] = useState('');
   const [resend, setResend] = useState(30);
   const [verified, setVerified] = useState<null | { newUser: boolean }>(null);
@@ -99,6 +101,29 @@ export default function Otp() {
     else if (k) setCode((v) => (v.length < len ? v + k : v));
   };
 
+  // Laptops: type or paste the code on the keyboard (the on-screen keypad is for touch screens).
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (/^[0-9]$/.test(e.key)) press(e.key);
+      else if (e.key === 'Backspace') press('del');
+    };
+    const onPaste = (e: ClipboardEvent) => {
+      const digits = (e.clipboardData?.getData('text') ?? '').replace(/\D/g, '').slice(0, len);
+      if (digits.length === len && status === 'idle') {
+        setError(null);
+        setCode(digits);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('paste', onPaste);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('paste', onPaste);
+    };
+  });
+
   const paste = () => {
     if (status !== 'idle' || !demoCode) return;
     setError(null);
@@ -120,10 +145,11 @@ export default function Otp() {
 
   return (
     <Screen scroll={false}>
-      <IconButton icon="chevron-left" label="Change number" onPress={() => router.back()} />
-      <Txt variant="h1" style={{ marginTop: 24, fontSize: 32, lineHeight: 36 }}>Enter the code</Txt>
-      <Txt muted style={{ marginTop: 8 }}>
-        Sent to <Txt style={{ fontFamily: font.semibold }}>+91 {phoneFmt}</Txt> ·{' '}
+      <IconButton icon="arrow-left" label="Change number" onPress={() => router.back()} />
+      {wide ? <View style={{ height: 110 }} /> : null}
+      <Txt variant="h1" style={{ marginTop: 28 }} accessibilityRole="header">Enter the code</Txt>
+      <Txt muted style={{ marginTop: 10 }}>
+        Sent to <Txt style={{ fontFamily: font.label }}>+91 {phoneFmt}</Txt> ·{' '}
         <Txt color={c.primaryText} style={{ fontFamily: font.semibold }} onPress={() => router.back()}>Change</Txt>
       </Txt>
 
@@ -141,14 +167,14 @@ export default function Otp() {
                 flex: 1,
                 height: len > 4 ? 56 : 64,
                 borderRadius: radius.md,
-                borderWidth: 1.5,
-                borderColor: bad ? c.danger : done ? brand.green : d ? brand.primary : active ? brand.primary : c.line,
+                borderWidth: active ? 1.5 : 1,
+                borderColor: bad ? c.danger : done ? brand.green : active ? brand.primary : d ? c.text : c.line,
                 backgroundColor: c.surface,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Txt variant="h1">{d ?? ''}</Txt>
+              {d ? <Txt style={{ fontFamily: font.label, fontSize: 26, color: c.text }}>{d}</Txt> : active ? <View style={{ width: 2, height: 26, backgroundColor: brand.primary }} /> : null}
             </View>
           );
         })}
@@ -160,14 +186,14 @@ export default function Otp() {
         ) : error ? (
           <Txt variant="title" color={c.danger} style={{ flex: 1 }} accessibilityLiveRegion="polite">{error}</Txt>
         ) : demoCode ? (
-          <Pressable onPress={paste} accessibilityRole="button" style={{ height: 36, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, justifyContent: 'center' }}>
-            <Txt variant="caption" style={{ fontFamily: font.semibold }}>Paste code from SMS</Txt>
+          <Pressable onPress={paste} accessibilityRole="button" style={{ height: 34, paddingHorizontal: 12, borderRadius: radius.sm, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, justifyContent: 'center' }}>
+            <Txt variant="overline" color={c.text2}>Paste code from SMS</Txt>
           </Pressable>
         ) : (
           <View />
         )}
         {resend > 0 ? (
-          <Txt variant="small" muted>Resend in 0:{String(resend).padStart(2, '0')}</Txt>
+          <Txt variant="mono" muted>Resend in 0:{String(resend).padStart(2, '0')}</Txt>
         ) : (
           <Pressable onPress={resendCode} accessibilityRole="button" hitSlop={8}>
             <Txt variant="title" color={c.primaryText}>Resend code</Txt>
@@ -177,6 +203,9 @@ export default function Otp() {
       {!hasApi ? <Txt variant="small" muted style={{ marginTop: 6 }}>Demo: type any 4 digits.</Txt> : null}
 
       <View style={{ flex: 1 }} />
+      {wide ? (
+        <Txt variant="small" muted style={{ textAlign: 'center', marginBottom: 24 }}>Type or paste the code on your keyboard.</Txt>
+      ) : (
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {KEYS.map((k, i) => (
           <Pressable
@@ -191,6 +220,7 @@ export default function Otp() {
           </Pressable>
         ))}
       </View>
+      )}
     </Screen>
   );
 }

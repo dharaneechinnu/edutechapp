@@ -8,9 +8,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, FadeIn, Row, Sheet, Txt, type IconName } from '@/components/ui';
+import { useLayout } from '@/layout/useLayout';
 import { currentLesson } from '@/data/content';
 import { useActions } from '@/store/actions';
 import { useApp } from '@/store/AppStore';
+import { useMentor } from '@/mentor/MentorProvider';
 import { useContent } from '@/store/ContentStore';
 import { brand, font } from '@/theme/tokens';
 
@@ -18,6 +20,8 @@ const SPEEDS = [1, 1.25, 1.5, 2, 0.75];
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export default function Player() {
+  const { wide, height: winHeight } = useLayout();
+  const mentor = useMentor();
   const { id, video: videoParam, lesson } = useLocalSearchParams<{ id: string; video?: string; lesson?: string }>();
   const { courseById, videos, coverOf, flag, patchVideo } = useContent();
   const course = courseById(id ?? 'cpp');
@@ -191,15 +195,15 @@ export default function Player() {
 
   const actions: { icon: IconName; label: string; press: () => void; busy?: boolean; on?: boolean }[] = [
     { icon: 'file-text', label: 'Notes', press: () => router.push(`/note/${course.noteIds[0]}`) },
-    ...(flag('ask_ai') ? [{ icon: 'message-circle' as IconName, label: 'Ask a doubt', press: () => { setAnswer('idle'); setQuestion(''); setAskOpen(true); } }] : []),
+    ...(flag('ask_ai') || mentor.available ? [{ icon: 'message-circle' as IconName, label: 'Ask a doubt', press: () => (mentor.available ? mentor.open({ screen: 'player', course: course.id, ...(videoParam ? { video: videoParam } : {}) }) : (setAnswer('idle'), setQuestion(''), setAskOpen(true))) }] : []),
     ...(flag('offline_downloads') ? [{ icon: (dl === 'done' ? 'check' : 'download') as IconName, label: dl === 'done' ? 'Saved' : 'Download', press: download, busy: dl === 'loading', on: dl === 'done' }] : []),
   ];
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <StatusBar style="light" />
-      <View style={{ backgroundColor: '#05080F', paddingTop: insets.top }}>
-        <View style={{ aspectRatio: 16 / 10, width: '100%' }}>
+      <View style={[{ backgroundColor: '#05080F', paddingTop: insets.top }, wide && { marginTop: 20, marginHorizontal: 24, borderRadius: 20, overflow: 'hidden' }]}>
+        <View style={{ aspectRatio: 16 / 10, width: '100%', maxHeight: wide ? winHeight * 0.6 : undefined }}>
           <Pressable onPress={() => setControls((v) => !v)} accessibilityRole="button" accessibilityLabel={controls ? 'Hide video controls' : 'Show video controls'} style={{ position: 'absolute', width: '100%', height: '100%' }}>
             <Image source={coverOf(course.id)} style={{ width: '100%', height: '100%', opacity: hasVideo ? 1 : 0.85 }} contentFit="cover" />
             {hasVideo ? <VideoView player={player} pointerEvents="none" style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="contain" nativeControls={false} /> : null}
@@ -274,7 +278,7 @@ export default function Player() {
           </FadeIn>
         ) : (
           <FadeIn key="c" style={{ marginTop: 14 }}>
-            <View style={{ borderRadius: 20, backgroundColor: '#0B1220', overflow: 'hidden' }}>
+            <View style={{ borderRadius: 12, backgroundColor: '#17160F', overflow: 'hidden' }}>
               <Row style={{ paddingHorizontal: 14, height: 42, justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#222C44' }}>
                 <Txt variant="caption" color="#98A2B3" style={{ fontFamily: font.semibold }}>{course.code.file}</Txt>
                 <Pressable onPress={() => setRan(true)} accessibilityRole="button" accessibilityLabel="Run code" style={{ height: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: brand.green, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
@@ -286,7 +290,7 @@ export default function Player() {
                 {course.code.lines.map((l, i) => (
                   <Row key={i} gap={12}>
                     <Txt variant="caption" color="#475467" style={{ width: 14, textAlign: 'right' }}>{i + 1}</Txt>
-                    <Txt style={{ color: '#E4E7EC', fontFamily: 'monospace', fontSize: 13.5 }}>{l}</Txt>
+                    <Txt style={{ color: '#E9E4D6', fontFamily: font.code, fontSize: 13.5 }}>{l}</Txt>
                   </Row>
                 ))}
               </View>

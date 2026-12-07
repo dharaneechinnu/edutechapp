@@ -46,7 +46,7 @@ export default function Search() {
             placeholderTextColor={c.dim}
             returnKeyType="search"
             accessibilityLabel="Search"
-            style={{ flex: 1, color: c.text, fontSize: 15.5, fontFamily: font.medium, height: 46 }}
+            style={{ flex: 1, minWidth: 0, color: c.text, fontSize: 15.5, fontFamily: font.medium, height: 46 }}
           />
           {q ? (
             <Pressable onPress={() => setQ('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear search">

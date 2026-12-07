@@ -5,6 +5,7 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Txt, type IconName } from '@/components/ui';
+import { useLayout } from '@/layout/useLayout';
 import { useApp } from '@/store/AppStore';
 import { useContent } from '@/store/ContentStore';
 import { brand, dark, font } from '@/theme/tokens';

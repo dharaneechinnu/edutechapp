@@ -3,6 +3,7 @@ import { router } from '@/lib/router';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { BackHeader, Card, FadeIn, Screen, Txt, type IconName } from '@/components/ui';
+import { NARROW } from '@/layout/useLayout';
 import type { Notif } from '@/data/content';
 import { useActions } from '@/store/actions';
 import { useContent } from '@/store/ContentStore';
@@ -25,7 +26,7 @@ export default function Notifications() {
   const markAll = () => learn.readAllNotifications(notifications.map((n) => n.id));
 
   return (
-    <Screen>
+    <Screen maxWidth={NARROW}>
       <BackHeader
         title="Notifications"
         right={

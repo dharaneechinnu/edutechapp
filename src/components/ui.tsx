@@ -87,6 +87,7 @@ const OUTER_KEYS = [
 export function Tap({ style, children, scaleTo = 0.97, guard = true, onPress, ...rest }: PressableProps & { style?: StyleProp<ViewStyle>; scaleTo?: number; guard?: boolean; children?: React.ReactNode }) {
   const guarded = usePressGuard(guard ? onPress : null).onPress;
   const scale = useState(() => new Animated.Value(1))[0];
+  const [hover, setHover] = useState(false);
   const to = (v: number) => Animated.spring(scale, { toValue: v, useNativeDriver: true, speed: 40, bounciness: 6 }).start();
   // Sizing and placement belong on the outer Pressable (the flex child); visuals stay on the inner view.
   const flat: ViewStyle = (StyleSheet.flatten(style as StyleProp<ViewStyle>) as ViewStyle | undefined) ?? {};
@@ -114,11 +115,29 @@ export function Screen({
   padded = true,
   bottomSpace = 32,
   contentStyle,
+  maxWidth,
   ...rest
-}: ScrollViewProps & { scroll?: boolean; padded?: boolean; bottomSpace?: number; contentStyle?: StyleProp<ViewStyle>; children?: React.ReactNode }) {
+}: ScrollViewProps & {
+  scroll?: boolean;
+  padded?: boolean;
+  bottomSpace?: number;
+  contentStyle?: StyleProp<ViewStyle>;
+  /** Narrower column for list and form pages (settings, notifications…) on tablets and desktops. */
+  maxWidth?: number;
+  children?: React.ReactNode;
+}) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const pad: ViewStyle = { paddingTop: insets.top + 8, paddingHorizontal: padded ? 20 : 0, paddingBottom: insets.bottom + bottomSpace };
+  const { wide, width, gutter } = useLayout();
+  const tablet = !wide && width >= TABLET;
+  const max = Math.min(maxWidth ?? CONTENT_MAX, tablet ? TABLET_MAX : CONTENT_MAX) + (padded ? gutter * 2 : 0);
+  const pad: ViewStyle = wide
+    ? // Desktop: a centred reading column; the sidebar handles navigation so there is no tab bar to clear.
+      { paddingTop: 28, paddingHorizontal: padded ? gutter : 0, paddingBottom: 48, width: '100%', maxWidth: max, alignSelf: 'center' }
+    : tablet
+      ? // Tablets and phones in landscape: the mobile layout, centred instead of stretched.
+        { paddingTop: insets.top + 16, paddingHorizontal: padded ? gutter : 0, paddingBottom: insets.bottom + bottomSpace, width: '100%', maxWidth: max, alignSelf: 'center' }
+      : { paddingTop: insets.top + 8, paddingHorizontal: padded ? 20 : 0, paddingBottom: insets.bottom + bottomSpace };
   if (!scroll) return <View style={[{ flex: 1, backgroundColor: c.bg }, pad, contentStyle]}>{children}</View>;
   return (
     <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={[pad, contentStyle]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" {...rest}>
@@ -149,6 +168,7 @@ export function Button({
   icon,
   disabled,
   loading,
+  fill,
   style,
 }: {
   label: string;
@@ -158,6 +178,8 @@ export function Button({
   icon?: IconName;
   disabled?: boolean;
   loading?: boolean;
+  /** A brand colour for a primary button (e.g. an in-app message's theme). Text is white. */
+  fill?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const c = useColors();
@@ -192,9 +214,9 @@ export function IconButton({ icon, onPress, label, size = 44, badge, color, bg }
       accessibilityLabel={label}
       onPress={onPress}
       hitSlop={6}
-      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg ?? c.surface, borderWidth: bg ? 0 : 1, borderColor: c.lineSoft, alignItems: 'center', justifyContent: 'center' }}
+      style={{ width: size, height: size, borderRadius: radius.md, backgroundColor: bg ?? c.surface, borderWidth: bg ? 0 : 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}
     >
-      <Feather name={icon} size={19} color={color ?? c.text} />
+      <Feather name={icon} size={18} color={color ?? c.text} />
       {badge ? (
         <View style={[styles.badge, { borderColor: c.bg }]}>
           <Text style={styles.badgeText}>{badge}</Text>
@@ -214,17 +236,24 @@ export function BackHeader({ title, right, onBack }: { title?: string; right?: R
   );
 }
 
-export function SectionHeader({ title, action, onAction, style }: { title: string; action?: string; onAction?: () => void; style?: StyleProp<ViewStyle> }) {
+export function SectionHeader({ title, action, onAction, style, index }: { title: string; action?: string; onAction?: () => void; style?: StyleProp<ViewStyle>; index?: string }) {
   const c = useColors();
+  // Section head: the title and an optional action. `index` is kept for callers whose order carries meaning.
   return (
-    <Row style={[{ justifyContent: 'space-between', marginTop: 26, marginBottom: 12 }, style]}>
-      <Txt variant="h3">{title}</Txt>
-      {action ? (
-        <Pressable onPress={onAction} hitSlop={10} accessibilityRole="button">
-          <Txt variant="title" color={c.primaryText} style={{ fontSize: 13.5 }}>{action}</Txt>
-        </Pressable>
-      ) : null}
-    </Row>
+    <View style={[{ marginTop: 32, marginBottom: 12 }, style]}>
+      <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <Row gap={8} style={{ alignItems: 'baseline', flexShrink: 1 }}>
+          {index ? <Txt variant="overline" muted>{index}</Txt> : null}
+          <Txt variant="h2" accessibilityRole="header">{title}</Txt>
+        </Row>
+        {action ? (
+          <Pressable onPress={onAction} hitSlop={10} accessibilityRole="button" accessibilityLabel={action} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+            <Txt variant="title" color={c.primaryText} style={{ fontSize: 14 }}>{action}</Txt>
+            <Feather name="chevron-right" size={16} color={c.primaryText} />
+          </Pressable>
+        ) : null}
+      </Row>
+    </View>
   );
 }
 
@@ -261,15 +290,15 @@ export function ChipRow({ options, value, onChange }: { options: string[]; value
   );
 }
 
-export function ProgressBar({ value, height = 6, color = brand.primary, track }: { value: number; height?: number; color?: string; track?: string }) {
+export function ProgressBar({ value, height = 4, color = brand.primary, track }: { value: number; height?: number; color?: string; track?: string }) {
   const c = useColors();
   const anim = useState(() => new Animated.Value(0))[0];
   useEffect(() => {
     Animated.timing(anim, { toValue: Math.max(0, Math.min(1, value)), duration: 600, useNativeDriver: false }).start();
   }, [value, anim]);
   return (
-    <View style={{ height, borderRadius: height / 2, backgroundColor: track ?? c.lineSoft, overflow: 'hidden' }}>
-      <Animated.View style={{ height, borderRadius: height / 2, backgroundColor: color, width: anim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />
+    <View style={{ height, borderRadius: 1, backgroundColor: track ?? c.lineSoft, overflow: 'hidden' }}>
+      <Animated.View style={{ height, borderRadius: 1, backgroundColor: color, width: anim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />
     </View>
   );
 }
@@ -297,8 +326,9 @@ export function FadeIn({ delay = 0, children, style }: { delay?: number; childre
 }
 
 // ---------- brand mark ----------
+/** The mark: a lowercase "c" drawn as an open bracket, with a vermilion text cursor. */
 export function LogoMark({ size = 40, tile = true, inverted = false }: { size?: number; tile?: boolean; inverted?: boolean }) {
-  const stroke = tile ? (inverted ? brand.primary : '#FFFFFF') : brand.primary;
+  const stroke = tile ? (inverted ? brand.ink : brand.paper) : brand.ink;
   const mark = (
     <Svg width={tile ? size * 0.58 : size} height={tile ? size * 0.58 : size} viewBox="0 0 24 24">
       <Path d="M17.2 7.4A6.6 6.6 0 1 0 17.2 16.6" fill="none" stroke={stroke} strokeWidth={3.2} strokeLinecap="round" />
@@ -307,7 +337,7 @@ export function LogoMark({ size = 40, tile = true, inverted = false }: { size?: 
   );
   if (!tile) return mark;
   return (
-    <View style={{ width: size, height: size, borderRadius: size * 0.29, backgroundColor: inverted ? '#FFFFFF' : brand.primary, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size, height: size, borderRadius: size * 0.18, backgroundColor: inverted ? brand.paper : brand.ink, alignItems: 'center', justifyContent: 'center' }}>
       {mark}
     </View>
   );
@@ -317,12 +347,22 @@ export function LogoMark({ size = 40, tile = true, inverted = false }: { size?: 
 export function Sheet({ visible, onClose, children, label }: { visible: boolean; onClose: () => void; children?: React.ReactNode; label: string }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const { wide } = useLayout();
+  // Phones get a bottom sheet; wide windows a centred dialog, where a sheet would span the whole screen.
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+    <Modal visible={visible} transparent animationType={wide ? 'fade' : 'slide'} onRequestClose={onClose} statusBarTranslucent>
+      <View style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end', alignItems: wide ? 'center' : 'stretch', padding: wide ? 24 : 0 }}>
         <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: c.overlay }]} onPress={onClose} accessibilityLabel="Close" />
-        <View accessibilityViewIsModal accessibilityLabel={label} style={{ backgroundColor: c.surface, borderTopLeftRadius: 30, borderTopRightRadius: 30, padding: 20, paddingTop: 12, paddingBottom: insets.bottom + 24, gap: 14 }}>
-          <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: c.line }} />
+        <View
+          accessibilityViewIsModal
+          accessibilityLabel={label}
+          style={
+            wide
+              ? { backgroundColor: c.surface, borderRadius: 16, padding: 24, gap: 14, width: '100%', maxWidth: 520, maxHeight: '85%' }
+              : { backgroundColor: c.surface, borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 20, paddingTop: 12, paddingBottom: insets.bottom + 24, gap: 14 }
+          }
+        >
+          {wide ? null : <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: c.line }} />}
           {children}
         </View>
       </View>
@@ -336,6 +376,7 @@ export function Toast() {
   const tone = { success: { icon: 'check' as IconName, bg: brand.route }, info: { icon: 'info' as IconName, bg: brand.purple }, blocked: { icon: 'lock' as IconName, bg: brand.orange } }[toastTone];
   const insets = useSafeAreaInsets();
   const v = useState(() => new Animated.Value(0))[0];
+  const { wide } = useLayout();
   useEffect(() => {
     Animated.timing(v, { toValue: toastMsg ? 1 : 0, duration: 220, useNativeDriver: true }).start();
   }, [toastMsg, v]);
@@ -348,7 +389,8 @@ export function Toast() {
         position: 'absolute',
         left: 20,
         right: 20,
-        bottom: insets.bottom + 100,
+        bottom: wide ? 32 : insets.bottom + 100,
+        ...(wide ? { alignSelf: 'center', left: undefined, right: undefined, maxWidth: 440, minWidth: 320 } : null),
         opacity: v,
         transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }],
         backgroundColor: c.text,

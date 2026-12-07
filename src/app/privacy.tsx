@@ -2,6 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, Switch, View } from 'react-native';
 import { BackHeader, Card, Screen, Sheet, Txt, Button, type IconName } from '@/components/ui';
+import { NARROW } from '@/layout/useLayout';
 import { useActions } from '@/store/actions';
 import { useApp, type AppState } from '@/store/AppStore';
 import { router } from '@/lib/router';
@@ -37,7 +38,7 @@ export default function Privacy() {
   };
 
   return (
-    <Screen>
+    <Screen maxWidth={NARROW}>
       <BackHeader title="Privacy" />
       <Card style={{ marginTop: 8, overflow: 'hidden' }}>
         {SWITCHES.map((s, i) => (

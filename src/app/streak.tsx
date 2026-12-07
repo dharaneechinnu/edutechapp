@@ -3,6 +3,7 @@ import { router } from '@/lib/router';
 import React, { useEffect, useState } from 'react';
 import { Animated, Switch, View } from 'react-native';
 import { BackHeader, Button, Card, FadeIn, Row, Screen, Txt, type IconName } from '@/components/ui';
+import { NARROW } from '@/layout/useLayout';
 import { weekMinutes } from '@/data/content';
 import { useApp, useStreak } from '@/store/AppStore';
 import { useContent } from '@/store/ContentStore';
@@ -48,7 +49,7 @@ export default function Streak() {
   };
 
   return (
-    <Screen>
+    <Screen maxWidth={NARROW}>
       <BackHeader title="Streak" />
 
       <FadeIn>

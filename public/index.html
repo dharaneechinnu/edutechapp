@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>%WEB_TITLE%</title>
+    <!-- Installable web app (PWA): Add to Home Screen on phones, Install app on desktop browsers. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Curiomate" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="color-scheme" content="light dark" />
+    <style id="expo-reset">
+      /* react-native-web root reset: full-height app, the app's own ScrollViews do the scrolling. */
+      html, body { height: 100%; }
+      body { overflow: hidden; margin: 0; background: #F2EFE6; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+      #root { display: flex; height: 100%; flex: 1; }
+      @media (prefers-color-scheme: dark) { body { background: #13120E; } }
+
+      /* Keyboard users get a clear focus ring; mouse and touch users do not see one. */
+      :focus { outline: none; }
+      :focus-visible { outline: 2px solid #E4572E; outline-offset: 2px; border-radius: 10px; }
+      input:focus-visible, textarea:focus-visible { outline: none; }
+
+      /* Slim scrollbars on desktop instead of the thick default bars. */
+      * { scrollbar-width: thin; scrollbar-color: rgba(100, 116, 139, 0.35) transparent; }
+      ::-webkit-scrollbar { width: 10px; height: 10px; }
+      ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
+      ::-webkit-scrollbar-track { background: transparent; }
+
+      /* No grey flash on tap in mobile browsers. */
+      * { -webkit-tap-highlight-color: transparent; }
+      ::selection { background: rgba(228, 87, 46, 0.22); }
+      @media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+    </style>
+  </head>
+  <body>
+    <noscript>You need to enable JavaScript to use Curiomate.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

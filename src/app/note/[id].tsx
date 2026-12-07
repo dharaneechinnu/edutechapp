@@ -6,6 +6,7 @@ import { Animated, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackHeader, Button, IconButton, Row, Sheet, Txt } from '@/components/ui';
 import { useActions } from '@/store/actions';
+import { useMentor } from '@/mentor/MentorProvider';
 import { useContent } from '@/store/ContentStore';
 import { useApp } from '@/store/AppStore';
 import { brand, font } from '@/theme/tokens';
@@ -13,6 +14,7 @@ import { brand, font } from '@/theme/tokens';
 const SIZES = [15, 17, 19];
 
 export default function NoteReader() {
+  const mentor = useMentor();
   const { id, lesson } = useLocalSearchParams<{ id: string; lesson?: string }>();
   const { noteById, flag } = useContent();
   const note = noteById(id ?? 'd1');
@@ -71,9 +73,9 @@ export default function NoteReader() {
               </View>
             ) : null}
             {s.code ? (
-              <View style={{ borderRadius: 16, backgroundColor: '#0B1220', padding: 14, gap: 3 }}>
+              <View style={{ borderRadius: 12, backgroundColor: '#17160F', padding: 14, gap: 3 }}>
                 {s.code.map((l, i) => (
-                  <Txt key={i} style={{ color: '#E4E7EC', fontFamily: 'monospace', fontSize: fs - 1.5 }}>{l}</Txt>
+                  <Txt key={i} style={{ color: '#E9E4D6', fontFamily: font.code, fontSize: fs - 1.5 }}>{l}</Txt>
                 ))}
               </View>
             ) : null}
@@ -85,10 +87,10 @@ export default function NoteReader() {
           <Txt variant="bodyStrong" style={{ fontSize: fs, lineHeight: fs * 1.5 }}>{note.takeaway}</Txt>
         </View>
 
-        {flag('ask_ai') ? (
-        <Pressable onPress={() => setAiOpen(true)} accessibilityRole="button" style={{ marginTop: 14, minHeight: 60, borderRadius: 18, backgroundColor: c.purpleSoft, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        {flag('ask_ai') || mentor.available ? (
+        <Pressable onPress={() => (mentor.available ? mentor.open({ screen: 'note', note: note.id }) : setAiOpen(true))} accessibilityRole="button" style={{ marginTop: 14, minHeight: 60, borderRadius: 18, backgroundColor: c.purpleSoft, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Feather name="cpu" size={20} color={c.purpleText} />
-          <Txt variant="title" color={c.purpleText} style={{ flex: 1 }}>Still confused? Ask AI</Txt>
+          <Txt variant="title" color={c.purpleText} style={{ flex: 1 }}>{mentor.available ? `Still confused? Ask ${mentor.info?.name ?? 'your mentor'}` : 'Still confused? Ask AI'}</Txt>
           <Feather name="chevron-right" size={18} color={c.purpleText} />
         </Pressable>
         ) : null}

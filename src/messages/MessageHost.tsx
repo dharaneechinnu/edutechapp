@@ -10,6 +10,7 @@ import { hasApi } from '@/api/client';
 import { api, type InAppMessage, type MessageTrigger } from '@/api/endpoints';
 import { Button, Txt, type IconName } from '@/components/ui';
 import { useApp } from '@/store/AppStore';
+import { useLayout } from '@/layout/useLayout';
 import { useContent } from '@/store/ContentStore';
 import { brand, type Palette } from '@/theme/tokens';
 
@@ -208,7 +209,7 @@ function Actions({ m, onClick, onDismiss }: ViewProps) {
   const t = tone(m, c);
   return (
     <View style={{ alignSelf: 'stretch', gap: 6, marginTop: 10 }}>
-      {m.button_label && m.button_link ? <Button label={m.button_label} onPress={onClick} style={{ backgroundColor: t.main }} /> : null}
+      {m.button_label && m.button_link ? <Button label={m.button_label} onPress={onClick} fill={t.main} /> : null}
       <Button label={m.dismiss_label || (m.button_label ? 'Not now' : 'Close')} variant="ghost" onPress={onDismiss} style={{ height: 48 }} />
     </View>
   );
@@ -225,8 +226,8 @@ function Popup(props: ViewProps) {
   const { colors: c } = useApp();
   return (
     <Modal transparent animationType="fade" visible onRequestClose={onDismiss} statusBarTranslucent>
-      <View style={{ flex: 1, backgroundColor: c.overlay, justifyContent: 'center', padding: 24 }}>
-        <View accessibilityViewIsModal style={{ backgroundColor: c.surface, borderRadius: 28, padding: 22, paddingBottom: 12, alignItems: 'center', gap: 8 }}>
+      <View style={{ flex: 1, backgroundColor: c.overlay, justifyContent: 'center', alignItems: 'center', padding: 24 }}>
+        <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 440, backgroundColor: c.surface, borderRadius: 28, padding: 22, paddingBottom: 12, alignItems: 'center', gap: 8 }}>
           <TestTag m={m} />
           <Art m={m} />
           <Txt variant="h2" style={{ textAlign: 'center' }} accessibilityRole="header">{m.title}</Txt>
@@ -242,19 +243,21 @@ function FullPage(props: ViewProps) {
   const { m, onDismiss } = props;
   const { colors: c } = useApp();
   const insets = useSafeAreaInsets();
+  // Wide windows keep the text and buttons in a readable column instead of edge to edge.
+  const column = { width: '100%', maxWidth: 560, alignSelf: 'center' } as const;
   return (
     <Modal animationType="slide" visible onRequestClose={onDismiss} statusBarTranslucent>
       <View style={{ flex: 1, backgroundColor: c.bg }}>
         <Pressable onPress={onDismiss} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} style={{ position: 'absolute', top: insets.top + 12, right: 16, zIndex: 2, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface }}>
           <Feather name="x" size={22} color={c.text} />
         </Pressable>
-        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 28, paddingTop: insets.top + 40, gap: 12 }}>
+        <ScrollView contentContainerStyle={[{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 28, paddingTop: insets.top + 40, gap: 12 }, column]}>
           <TestTag m={m} />
           <Art m={m} big />
           <Txt variant="display" style={{ textAlign: 'center', fontSize: 32, lineHeight: 38 }} accessibilityRole="header">{m.title}</Txt>
           {m.body ? <Txt muted style={{ textAlign: 'center', fontSize: 17, lineHeight: 25 }}>{m.body}</Txt> : null}
         </ScrollView>
-        <View style={{ paddingHorizontal: 24, paddingBottom: insets.bottom + 12 }}>
+        <View style={[{ paddingHorizontal: 24, paddingBottom: insets.bottom + 12 }, column]}>
           <Actions {...props} />
         </View>
       </View>
@@ -268,6 +271,7 @@ function Banner({ m, onClick, onDismiss }: ViewProps) {
   const t = tone(m, c);
   const y = useState(() => new Animated.Value(-160))[0];
   const hasLink = !!(m.button_label && m.button_link);
+  const { wide } = useLayout();
 
   useEffect(() => {
     Animated.spring(y, { toValue: 0, useNativeDriver: true, friction: 9 }).start();

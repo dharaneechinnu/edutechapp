@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Share, TextInput, View } from 'react-native';
 import { api } from '@/api/endpoints';
 import { BackHeader, Button, Card, Row, Screen, Txt } from '@/components/ui';
+import { NARROW } from '@/layout/useLayout';
 import { StatusPill } from '@/certificates/Pill';
 import { useCertificates } from '@/certificates/useCertificates';
 import { useApp } from '@/store/AppStore';
@@ -22,8 +23,8 @@ export default function CertificateScreen() {
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  if (!list) return <Screen><BackHeader title="Certificate" /><ActivityIndicator color={brand.primary} style={{ marginTop: 40 }} /></Screen>;
-  if (!cert) return <Screen><BackHeader title="Certificate" /><Txt muted>This certificate isn’t available.</Txt></Screen>;
+  if (!list) return <Screen maxWidth={NARROW}><BackHeader title="Certificate" /><ActivityIndicator color={brand.primary} style={{ marginTop: 40 }} /></Screen>;
+  if (!cert) return <Screen maxWidth={NARROW}><BackHeader title="Certificate" /><Txt muted>This certificate isn’t available.</Txt></Screen>;
 
   const share = () =>
     Share.share({
@@ -55,7 +56,7 @@ export default function CertificateScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen>
+      <Screen maxWidth={NARROW}>
         <BackHeader title="Certificate" />
         <View style={{ gap: 14, marginTop: 6 }}>
           <StatusPill status={cert.status} />

@@ -69,6 +69,35 @@ export type MyCertificate = {
   completed_at: string;
 };
 
+export type MentorInfo = { enabled: boolean; name: string; greeting: string; suggestions: string[]; screens: string[]; max_chars: number; remaining_today?: number };
+export type MentorContext = { screen?: string; course?: string; lesson?: string; note?: string; video?: string; exercise?: string };
+export type MentorChatMessage = { id: number; role: 'user' | 'assistant'; text: string; created: string };
+export type MentorConversation = { id: number; title: string; context: MentorContext; updated: string; messages?: MentorChatMessage[] };
+
+export type CohortSessionItem = { id: number; title: string; description: string; starts_at: string; duration_minutes: number; live: boolean; past: boolean; meeting_url: string | null; recording_url: string | null };
+export type CohortSummary = {
+  id: number;
+  name: string;
+  course: string;
+  course_title: string;
+  starts_on: string;
+  ends_on: string;
+  phase: 'upcoming' | 'running' | 'finished';
+  week: number | null;
+  members: number;
+  progress: { done: number; total: number; percent: number };
+  next_session: CohortSessionItem | null;
+};
+export type CohortDetail = CohortSummary & {
+  description: string;
+  mentor_name: string;
+  community_url: string | null;
+  sessions: CohortSessionItem[];
+  posts: { id: number; text: string; pinned: boolean; created: string }[];
+  leaderboard: { rank: number; name: string; done: number; total: number; percent: number; streak: number; me: boolean }[];
+  my_rank: number | null;
+};
+
 export type AppLanguage = { code: string; name: string; native_name: string; default?: boolean };
 
 export type CommentItem = { id: number; text: string; name: string; mine: boolean; time: string };
@@ -105,6 +134,16 @@ export const api = {
   lessonDone: (lesson: number) => request<XpResult & { course: string; course_done: boolean }>(`/lessons/${lesson}/done/`, { method: 'POST' }),
   certificates: () => request<{ certificates: MyCertificate[] }>('/certificates/'),
   submitProject: (id: number, url: string, note: string) => request<MyCertificate>(`/certificates/${id}/project/`, { method: 'POST', body: { url, note } }),
+  cohorts: () => request<{ cohorts: CohortSummary[] }>('/cohorts/'),
+  joinCohort: (code: string) => request<CohortSummary>('/cohorts/join/', { method: 'POST', body: { code } }),
+  cohort: (id: number) => request<CohortDetail>(`/cohorts/${id}/`),
+  leaveCohort: (id: number) => request<void>(`/cohorts/${id}/leave/`, { method: 'POST' }),
+  mentor: () => request<MentorInfo>('/mentor/'),
+  mentorChat: (message: string, conversation: number | null, context: MentorContext) =>
+    request<{ conversation: number; message: MentorChatMessage; remaining_today: number }>('/mentor/chat/', { method: 'POST', body: { message, conversation, context } }),
+  mentorConversations: () => request<{ conversations: MentorConversation[] }>('/mentor/conversations/'),
+  mentorConversation: (id: number) => request<MentorConversation>(`/mentor/conversations/${id}/`),
+  deleteMentorConversation: (id: number) => request<void>(`/mentor/conversations/${id}/`, { method: 'DELETE' }),
   messages: () => request<{ messages: InAppMessage[] }>('/messages/'),
   messageEvent: (id: string, kind: 'shown' | 'clicked' | 'dismissed') => request<{ ok: boolean }>(`/messages/${id}/events/`, { method: 'POST', body: { kind } }),
   readNotifications: (body: { ids: string[] } | { all: true }) => request<{ ok: boolean }>('/notifications/read/', { method: 'POST', body }),

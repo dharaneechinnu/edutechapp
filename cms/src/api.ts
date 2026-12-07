@@ -272,7 +272,17 @@ export type Me = {
   role_label: string
   must_change_password: boolean
   areas: Record<string, { read: boolean; write: boolean }>
+  access: Record<string, AccessLevel>
   can_create: Role[]
+}
+
+/** Per-area access on the Team page. */
+export type AccessLevel = 'none' | 'view' | 'admin'
+export type AccessOptions = {
+  areas: { key: string; label: string; desc: string; max: AccessLevel }[]
+  levels: AccessLevel[]
+  defaults: Record<Role, Record<string, AccessLevel>>
+  fixed_roles: Role[]
 }
 
 export type StaffMember = {
@@ -287,6 +297,9 @@ export type StaffMember = {
   date_joined: string
   created_by_name: string | null
   can_manage: boolean
+  access: Record<string, AccessLevel>
+  /** Access differs from the role's defaults. */
+  custom_access: boolean
 }
 
 export type MessageText = { title: string; body: string; button_label: string; dismiss_label: string }
@@ -367,3 +380,67 @@ export async function apiImage(path: string, body: unknown): Promise<string> {
   }
   return URL.createObjectURL(await res.blob())
 }
+
+// ---------- AI ----------
+
+export type AIKind = 'anthropic' | 'openai' | 'deepseek' | 'xai' | 'gemini' | 'mistral' | 'groq' | 'openrouter' | 'custom'
+export type AIProvider = {
+  id: number
+  name: string
+  kind: AIKind
+  model: string
+  base_url: string
+  endpoint: string
+  has_key: boolean
+  key_hint: string
+  is_enabled: boolean
+  priority: number
+  max_output_tokens: number
+  timeout_seconds: number
+  effort: '' | 'low' | 'medium' | 'high'
+  last_test_ok: boolean | null
+  last_test_at: string | null
+  last_test_message: string
+  updated: string
+}
+export type MentorConfig = {
+  is_enabled: boolean
+  name: string
+  instructions: string
+  greeting: string
+  suggestions: string[]
+  daily_limit: number
+  max_message_chars: number
+  history_turns: number
+  screens: string[]
+  all_screens: string[]
+  updated: string
+}
+export type AIUsage = { providers: { provider: string; calls: number; failed: number; input_tokens: number; output_tokens: number; avg_ms: number | null }[]; mentor_today: number; learners_today: number }
+
+// ---------- cohorts ----------
+
+export type CohortSession = { id: number; title: string; description: string; starts_at: string; duration_minutes: number; meeting_url: string; recording_url: string }
+export type CohortPost = { id: number; text: string; pinned: boolean; created: string }
+export type Cohort = {
+  id: number
+  name: string
+  course: string
+  course_title: string
+  description: string
+  starts_on: string
+  ends_on: string
+  capacity: number
+  join_mode: 'code' | 'closed'
+  join_code: string
+  mentor_name: string
+  community_url: string
+  is_active: boolean
+  phase: 'upcoming' | 'running' | 'finished'
+  week: number | null
+  member_count: number
+  sessions: CohortSession[]
+  posts: CohortPost[]
+  updated: string
+}
+export type CohortMemberRow = { user_id: number; rank: number; name: string; full_name: string; phone: string; done: number; total: number; percent: number; streak: number }

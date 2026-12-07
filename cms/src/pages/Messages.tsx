@@ -9,6 +9,7 @@ import { useToast } from '../toast'
 import { useCan } from '../useSession'
 import { useData } from '../useData'
 import { useDirty } from '../useDirty'
+import { PageTitle } from '../components/Layout'
 
 const STYLES: { value: InAppMessage['style']; label: string; hint: string }[] = [
   { value: 'popup', label: 'Popup', hint: 'A card in the middle of the screen' },
@@ -79,16 +80,13 @@ export default function Messages() {
   return (
     <>
       <div className="page-head">
-        <h1>In-app messages</h1>
+        <PageTitle desc={<>Popups, banners and full pages inside the app. Changes reach phones the next time the app opens or refreshes, with no app update.</>}>In-app messages</PageTitle>
         {canWrite ? (
           <button className="btn" onClick={() => setEditing(blank)}>
             <Plus size={17} /> New message
           </button>
         ) : null}
       </div>
-      <p className="muted" style={{ marginTop: -8, marginBottom: 16 }}>
-        Popups, banners and full pages inside the app. Changes reach phones the next time the app opens or refreshes, with no app update.
-      </p>
       <div className="card">
         {error ? <div className="error-box">{error}</div> : !data ? <Spinner /> : data.length === 0 ? (
           <Empty
@@ -217,7 +215,6 @@ function MessageForm({ initial, opts, onClose, onSaved, readOnly }: { initial: P
   return (
     <Drawer
       readOnly={readOnly}
-      wide
       dirty={dirty}
       onSave={canSave ? save : undefined}
       title={isNew ? 'New message' : m.name}
