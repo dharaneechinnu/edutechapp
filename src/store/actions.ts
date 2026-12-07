@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { isAuthed, refreshToken, setTokens } from '@/api/client';
 import { api } from '@/api/endpoints';
+import { settle } from '@/lib/settle';
 import { useMessages } from '@/messages/MessageHost';
 import { useApp } from './AppStore';
 import { useContent } from './ContentStore';
@@ -26,7 +27,8 @@ export function useActions() {
       toggleSave(key: string) {
         const on = toggle('saved', key);
         toast(on ? 'Saved to My List' : 'Removed from My List');
-        if (isAuthed()) quiet(api.setSaved(key, on));
+        // Tap it ten times and the server still hears once: the value the learner settles on.
+        if (isAuthed()) settle(`save:${key}`, on, (v) => api.setSaved(key, v));
         return on;
       },
 
@@ -34,7 +36,7 @@ export function useActions() {
         const on = toggle('liked', reelId);
         const reel = reels.find((r) => r.id === reelId);
         if (reel?.likes !== undefined) patchReel(reelId, { likes: Math.max(0, reel.likes + (on ? 1 : -1)) });
-        if (isAuthed()) quiet(api.like(reelId, on), (r) => patchReel(reelId, { likes: r.likes }));
+        if (isAuthed()) settle(`like:${reelId}`, on, (v) => api.like(reelId, v), (r) => patchReel(reelId, { likes: r.likes }));
         return on;
       },
 

@@ -1,5 +1,5 @@
 import { Feather } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router } from '@/lib/router';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { BackHeader, Card, FadeIn, Screen, Txt, type IconName } from '@/components/ui';
@@ -38,7 +38,7 @@ export default function Notifications() {
       />
       {(['Today', 'Earlier'] as const).map((g, gi) => (
         <FadeIn key={g} delay={gi * 80}>
-          <Txt variant="overline" muted style={{ marginTop: 18, marginBottom: 8, marginLeft: 4 }}>{g}</Txt>
+          <Txt variant="title" style={{ marginTop: 18, marginBottom: 8, marginLeft: 4 }}>{g}</Txt>
           <Card style={{ overflow: 'hidden' }}>
             {notifications
               .filter((n) => n.group === g)

@@ -154,7 +154,7 @@ export default function Dashboard() {
                     </span>
                   </div>
                   <div style={{ height: 8, borderRadius: 4, background: 'var(--surface-2)' }}>
-                    <div style={{ height: 8, borderRadius: 4, width: `${(c.learners / max) * 100}%`, background: 'var(--series-1)', minWidth: c.learners ? 8 : 0 }} />
+                    <div style={{ height: 8, borderRadius: 4, width: `${(c.learners / max) * 100}%`, background: 'var(--primary-text)', minWidth: c.learners ? 8 : 0 }} />
                   </div>
                 </div>
               )

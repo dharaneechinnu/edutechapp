@@ -74,7 +74,7 @@ class ReelViewSet(Staff, viewsets.ModelViewSet):
 
     def get_queryset(self):
         ref = OuterRef("pk")
-        qs = Reel.objects.select_related("course").annotate(
+        qs = Reel.objects.select_related("course").prefetch_related("translations__language").annotate(
             n_likes=sub_count(Like.objects.filter(reel=ref), "reel"),
             n_shares=sub_count(Share.objects.filter(reel=ref), "reel"),
             n_comments=sub_count(Comment.objects.filter(reel=ref, is_hidden=False), "reel"),
@@ -119,7 +119,7 @@ class VideoViewSet(Staff, viewsets.ModelViewSet):
 
     def get_queryset(self):
         ref = OuterRef("pk")
-        return Video.objects.select_related("course").annotate(
+        return Video.objects.select_related("course").prefetch_related("translations__language").annotate(
             n_views=sub_count(VideoProgress.objects.filter(video=ref), "video"),
             n_completed=sub_count(VideoProgress.objects.filter(video=ref, percent=100), "video"),
         )

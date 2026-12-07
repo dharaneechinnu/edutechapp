@@ -223,7 +223,7 @@ function ActivityForm({ initial, opts, onClose, onSaved, readOnly }: { initial: 
 
       {web ? (
         <>
-          <div className="section-title">Activity files</div>
+          <h3 className="section-title">Activity files</h3>
           {e.is_published && !e.bundle && !pending ? <div className="box warn small">Learners see it once its files are uploaded.</div> : null}
           <BundleEditor exerciseId={e.id} bundle={e.bundle} pending={pending} onPending={setPending} readOnly={readOnly} />
           <details className="more">
@@ -241,7 +241,7 @@ function ActivityForm({ initial, opts, onClose, onSaved, readOnly }: { initial: 
           </details>
         </>
       ) : null}
-      {!web ? <div className="section-title">Questions</div> : null}
+      {!web ? <h3 className="section-title">Questions</h3> : null}
       {(web ? [] : qs).map((q, i) => (
         <div key={i} className="box">
           <div className="box-head">

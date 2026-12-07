@@ -145,7 +145,7 @@ function FlagForm({ initial, onClose, onSaved }: { initial: Partial<Flag>; onClo
         <input className="input" value={f.description} onChange={(e) => set({ description: e.target.value })} />
       </Field>
 
-      <div className="section-title">Who gets it</div>
+      <h3 className="section-title">Who gets it</h3>
       <div className="grid grid-2">
         <Field label="Audience">
           <select className="select" value={f.audience} onChange={(e) => set({ audience: e.target.value as Flag['audience'] })}>

@@ -1,5 +1,12 @@
-import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
-import { SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
+import { Doto_900Black } from '@expo-google-fonts/doto';
+import {
+  MuktaMalar_400Regular,
+  MuktaMalar_500Medium,
+  MuktaMalar_600SemiBold,
+  MuktaMalar_700Bold,
+  MuktaMalar_800ExtraBold,
+  useFonts,
+} from '@expo-google-fonts/mukta-malar';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -7,6 +14,7 @@ import * as SystemUI from 'expo-system-ui';
 import React, { useEffect } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ThemeTransition } from '@/components/ThemeTransition';
 import { Toast } from '@/components/ui';
 import { MessagesProvider } from '@/messages/MessageHost';
 import { AppProvider, useApp } from '@/store/AppStore';
@@ -16,15 +24,16 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function Shell() {
   const { colors, isDark, state } = useApp();
-  const [fontsLoaded] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
-    SpaceGrotesk_600SemiBold,
-    SpaceGrotesk_700Bold,
+  const [fontsLoaded, fontError] = useFonts({
+    MuktaMalar_400Regular,
+    MuktaMalar_500Medium,
+    MuktaMalar_600SemiBold,
+    MuktaMalar_700Bold,
+    MuktaMalar_800ExtraBold,
+    Doto_900Black,
   });
-  const ready = fontsLoaded && state.hydrated;
+  // A font that fails to load falls back to the system face instead of a blank screen.
+  const ready = (fontsLoaded || !!fontError) && state.hydrated;
 
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(colors.bg).catch(() => {});
@@ -50,6 +59,7 @@ function Shell() {
         <Stack.Screen name="result" options={{ animation: 'fade', gestureEnabled: false }} />
       </Stack>
       </MessagesProvider>
+      <ThemeTransition isDark={isDark} bg={colors.bg} />
       <Toast />
     </View>
   );

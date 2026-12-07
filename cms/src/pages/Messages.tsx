@@ -165,6 +165,7 @@ function MessageForm({ initial, opts, onClose, onSaved, readOnly }: { initial: P
   const { data: langs } = useData<Language[]>('/cms/languages/')
   const set = (p: Partial<InAppMessage>) => setM((x) => ({ ...x, ...p }))
   const other = lang !== EN
+  const extraLangs = (langs ?? []).filter((l) => !l.default && l.is_active)
 
   /** English, or the other language with English filling any gap (what the app will show). */
   const english: MessageText = { title: m.title ?? '', body: m.body ?? '', button_label: m.button_label ?? '', dismiss_label: m.dismiss_label ?? '' }
@@ -263,7 +264,7 @@ function MessageForm({ initial, opts, onClose, onSaved, readOnly }: { initial: P
             <input className="input" value={m.name} placeholder="e.g. Diwali offer, 7-day streak" onChange={(e) => set({ name: e.target.value })} />
           </Field>
 
-          <div className="section-title">Style</div>
+          <h3 className="section-title">Style</h3>
           <div className="choice-row" role="radiogroup" aria-label="Style">
             {STYLES.map((s) => (
               <button key={s.value} type="button" role="radio" aria-checked={m.style === s.value} className="choice" onClick={() => set({ style: s.value })}>
@@ -273,7 +274,7 @@ function MessageForm({ initial, opts, onClose, onSaved, readOnly }: { initial: P
             ))}
           </div>
 
-          <div className="section-title">When</div>
+          <h3 className="section-title">When</h3>
           <div className="grid grid-2">
             <Field label="Show it">
               <select className="select" value={m.trigger} onChange={(e) => set({ trigger: e.target.value as InAppMessage['trigger'], trigger_value: '' })}>
@@ -301,18 +302,20 @@ function MessageForm({ initial, opts, onClose, onSaved, readOnly }: { initial: P
             ) : null}
           </div>
 
-          <div className="section-title">Text</div>
+          <h3 className="section-title">Text</h3>
+          {extraLangs.length ? (
           <div className="row" style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
             <Seg
               value={lang}
               onChange={setLang}
               options={[
                 { value: EN, label: 'English' },
-                ...(langs ?? []).filter((l) => !l.default && l.is_active).map((l) => ({ value: l.code, label: l.native_name })),
+                ...extraLangs.map((l) => ({ value: l.code, label: l.native_name })),
               ]}
             />
             <span className="small muted">{other ? 'Optional · empty fields show English' : 'Required'}</span>
           </div>
+          ) : null}
           <Field label="Title">
             <input className="input" maxLength={80} value={textValue('title')} placeholder={other ? english.title : 'You finished the course!'} onChange={(e) => setText('title', e.target.value)} />
           </Field>
@@ -339,7 +342,7 @@ function MessageForm({ initial, opts, onClose, onSaved, readOnly }: { initial: P
             </Field>
           ) : null}
 
-          <div className="section-title">Look</div>
+          <h3 className="section-title">Look</h3>
           <div className="field">
             <span>Colour</span>
             <div className="row" role="radiogroup" aria-label="Colour">
@@ -382,7 +385,7 @@ function MessageForm({ initial, opts, onClose, onSaved, readOnly }: { initial: P
             ) : null}
           </div>
 
-          <div className="section-title">Who and how often</div>
+          <h3 className="section-title">Who and how often</h3>
           <div className="grid grid-2">
             <Field label="Who">
               <select className="select" value={m.audience} onChange={(e) => set({ audience: e.target.value as InAppMessage['audience'] })}>
@@ -444,7 +447,7 @@ function MessageForm({ initial, opts, onClose, onSaved, readOnly }: { initial: P
         </div>
 
         <div className="msg-preview">
-          <div className="section-title" style={{ marginBottom: 10 }}>Preview{other ? ` · ${langs?.find((l) => l.code === lang)?.native_name ?? lang}` : ''}</div>
+          <h3 className="section-title" style={{ marginBottom: 10 }}>Preview{other ? ` · ${langs?.find((l) => l.code === lang)?.native_name ?? lang}` : ''}</h3>
           <MessagePreview m={m} text={shown} image={preview} />
         </div>
       </div>

@@ -1,3 +1,4 @@
+import os
 """Interactive activities: building bundles safely, serving them in a sandbox, and finishing them in the app."""
 
 import io
@@ -33,7 +34,7 @@ def zip_of(files: dict[str, bytes | str], big: dict[str, int] | None = None) -> 
 class BundleTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed_demo", "--no-activity", verbosity=0, stdout=open("/dev/null", "w"))
+        call_command("seed_demo", "--no-activity", verbosity=0, stdout=open(os.devnull, "w"))
         cls.editor = make("maker@x.io", CONTENT_ADMIN)
         cls.viewer = make("looker@x.io", CONTENT_VIEWER)
 

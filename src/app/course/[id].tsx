@@ -1,25 +1,23 @@
 import { Feather } from '@expo/vector-icons';
-import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { router } from '@/lib/router';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Card, FadeIn, IconButton, ProgressBar, Row, Txt, type IconName } from '@/components/ui';
+import { Button, Card, FadeIn, IconButton, LedBoard, RouteLine, Row, Txt, type IconName, type RouteStopData } from '@/components/ui';
 import { currentLesson, type Lesson, type LessonType } from '@/data/content';
 import { useActions } from '@/store/actions';
 import { useApp } from '@/store/AppStore';
 import { CourseCertificateCard } from '@/certificates/CourseCertificateCard';
 import { useContent } from '@/store/ContentStore';
 import { lessonHref } from '@/store/lessonRoute';
-import { brand, font } from '@/theme/tokens';
+import { brand, font, routeCode } from '@/theme/tokens';
 
-const typeIcon: Record<LessonType, IconName> = { video: 'play', doc: 'file-text', activity: 'code' };
 const typeLabel: Record<LessonType, string> = { video: 'Video', doc: 'Notes', activity: 'Activity' };
 
 export default function CourseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { courseById, noteById, coverOf, notes, exercises } = useContent();
+  const { courseById, noteById, notes, exercises } = useContent();
   const course = courseById(id ?? 'cpp');
   const { colors: c, state, toast } = useApp();
   const { toggleSave } = useActions();
@@ -27,55 +25,51 @@ export default function CourseScreen() {
   const [tab, setTab] = useState<'lessons' | 'notes' | 'about'>('lessons');
   const saved = !!state.saved[`c:${course.id}`];
   const { lesson, number } = currentLesson(course);
-  const pct = course.lessons ? course.done / course.lessons : 0;
-  const typeColor: Record<LessonType, string> = { video: brand.primary, doc: brand.orange, activity: brand.purple };
 
   const openLesson = (l: Lesson) => {
     const href = lessonHref(course, l, { notes, exercises });
     if (href) router.push(href);
-    else toast('Coming soon');
+    else toast('This stop opens soon', 'info');
   };
 
   const firstNumber = course.modules.map((_, mi) => course.modules.slice(0, mi).reduce((a, m) => a + m.lessons.length, 1));
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 110 }}>
-        <View style={{ height: 300 }}>
-          <Image source={coverOf(course.id)} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" />
-          <LinearGradient colors={['rgba(5,8,15,0.45)', 'rgba(5,8,15,0)', 'rgba(5,8,15,0.55)']} locations={[0, 0.4, 1]} style={{ position: 'absolute', width: '100%', height: '100%' }} />
-          <Row style={{ position: 'absolute', top: insets.top + 8, left: 16, right: 16, justifyContent: 'space-between' }}>
-            <IconButton icon="chevron-left" label="Back" bg="rgba(255,255,255,0.92)" color="#101828" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
+        <View style={{ backgroundColor: brand.route, paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 16, gap: 12 }}>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <IconButton icon="chevron-left" label="Back" bg="rgba(0,0,0,0.22)" color="#FFFFFF" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
             <IconButton
               icon="bookmark"
               label={saved ? 'Remove from My List' : 'Save course'}
-              bg={saved ? brand.primary : 'rgba(255,255,255,0.92)'}
-              color={saved ? '#FFFFFF' : '#101828'}
+              bg={saved ? '#FFFFFF' : 'rgba(0,0,0,0.22)'}
+              color={saved ? brand.route : '#FFFFFF'}
               onPress={() => toggleSave(`c:${course.id}`)}
             />
           </Row>
-        </View>
-
-        <FadeIn style={{ marginTop: -44, paddingHorizontal: 16 }}>
-          <Card style={{ padding: 18, gap: 10 }}>
-            <Txt variant="overline" color={c.purpleText}>{course.tag} · {course.level}</Txt>
-            <Txt variant="h1" style={{ fontSize: 26, lineHeight: 31 }}>{course.title}</Txt>
-            <Row gap={16}>
+          <View style={{ paddingHorizontal: 4, gap: 4 }}>
+            <Txt variant="h1" color="#FFFFFF" accessibilityRole="header">{course.title}</Txt>
+            <Row gap={16} style={{ flexWrap: 'wrap' }}>
               {[
-                ['layers', `${course.lessons} lessons`],
+                ['bar-chart-2', course.level],
+                ['map-pin', `${course.lessons} stops`],
                 ['clock', course.hours],
               ].map(([icon, label]) => (
                 <Row key={label} gap={6}>
-                  <Feather name={icon as IconName} size={14} color={c.muted} />
-                  <Txt variant="small" muted>{label}</Txt>
+                  <Feather name={icon as IconName} size={14} color="#FFFFFF" />
+                  <Txt variant="small" color="#FFFFFF">{label}</Txt>
                 </Row>
               ))}
             </Row>
-            <Row gap={10} style={{ marginTop: 4 }}>
-              <View style={{ flex: 1 }}><ProgressBar value={pct} /></View>
-              <Txt variant="caption" color={c.primaryText} style={{ fontFamily: font.bold }}>{course.done}/{course.lessons} done</Txt>
-            </Row>
-          </Card>
-        </FadeIn>
+          </View>
+        </View>
+        {number ? (
+          <LedBoard
+            code={`${routeCode(course.tag)} ${String(number).padStart(2, '0')}`}
+            title={lesson.title}
+            meta={`${course.done} of ${course.lessons} stops passed`}
+          />
+        ) : null}
 
         <Row gap={24} style={{ marginTop: 18, paddingHorizontal: 20, borderBottomWidth: 1, borderBottomColor: c.lineSoft }}>
           {(['lessons', 'notes', 'about'] as const).map((t) => {
@@ -93,46 +87,25 @@ export default function CourseScreen() {
           {tab === 'lessons' && (
             <FadeIn key="lessons" style={{ gap: 18 }}>
               <CourseCertificateCard course={course} />
-              {course.modules.map((m, mi) => (
-                <View key={m.title}>
-                  <Txt variant="overline" muted style={{ marginLeft: 4, marginBottom: 8 }}>Module {mi + 1} · {m.title}</Txt>
-                  <Card style={{ overflow: 'hidden' }}>
-                    {m.lessons.map((l, li) => {
-                      const locked = l.state === 'locked';
-                      const current = l.state === 'current';
-                      const done = l.state === 'done';
-                      return (
-                        <Pressable
-                          key={l.title}
-                          onPress={() => (locked ? toast('Finish the lesson before this to unlock') : openLesson(l))}
-                          accessibilityRole="button"
-                          accessibilityLabel={`${l.title}, ${typeLabel[l.type]}, ${l.state}`}
-                          style={({ pressed }) => ({ minHeight: 66, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: li ? 1 : 0, borderTopColor: c.lineSoft, backgroundColor: current ? c.sel : pressed ? c.surface2 : 'transparent' })}
-                        >
-                          <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: locked ? c.surface2 : typeColor[l.type], alignItems: 'center', justifyContent: 'center' }}>
-                            <Feather name={typeIcon[l.type]} size={17} color={locked ? c.muted : '#FFFFFF'} />
-                          </View>
-                          <View style={{ flex: 1, gap: 2 }}>
-                            <Txt variant="title" color={locked ? c.muted : c.text}>{firstNumber[mi] + li}. {l.title}</Txt>
-                            <Txt variant="caption" muted>{typeLabel[l.type]} · {l.meta}</Txt>
-                          </View>
-                          {done ? (
-                            <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: brand.green, alignItems: 'center', justifyContent: 'center' }}>
-                              <Feather name="check" size={13} color="#FFFFFF" />
-                            </View>
-                          ) : locked ? (
-                            <Feather name="lock" size={16} color={c.muted} />
-                          ) : (
-                            <View style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: brand.primary, justifyContent: 'center' }}>
-                              <Txt variant="caption" color="#FFFFFF" style={{ fontFamily: font.bold }}>Start</Txt>
-                            </View>
-                          )}
-                        </Pressable>
-                      );
-                    })}
-                  </Card>
-                </View>
-              ))}
+              {course.modules.map((m, mi) => {
+                const stops: RouteStopData[] = m.lessons.map((l, li) => {
+                  const n = firstNumber[mi] + li;
+                  const st: RouteStopData['state'] = l.state === 'done' ? 'done' : l.state === 'current' ? 'now' : 'locked';
+                  return {
+                    key: `${mi}-${li}`,
+                    title: `${n}. ${l.title}`,
+                    meta: `${typeLabel[l.type]}${l.meta ? ` · ${l.meta}` : ''}`,
+                    state: st,
+                    onPress: st === 'locked' ? () => toast('Finish the stop before this one to unlock it', 'blocked') : () => openLesson(l),
+                  };
+                });
+                return (
+                  <View key={m.title}>
+                    <Txt variant="h3" style={{ marginLeft: 4, marginBottom: 4 }}>Module {mi + 1} · {m.title}</Txt>
+                    <RouteLine stops={stops} />
+                  </View>
+                );
+              })}
             </FadeIn>
           )}
 
@@ -143,8 +116,8 @@ export default function CourseScreen() {
                 return (
                   <Pressable key={nid} onPress={() => router.push(`/note/${nid}`)} accessibilityRole="button" accessibilityLabel={note.title}>
                     <Card style={{ padding: 12, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-                      <View style={{ width: 46, height: 54, borderRadius: 10, borderTopRightRadius: 4, backgroundColor: note.tint === 'orange' ? brand.orange : note.tint === 'blue' ? brand.primary : brand.purple, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 7 }}>
-                        <Txt variant="caption" color="#FFFFFF" style={{ fontSize: 10, fontFamily: font.bold }}>{note.kind}</Txt>
+                      <View style={{ width: 46, height: 54, borderRadius: 10, borderTopRightRadius: 4, backgroundColor: c.surface2, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 7 }}>
+                        <Txt variant="caption" color={c.text} style={{ fontSize: 12, fontFamily: font.bold }}>{note.kind}</Txt>
                       </View>
                       <View style={{ flex: 1, gap: 3 }}>
                         <Txt variant="title">{note.title}</Txt>
@@ -174,15 +147,15 @@ export default function CourseScreen() {
               <Row gap={8}>
                 {(
                   [
-                    ['play', 'Videos', course.mix[0], c.sel, c.primaryText],
-                    ['file-text', 'Notes', course.mix[1], c.warm, c.orangeText],
-                    ['code', 'Activities', course.mix[2], c.purpleSoft, c.purpleText],
-                  ] as [IconName, string, number, string, string][]
-                ).map(([icon, label, v, bg, fg]) => (
-                  <View key={label} style={{ flex: 1, height: 84, borderRadius: 18, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-                    <Feather name={icon} size={18} color={fg} />
-                    <Txt variant="h3" color={fg}>{v}</Txt>
-                    <Txt variant="caption" color={fg}>{label}</Txt>
+                    ['play', 'Videos', course.mix[0]],
+                    ['file-text', 'Notes', course.mix[1]],
+                    ['code', 'Activities', course.mix[2]],
+                  ] as [IconName, string, number][]
+                ).map(([icon, label, v]) => (
+                  <View key={label} style={{ flex: 1, minHeight: 84, borderRadius: 14, borderWidth: 1, borderColor: c.lineSoft, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+                    <Feather name={icon} size={18} color={c.muted} />
+                    <Txt variant="h3">{v}</Txt>
+                    <Txt variant="caption" muted>{label}</Txt>
                   </View>
                 ))}
               </Row>
@@ -192,7 +165,7 @@ export default function CourseScreen() {
       </ScrollView>
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 14, backgroundColor: c.navBg, borderTopWidth: 1, borderTopColor: c.lineSoft }}>
-        <Button label={course.done ? `Continue · Lesson ${number}` : 'Start course'} icon="play" onPress={() => openLesson(lesson)} />
+        <Button label={course.done ? `Continue · Stop ${number}` : 'Start route'} icon="play" onPress={() => openLesson(lesson)} />
       </View>
     </View>
   );

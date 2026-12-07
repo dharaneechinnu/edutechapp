@@ -44,10 +44,10 @@ const NAV: { group: string | null; items: NavItem[] }[] = [
 export function Logo({ size = 30 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden>
-      <rect width="32" height="32" rx="9" fill="#2F5BEA" />
+      <rect width="32" height="32" rx="9" fill="#0A6B4B" />
       <g transform="translate(4.4 4.4) scale(.96)">
         <path d="M17.2 7.4A6.6 6.6 0 1 0 17.2 16.6" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" />
-        <circle cx="17.7" cy="12" r="1.9" fill="#F79009" />
+        <circle cx="17.7" cy="12" r="1.9" fill="#FFB020" />
       </g>
     </svg>
   )

@@ -1,10 +1,11 @@
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { router } from '@/lib/router';
 import React, { useEffect, useState } from 'react';
 import { Animated, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, IconButton, ProgressBar, Row, Sheet, Txt } from '@/components/ui';
+import { Button, IconButton, ProgressBar, Row, Sheet, Txt, useReducedMotion } from '@/components/ui';
 import { WebActivityScreen } from '@/activity/WebActivityScreen';
 import type { ExerciseSet } from '@/data/content';
 import { useContent } from '@/store/ContentStore';
@@ -31,6 +32,7 @@ function Quiz({ set, lesson }: { set: ExerciseSet; lesson?: string }) {
   const [started] = useState(() => Date.now());
   const panel = useState(() => new Animated.Value(0))[0];
   const shake = useState(() => new Animated.Value(0))[0];
+  const reduced = useReducedMotion();
 
   const q = set.questions[i];
   const right = pick === q.answer;
@@ -49,7 +51,7 @@ function Quiz({ set, lesson }: { set: ExerciseSet; lesson?: string }) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     } else {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-      Animated.sequence(
+      if (!reduced) Animated.sequence(
         [10, -10, 7, -7, 0].map((v) => Animated.timing(shake, { toValue: v, duration: 55, useNativeDriver: true })),
       ).start();
     }
@@ -70,7 +72,7 @@ function Quiz({ set, lesson }: { set: ExerciseSet; lesson?: string }) {
   const optionStyle = (k: number) => {
     const chosen = pick === k;
     if (checked && k === q.answer) return { borderColor: brand.green, backgroundColor: c.greenSoft };
-    if (checked && chosen) return { borderColor: c.danger, backgroundColor: c.dangerSoft };
+    if (checked && chosen) return { borderColor: c.danger, backgroundColor: c.dangerSoft, borderStyle: 'dashed' as const };
     if (chosen) return { borderColor: brand.primary, backgroundColor: c.sel };
     return { borderColor: c.line, backgroundColor: c.surface };
   };
@@ -80,29 +82,29 @@ function Quiz({ set, lesson }: { set: ExerciseSet; lesson?: string }) {
       <Row style={{ paddingHorizontal: 16 }} gap={12}>
         <IconButton icon="x" label="Quit practice" onPress={() => setQuit(true)} />
         <View style={{ flex: 1 }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: set.questions.length, now: i + (checked ? 1 : 0) }}>
-          <ProgressBar value={(i + (checked ? 1 : 0)) / set.questions.length} height={8} color={brand.green} />
+          <ProgressBar value={(i + (checked ? 1 : 0)) / set.questions.length} height={8} color={brand.route} />
+          <Txt variant="caption" muted numberOfLines={1} style={{ marginTop: 4 }}>{set.title}</Txt>
         </View>
         <Txt variant="title" muted>{i + 1}/{set.questions.length}</Txt>
       </Row>
 
       <ScrollView contentContainerStyle={{ padding: 22, paddingBottom: 220 }}>
-        <Txt variant="overline" color={c.purpleText}>{set.title}</Txt>
         <Animated.View style={{ transform: [{ translateX: shake }] }}>
-          <Txt variant="h1" style={{ marginTop: 10, fontSize: 26, lineHeight: 32 }}>{q.q}</Txt>
+          <Txt variant="h1" style={{ fontSize: 26, lineHeight: 38 }}>{q.q}</Txt>
 
           {q.kind === 'mcq' && q.code ? (
-            <View style={{ marginTop: 18, borderRadius: 18, backgroundColor: '#0B1220', padding: 16, gap: 4 }}>
-              {q.code.map((l, k) => <Txt key={k} style={{ color: '#E4E7EC', fontFamily: 'monospace', fontSize: 15 }}>{l}</Txt>)}
+            <View style={{ marginTop: 18, borderRadius: 12, backgroundColor: brand.board, padding: 16, gap: 4 }}>
+              {q.code.map((l, k) => <Txt key={k} style={{ color: '#E8ECEF', fontFamily: 'monospace', fontSize: 15 }}>{l}</Txt>)}
             </View>
           ) : null}
 
           {q.kind === 'fill' ? (
-            <View style={{ marginTop: 18, borderRadius: 18, backgroundColor: '#0B1220', padding: 18, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }}>
-              <Txt style={{ color: '#E4E7EC', fontFamily: 'monospace', fontSize: 16 }}>{q.before}</Txt>
-              <View style={{ minWidth: 44, height: 34, marginHorizontal: 4, paddingHorizontal: 8, borderRadius: 8, borderWidth: 2, borderStyle: pick === null ? 'dashed' : 'solid', borderColor: pick === null ? '#475467' : checked ? (right ? brand.green : '#F97066') : brand.primary, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ marginTop: 18, borderRadius: 12, backgroundColor: brand.board, padding: 18, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }}>
+              <Txt style={{ color: '#E8ECEF', fontFamily: 'monospace', fontSize: 16 }}>{q.before}</Txt>
+              <View style={{ minWidth: 44, height: 34, marginHorizontal: 4, paddingHorizontal: 8, borderRadius: 8, borderWidth: 2, borderStyle: pick === null ? 'dashed' : 'solid', borderColor: pick === null ? '#6B7580' : checked ? (right ? '#5FD1A4' : '#FF9A8C') : brand.led, alignItems: 'center', justifyContent: 'center' }}>
                 <Txt style={{ color: '#FFFFFF', fontFamily: 'monospace', fontSize: 16 }}>{pick === null ? ' ' : q.options[pick]}</Txt>
               </View>
-              <Txt style={{ color: '#E4E7EC', fontFamily: 'monospace', fontSize: 16 }}>{q.after}</Txt>
+              <Txt style={{ color: '#E8ECEF', fontFamily: 'monospace', fontSize: 16 }}>{q.after}</Txt>
             </View>
           ) : null}
         </Animated.View>
@@ -119,7 +121,7 @@ function Quiz({ set, lesson }: { set: ExerciseSet; lesson?: string }) {
               accessibilityRole="radio"
               accessibilityState={{ checked: pick === k, disabled: checked }}
               style={[
-                { minHeight: 58, borderRadius: 16, borderWidth: 2, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
+                { minHeight: 58, borderRadius: 14, borderWidth: 2, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
                 q.kind === 'mcq' ? null : { flexGrow: 1, flexBasis: q.kind === 'tf' ? '45%' : '28%', justifyContent: 'center' },
                 optionStyle(k),
               ]}
@@ -130,6 +132,8 @@ function Quiz({ set, lesson }: { set: ExerciseSet; lesson?: string }) {
                 </View>
               ) : null}
               <Txt variant="bodyStrong" style={[{ fontSize: 16 }, q.kind === 'fill' ? { fontFamily: 'monospace' } : null, q.kind === 'mcq' ? { flex: 1 } : null]}>{o}</Txt>
+              {checked && k === q.answer ? <Feather name="check" size={20} color={c.greenText} accessibilityLabel="Correct answer" /> : null}
+              {checked && pick === k && k !== q.answer ? <Feather name="x" size={20} color={c.danger} accessibilityLabel="Your answer, wrong" /> : null}
             </Pressable>
           ))}
         </View>
@@ -144,8 +148,8 @@ function Quiz({ set, lesson }: { set: ExerciseSet; lesson?: string }) {
             paddingTop: 16,
             paddingBottom: insets.bottom + 16,
             gap: 12,
-            borderTopLeftRadius: 24,
-            borderTopRightRadius: 24,
+            borderTopLeftRadius: 16,
+            borderTopRightRadius: 16,
           }}
         >
           {checked ? (
@@ -158,7 +162,7 @@ function Quiz({ set, lesson }: { set: ExerciseSet; lesson?: string }) {
             </Animated.View>
           ) : null}
           {checked ? (
-            <Button label={last ? 'See result' : 'Continue'} variant={right ? 'primary' : 'danger'} style={right ? { backgroundColor: brand.green } : undefined} onPress={next} />
+            <Button label={last ? 'See result' : 'Continue'} onPress={next} />
           ) : (
             <Button label="Check" disabled={pick === null} onPress={check} />
           )}

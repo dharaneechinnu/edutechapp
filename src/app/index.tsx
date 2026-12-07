@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '@/lib/router';
 import React, { useEffect, useState } from 'react';
 import { Animated, Pressable, View } from 'react-native';
 import { LogoMark, Txt } from '@/components/ui';
@@ -27,13 +27,10 @@ export default function Splash() {
 
   return (
     <Pressable onPress={next} accessibilityLabel="Curiomate. Continue" style={{ flex: 1, backgroundColor: isDark ? dark.bg : brand.primary, alignItems: 'center', justifyContent: 'center', gap: 22 }}>
-      <Animated.View style={{ transform: [{ scale: pop }], shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 20, shadowOffset: { width: 0, height: 12 }, elevation: 8 }}>
+      <Animated.View style={{ transform: [{ scale: pop }] }}>
         <LogoMark size={96} inverted={!isDark} />
       </Animated.View>
-      <View style={{ alignItems: 'center', gap: 6 }}>
-        <Txt variant="display" color="#FFFFFF" style={{ fontSize: 40, lineHeight: 46 }}>Curiomate</Txt>
-        <Txt variant="body" color="rgba(255,255,255,0.85)">Stay curious. Learn tech.</Txt>
-      </View>
+      <Txt variant="body" color="rgba(255,255,255,0.85)">Stay curious. Learn tech.</Txt>
       <View style={{ position: 'absolute', bottom: 80, width: 150, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' }}>
         <Animated.View style={{ height: 4, backgroundColor: '#FFFFFF', width: bar.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />
       </View>

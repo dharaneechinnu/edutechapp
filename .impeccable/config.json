@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "sfmono-regular",
+        "createdAt": "2026-12-03T12:59:08.947Z",
+        "reason": "Claude triage: .mono is the system monospace stack for code and slugs in CMS fields; the app's own tokens use monospace for code (font.mono)"
+      }
+    ]
+  }
+}

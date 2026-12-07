@@ -53,7 +53,7 @@ export const courses: Course[] = [
         lessons: [
           { title: 'Variables & types', type: 'video', meta: '5 min', state: 'done' },
           { title: 'Loops cheat sheet', type: 'doc', meta: '2 pages', state: 'done' },
-          { title: 'Pointers, visually', type: 'video', meta: '6 min', state: 'current' },
+          { title: 'Pointers, visually', type: 'video', meta: '2 min', state: 'current' },
           { title: 'Pointer playground', type: 'activity', meta: 'Code lab', state: 'locked' },
         ],
       },
@@ -95,7 +95,7 @@ export const courses: Course[] = [
       {
         title: 'Python for data',
         lessons: [
-          { title: 'Your first DataFrame', type: 'video', meta: '6 min', state: 'current' },
+          { title: 'Your first DataFrame', type: 'video', meta: '2 min', state: 'current' },
           { title: 'Load a CSV in pandas', type: 'activity', meta: 'Notebook', state: 'locked' },
           { title: 'pandas cheat sheet', type: 'doc', meta: '4 pages', state: 'locked' },
         ],
@@ -130,7 +130,7 @@ export const courses: Course[] = [
       {
         title: 'Ask the data',
         lessons: [
-          { title: 'SQL GROUP BY in 6 minutes', type: 'video', meta: '6 min', state: 'current' },
+          { title: 'SQL GROUP BY, step by step', type: 'video', meta: '2 min', state: 'current' },
           { title: 'Query the college canteen', type: 'activity', meta: 'SQL lab', state: 'locked' },
         ],
       },
@@ -160,7 +160,7 @@ export const courses: Course[] = [
       {
         title: 'Front end',
         lessons: [
-          { title: 'React components', type: 'video', meta: '7 min', state: 'current' },
+          { title: 'React components', type: 'video', meta: '2 min', state: 'current' },
           { title: 'HTML & CSS cheat sheet', type: 'doc', meta: '3 pages', state: 'locked' },
           { title: 'Build your portfolio page', type: 'activity', meta: 'Project', state: 'locked' },
         ],
@@ -191,7 +191,7 @@ export const courses: Course[] = [
       {
         title: 'How LLMs think',
         lessons: [
-          { title: 'Next-word prediction, visually', type: 'video', meta: '6 min', state: 'current' },
+          { title: 'Next-word prediction, visually', type: 'video', meta: '2 min', state: 'current' },
           { title: 'Prompting playbook', type: 'doc', meta: '5 pages', state: 'locked' },
           { title: 'Prompt battle', type: 'activity', meta: 'Challenge', state: 'locked' },
         ],
@@ -333,11 +333,11 @@ export const reels: Reel[] = [
 export type Video = { id: string; title: string; course: CourseId; duration: string; progress: number; url?: string };
 
 export const videos: Video[] = [
-  { id: 'v1', title: 'Pointers, visually', course: 'cpp' as CourseId, duration: '6:20', progress: 35 },
-  { id: 'v2', title: 'Your first DataFrame', course: 'ds' as CourseId, duration: '6:05', progress: 0 },
-  { id: 'v3', title: 'SQL GROUP BY in 6 minutes', course: 'da' as CourseId, duration: '5:48', progress: 80 },
-  { id: 'v4', title: 'React components', course: 'fs' as CourseId, duration: '7:12', progress: 10 },
-  { id: 'v5', title: 'Next-word prediction, visually', course: 'ai' as CourseId, duration: '6:40', progress: 100 },
+  { id: 'v1', title: 'Pointers, visually', course: 'cpp' as CourseId, duration: '1:45', progress: 35 },
+  { id: 'v2', title: 'Your first DataFrame', course: 'ds' as CourseId, duration: '1:30', progress: 0 },
+  { id: 'v3', title: 'SQL GROUP BY, step by step', course: 'da' as CourseId, duration: '1:40', progress: 80 },
+  { id: 'v4', title: 'React components', course: 'fs' as CourseId, duration: '1:35', progress: 10 },
+  { id: 'v5', title: 'Next-word prediction, visually', course: 'ai' as CourseId, duration: '1:30', progress: 100 },
 ];
 
 // ---------- notes ----------
