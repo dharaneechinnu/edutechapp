@@ -1,9 +1,9 @@
 import { PlayCircle, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { api, type Options, type Video } from '../api'
-import { Confirm, Drawer, DrawerCancel, Empty, Field, Spinner, Status, Switch } from '../components/ui'
+import { Confirm, Drawer, DrawerCancel, Empty, Field, Spinner, Status, PublishPanel, StatusTabs } from '../components/ui'
 import { useDirty } from '../useDirty'
-import { openRow, slugify } from '../lib'
+import { openRow, slugify, byStatus, type StatusFilter } from '../lib'
 import { useToast } from '../toast'
 import { useCan } from '../useSession'
 import { useData } from '../useData'
@@ -12,6 +12,7 @@ import { PageTitle } from '../components/Layout'
 export default function Videos() {
   const canWrite = useCan('content', true)
   const { data, error, reload } = useData<Video[]>('/cms/videos/')
+  const [status, setStatus] = useState<StatusFilter>('all')
   const { data: opts } = useData<Options>('/cms/options/')
   const [editing, setEditing] = useState<Partial<Video> | null>(null)
 
@@ -25,6 +26,7 @@ export default function Videos() {
         </button>
         ) : null}
       </div>
+      {data && data.length ? <StatusTabs items={data} value={status} onChange={setStatus} /> : null}
       <div className="card">
         {error ? <div className="error-box">{error}</div> : !data ? <Spinner /> : data.length === 0 ? (
           <Empty icon={<PlayCircle size={30} />} title="No videos yet" />
@@ -40,7 +42,7 @@ export default function Videos() {
                 </tr>
               </thead>
               <tbody>
-                {data.map((v) => (
+                {byStatus(data, status).map((v) => (
                   <tr key={v.id} {...openRow(() => setEditing(v))}>
                     <td>
                       <div style={{ fontWeight: 600 }}>{v.title}</div>
@@ -97,6 +99,8 @@ function VideoForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Par
   const canSave = !(busy || !v.title?.trim())
   return (
     <Drawer
+      aside={<PublishPanel live={!!v.is_published} onChange={(v) => set({ is_published: v })} meta={[{ label: 'ID', value: <span className="mono">{v.slug || 'Made from the title'}</span> }]} />}
+      page
       dirty={dirty}
       onSave={canSave ? save : undefined}
       readOnly={readOnly}
@@ -116,10 +120,6 @@ function VideoForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Par
         </>
       }
     >
-      <div className="row" style={{ justifyContent: 'space-between' }}>
-        <span style={{ fontWeight: 600 }}>Show in app</span>
-        <Switch checked={!!v.is_published} onChange={(x) => set({ is_published: x })} label="Show in app" />
-      </div>
       <Field label="Title">
         <input className="input" value={v.title} onChange={(e) => set({ title: e.target.value, ...(isNew ? { slug: slugify(e.target.value) } : {}) })} />
       </Field>

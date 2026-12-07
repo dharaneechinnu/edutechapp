@@ -1,9 +1,9 @@
 import { Bookmark, CheckCircle2, Film, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { api, type Options, type Reel } from '../api'
-import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, RowTools, SearchBox, Seg, Spinner, Status, Switch } from '../components/ui'
+import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, RowTools, SearchBox, Seg, Spinner, Status, PublishPanel, StatusTabs } from '../components/ui'
 import { useDirty } from '../useDirty'
-import { openRow, slugify } from '../lib'
+import { openRow, slugify, byStatus, type StatusFilter } from '../lib'
 import { useToast } from '../toast'
 import { useCan } from '../useSession'
 import { useData } from '../useData'
@@ -35,10 +35,11 @@ export default function Reels() {
   const { data, error, reload } = useData<Reel[]>(`/cms/reels/?${params}`)
   const { data: opts } = useData<Options>('/cms/options/')
 
+  const [status, setStatus] = useState<StatusFilter>('all')
   const rows = useMemo(() => {
     const term = q.trim().toLowerCase()
-    return (data ?? []).filter((r) => !term || `${r.title} ${r.topic} ${r.course_title}`.toLowerCase().includes(term))
-  }, [data, q])
+    return byStatus(data ?? [], status).filter((r) => !term || `${r.title} ${r.topic} ${r.course_title}`.toLowerCase().includes(term))
+  }, [data, q, status])
 
   return (
     <>
@@ -51,7 +52,8 @@ export default function Reels() {
         ) : null}
       </div>
 
-      <div className="row" style={{ flexWrap: 'wrap', marginBottom: 14 }}>
+      {data && data.length ? <StatusTabs items={data} value={status} onChange={setStatus} /> : null}
+      <div className="list-toolbar">
         <SearchBox value={q} onChange={setQ} placeholder="Search reels" />
         <select className="select" style={{ width: 210 }} value={course} onChange={(e) => setCourse(e.target.value)} aria-label="Course">
           <option value="">All courses</option>
@@ -194,6 +196,8 @@ function ReelForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Part
   const canSave = !(busy || !r.title?.trim() || !r.course)
   return (
     <Drawer
+      aside={<PublishPanel live={!!r.is_published} onChange={(v) => set({ is_published: v })} meta={[{ label: 'ID', value: <span className="mono">{r.slug || 'Made from the title'}</span> }]} />}
+      page
       dirty={dirty}
       onSave={canSave ? save : undefined}
       readOnly={readOnly}
@@ -229,11 +233,6 @@ function ReelForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Part
           ))}
         </div>
       ) : null}
-
-      <div className="row" style={{ justifyContent: 'space-between' }}>
-        <span style={{ fontWeight: 600 }}>Show in app</span>
-        <Switch checked={!!r.is_published} onChange={(v) => set({ is_published: v })} label="Show in app" />
-      </div>
 
       <Field label="Title">
         <input className="input" value={r.title} onChange={(e) => set({ title: e.target.value, ...(isNew ? { slug: slugify(e.target.value) } : {}) })} maxLength={80} />

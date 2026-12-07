@@ -1,9 +1,9 @@
 import { FileText, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { api, type Note, type Options } from '../api'
-import { Confirm, Drawer, DrawerCancel, Empty, Field, RowTools, Spinner, Status, StringList, Switch } from '../components/ui'
+import { Confirm, Drawer, DrawerCancel, Empty, Field, RowTools, Spinner, Status, StringList, PublishPanel, StatusTabs } from '../components/ui'
 import { useDirty } from '../useDirty'
-import { move, openRow, slugify } from '../lib'
+import { move, openRow, slugify, byStatus, type StatusFilter } from '../lib'
 import { useToast } from '../toast'
 import { useCan } from '../useSession'
 import { useData } from '../useData'
@@ -15,6 +15,7 @@ const TINT = { blue: 'blue', orange: 'orange', purple: 'purple' } as const
 export default function Notes() {
   const canWrite = useCan('content', true)
   const { data, error, reload } = useData<Note[]>('/cms/notes/')
+  const [status, setStatus] = useState<StatusFilter>('all')
   const { data: opts } = useData<Options>('/cms/options/')
   const [editing, setEditing] = useState<Partial<Note> | null>(null)
 
@@ -33,6 +34,7 @@ export default function Notes() {
           </button>
         ) : null}
       </div>
+      {data && data.length ? <StatusTabs items={data} value={status} onChange={setStatus} /> : null}
       <div className="card">
         {error ? <div className="error-box">{error}</div> : !data ? <Spinner /> : data.length === 0 ? (
           <Empty icon={<FileText size={30} />} title="No notes yet" />
@@ -48,7 +50,7 @@ export default function Notes() {
                 </tr>
               </thead>
               <tbody>
-                {data.map((n) => (
+                {byStatus(data, status).map((n) => (
                   <tr key={n.id} {...openRow(() => setEditing(n))}>
                     <td>
                       <div style={{ fontWeight: 600 }}>{n.title}</div>
@@ -116,6 +118,7 @@ function NoteForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Part
   const canSave = !(busy || !n.title?.trim())
   return (
     <Drawer
+      aside={<PublishPanel live={!!n.is_published} onChange={(v) => set({ is_published: v })} meta={[{ label: 'ID', value: <span className="mono">{n.slug || 'Made from the title'}</span> }]} />}
       dirty={dirty}
       onSave={canSave ? save : undefined}
       readOnly={readOnly}
@@ -136,10 +139,6 @@ function NoteForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Part
         </>
       }
     >
-      <div className="row" style={{ justifyContent: 'space-between' }}>
-        <span style={{ fontWeight: 600 }}>Show in app</span>
-        <Switch checked={!!n.is_published} onChange={(x) => set({ is_published: x })} label="Show in app" />
-      </div>
       <Field label="Title">
         <input className="input" value={n.title} onChange={(e) => set({ title: e.target.value, ...(isNew ? { slug: slugify(e.target.value) } : {}) })} />
       </Field>

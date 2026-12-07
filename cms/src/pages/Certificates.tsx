@@ -402,6 +402,7 @@ function RuleForm({ initial, designs, courses, readOnly, onClose, onSaved }: { i
   const canSave = !busy && !!r.course && !!r.design && !(r.mode === 'manual' && r.requires_project && !r.project_brief?.trim())
   return (
     <Drawer
+      page
       readOnly={readOnly}
       dirty={dirty}
       onSave={canSave ? save : undefined}

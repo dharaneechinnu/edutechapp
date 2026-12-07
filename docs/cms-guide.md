@@ -12,6 +12,17 @@ The CMS follows the layout most admin tools use (Stripe, Linear, Vercel), so new
 | **Top bar** | Where you are (`Content › Courses`), the sidebar button and **Search** |
 | **Page header** | The page name, one line on what the page is for, and the main action (like **New course**) on the right |
 
+### Lists and editors
+
+The CMS follows the two-screen pattern of Strapi, Payload, Contentful and Shopify:
+
+- **List page:** **All / Live / Draft** tabs with counts, a search box, then a table. Click a row to open it. Courses, reels, activities, videos and notes all work this way.
+- **Edit page:** content (courses, reels, activities, videos, notes, cohorts, messages, certificates) opens as a full page:
+  - The top bar shows where you are (`Courses › C++ & DSA Foundations`). An **Unsaved** badge appears when you change something, and **Delete**, **Cancel** and **Save** sit on the right.
+  - The fields are on the left. The sidebar on the right has **Status**, with the **Show in app** switch and what it means for learners, and **Details** (ID, counts).
+  - The back arrow, the breadcrumb or `Esc` takes you back to the list. If you have unsaved changes, the CMS asks first.
+- **Quick settings** (feature flags, languages, team members, AI providers, notifications) open in a side panel over the list, because they are short.
+
 Shortcuts:
 
 | Keys | Action |
