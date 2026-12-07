@@ -11,7 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.models import User
-from accounts.roles import CAN_MANAGE, LABEL, can_manage, permissions
+from accounts.roles import AREA_INFO, AREAS, CAN_MANAGE, FIXED_ROLES, LABEL, LEVELS, MAX_LEVEL, ROLES, access_of, can_manage, clean_access, permissions, role_default
 from security.services import audit
 from security.views import revoke_all
 
@@ -72,14 +72,37 @@ class PasswordView(APIView):
         return Response({"ok": True, **tokens_for(u)})
 
 
+def validate_access(v):
+    if not isinstance(v, dict):
+        raise serializers.ValidationError("Expected {area: level}.")
+    bad = [k for k, lvl in v.items() if k not in AREAS or lvl not in LEVELS]
+    if bad:
+        raise serializers.ValidationError(f"Unknown area or level: {', '.join(map(str, bad))}.")
+    return v
+
+
+def describe(role, before: dict, after: dict) -> str:
+    """'Learners: none → view' for the audit log."""
+    a, b = access_of(role, before), access_of(role, after)
+    return ", ".join(f"{k} {a[k]} → {b[k]}" for k in AREAS if a[k] != b[k])
+
+
 class StaffOut(serializers.ModelSerializer):
     role_label = serializers.CharField(read_only=True)
     created_by_name = serializers.SerializerMethodField()
     can_manage = serializers.SerializerMethodField()
+    access = serializers.SerializerMethodField()
+    custom_access = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ["id", "name", "email", "role", "role_label", "is_active", "must_change_password", "last_login", "date_joined", "created_by_name", "can_manage"]
+        fields = ["id", "name", "email", "role", "role_label", "is_active", "must_change_password", "last_login", "date_joined", "created_by_name", "can_manage", "access", "custom_access"]
+
+    def get_access(self, u):
+        return access_of(u.role, u.access)
+
+    def get_custom_access(self, u):
+        return bool(clean_access(u.role, u.access))
 
     def get_created_by_name(self, u):
         return (u.created_by.name or u.created_by.email) if u.created_by_id else None
@@ -94,6 +117,7 @@ class StaffCreate(serializers.Serializer):
     email = serializers.EmailField()
     role = serializers.ChoiceField(choices=list(LABEL))
     password = serializers.CharField(trim_whitespace=False, max_length=128)
+    access = serializers.JSONField(required=False, validators=[validate_access])
 
     def validate_email(self, v):
         if User.objects.filter(email__iexact=v).exists():
@@ -108,6 +132,7 @@ class StaffUpdate(serializers.Serializer):
     name = serializers.CharField(max_length=40, required=False)
     role = serializers.ChoiceField(choices=list(LABEL), required=False)
     is_active = serializers.BooleanField(required=False)
+    access = serializers.JSONField(required=False, validators=[validate_access])
 
 
 class StaffViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
@@ -130,6 +155,7 @@ class StaffViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         user = User(
             phone=f"staff{secrets.token_hex(5)}",  # staff sign in with email; phone is only an internal id
             email=d["email"], name=d["name"], role=d["role"], must_change_password=True, created_by=request.user,
+            access=clean_access(d["role"], d.get("access", {})),
         )
         user.set_password(d["password"])
         user.save()
@@ -149,7 +175,12 @@ class StaffViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
             target.name = d["name"]
         if new_role != target.role:
             changes.append(f"role {target.role_label} → {LABEL[new_role]}")
-            target.role = new_role
+        # A new role starts from its own defaults unless access is sent too.
+        custom = d["access"] if "access" in d else (target.access if new_role == target.role else {})
+        new_access = clean_access(new_role, custom)
+        if new_role == target.role and new_access != clean_access(target.role, target.access):
+            changes.append(f"access {describe(new_role, target.access, new_access)}")
+        target.role, target.access = new_role, new_access
         if "is_active" in d and d["is_active"] != target.is_active:
             target.is_active = d["is_active"]
             changes.append("turned on" if target.is_active else "turned off")
@@ -159,6 +190,16 @@ class StaffViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
             kind = "staff_disabled" if "turned off" in changes else "staff_changed"
             audit(request, kind, target.email, target, f"{', '.join(changes)} by {request.user.email}")
         return Response(StaffOut(target, context={"request": request}).data)
+
+    @action(detail=False, methods=["get"], url_path="access-options")
+    def access_options(self, request):
+        """Areas, levels, each role's defaults and the most a non-Admin can get: for the access editor."""
+        return Response({
+            "areas": [{**a, "max": MAX_LEVEL.get(a["key"], "admin")} for a in AREA_INFO],
+            "levels": LEVELS,
+            "defaults": {r: {a: role_default(r, a) for a in AREAS} for r, _ in ROLES},
+            "fixed_roles": sorted(FIXED_ROLES),
+        })
 
     @action(detail=True, methods=["post"], url_path="reset-password")
     def reset_password(self, request, pk=None):

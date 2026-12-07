@@ -6,6 +6,7 @@ import { useToast } from '../toast'
 import { useData } from '../useData'
 import { Pager } from './Learners'
 import { PageTitle } from '../components/Layout'
+import { useCan } from '../useSession'
 
 const BAD = new Set(['otp_bad', 'otp_send_failed', 'locked', 'staff_bad', 'disabled'])
 const ADMIN_BASE = (import.meta.env.VITE_ADMIN_URL ?? '/admin/').replace(/\/?$/, '/')
@@ -14,6 +15,7 @@ export default function Security() {
   const toast = useToast()
   const { data: sms, error: smsErr, setData: setSms } = useData<SmsInfo>('/cms/sms/')
   const [saving, setSaving] = useState<string | null>(null)
+  const canEdit = useCan('settings', true)
   const [show, setShow] = useState<'all' | 'problems'>('all')
   const [page, setPage] = useState(1)
   const { data: events } = useData<Page<AuthEvent>>(`/cms/auth-events/?page=${page}`)
@@ -54,7 +56,7 @@ export default function Security() {
                     key={o.key}
                     role="radio"
                     aria-checked={on}
-                    disabled={!!saving}
+                    disabled={!!saving || !canEdit}
                     onClick={() => pick(o.key)}
                     className="box"
                     style={{ flexDirection: 'row', alignItems: 'center', cursor: 'pointer', textAlign: 'left', background: on ? 'var(--sel)' : 'transparent', borderColor: on ? 'var(--primary)' : undefined }}
@@ -85,9 +87,9 @@ export default function Security() {
           </div>
           <div>Demo accounts sign in on the normal login screen but never get an SMS. Each one has a fixed code or accepts any code.</div>
           <div className="small muted">Use them for store review, team demos and testing. They follow the same phone number rules as real users.</div>
-          <a className="btn outline" href={`${ADMIN_BASE}security/demoaccount/`} target="_blank" rel="noreferrer" style={{ alignSelf: 'flex-start' }}>
+          {canEdit ? <a className="btn outline" href={`${ADMIN_BASE}security/demoaccount/`} target="_blank" rel="noreferrer" style={{ alignSelf: 'flex-start' }}>
             Manage in Django admin <ExternalLink size={15} />
-          </a>
+          </a> : null}
         </section>
       </div>
 
