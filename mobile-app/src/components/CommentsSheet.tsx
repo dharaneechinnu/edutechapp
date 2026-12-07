@@ -1,5 +1,5 @@
 import { Feather } from '@expo/vector-icons';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
 import { isAuthed } from '@/api/client';
 import { api, type CommentItem } from '@/api/endpoints';
@@ -18,6 +18,9 @@ export function CommentsSheet({ reelId, visible, onClose, onCount }: { reelId: s
   const [failed, setFailed] = useState(false);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
+  // State updates land a render late; the ref stops a fast double tap from posting twice.
+  const busy = useRef(false);
+  const removing = useRef(new Set<number>());
 
   useEffect(() => {
     if (!visible) return;
@@ -43,7 +46,8 @@ export function CommentsSheet({ reelId, visible, onClose, onCount }: { reelId: s
 
   const send = async () => {
     const body = text.trim();
-    if (!body || sending) return;
+    if (!body || busy.current) return;
+    busy.current = true;
     setSending(true);
     try {
       const item: CommentItem = online
@@ -57,11 +61,14 @@ export function CommentsSheet({ reelId, visible, onClose, onCount }: { reelId: s
     } catch (e) {
       toast((e as Error).message);
     } finally {
+      busy.current = false;
       setSending(false);
     }
   };
 
   const remove = async (item: CommentItem) => {
+    if (removing.current.has(item.id)) return;
+    removing.current.add(item.id);
     const next = (items ?? []).filter((x) => x.id !== item.id);
     setItems(next);
     onCount(next.length);

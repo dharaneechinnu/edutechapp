@@ -7,7 +7,7 @@ import { router } from '@/lib/router';
 import { StatusBar } from 'expo-status-bar';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, FlatList, Platform, Pressable, Share, View, type GestureResponderEvent, type TextStyle, type ViewToken } from 'react-native';
+import { Animated, FlatList, Platform, Pressable, Share, View, type TextStyle, type ViewToken } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CommentsSheet } from '@/components/CommentsSheet';
 import { Button, Sheet, Txt, useReducedMotion } from '@/components/ui';
@@ -221,9 +221,7 @@ function ReelItem({ reel, height, near, current, playing, muted, onQuiz, onComme
   const live = playing && !paused;
   useWatchTracker(reel.id, current, live, toSeconds(reel.duration) * 1000, flag('reel_watch_tracking'));
 
-  // Heart burst where the double tap landed, and a pop on the rail heart when it turns red.
-  const burst = useState(() => new Animated.Value(0))[0];
-  const [burstAt, setBurstAt] = useState<{ x: number; y: number; tilt: number } | null>(null);
+  // A pop on the rail heart when it turns red.
   const pop = useState(() => new Animated.Value(1))[0];
 
   // Without a video file the progress line is a clock that runs for the reel's length and loops.
@@ -254,41 +252,21 @@ function ReelItem({ reel, height, near, current, playing, muted, onQuiz, onComme
     }
   }
 
-  const like = useCallback(
-    (at?: { x: number; y: number }) => {
-      const on = actionsApi.toggleLike(reel.id);
-      if (!on) return;
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-      if (reduced) return;
-      pop.setValue(0.6);
-      Animated.spring(pop, { toValue: 1, friction: 4, tension: 180, useNativeDriver: true }).start();
-      if (!at) return;
-      setBurstAt({ ...at, tilt: Math.round(Math.random() * 30 - 15) });
-      burst.setValue(0);
-      Animated.sequence([
-        Animated.spring(burst, { toValue: 1, friction: 5, tension: 160, useNativeDriver: true }),
-        Animated.timing(burst, { toValue: 2, duration: 380, delay: 180, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-      ]).start(() => setBurstAt(null));
-    },
-    [actionsApi, reel.id, reduced, pop, burst],
-  );
+  // Likes come from the heart on the rail only (no double-tap gesture). Repeated taps are
+  // settled into one request with the final value (see lib/settle).
+  const like = useCallback(() => {
+    const on = actionsApi.toggleLike(reel.id);
+    if (!on) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    if (reduced) return;
+    pop.setValue(0.6);
+    Animated.spring(pop, { toValue: 1, friction: 4, tension: 180, useNativeDriver: true }).start();
+  }, [actionsApi, reel.id, reduced, pop]);
 
-  // One tap pauses (or closes an open caption); a double tap likes, and never un-likes.
-  const lastTap = useRef(0);
-  const onSurface = (e: GestureResponderEvent) => {
-    const { locationX, locationY } = e.nativeEvent;
-    const now = Date.now();
-    if (now - lastTap.current < 280) {
-      lastTap.current = 0;
-      if (!liked) like({ x: locationX, y: locationY });
-      return;
-    }
-    lastTap.current = now;
-    setTimeout(() => {
-      if (lastTap.current !== now) return;
-      if (expanded) setExpanded(false);
-      else setPaused((p) => !p);
-    }, 290);
+  // A tap pauses or plays at once (no wait to see if a second tap follows), or closes an open caption.
+  const onSurface = () => {
+    if (expanded) setExpanded(false);
+    else setPaused((p) => !p);
   };
 
   // Returns the promise so the rail button stays locked until the share sheet closes.
@@ -311,24 +289,6 @@ function ReelItem({ reel, height, near, current, playing, muted, onQuiz, onComme
           <View pointerEvents="none" style={{ position: 'absolute', top: height / 2 - 40, alignSelf: 'center', width: 80, height: 80, borderRadius: 40, backgroundColor: 'rgba(0,0,0,0.38)', alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="play" size={40} color="#FFFFFF" style={{ marginLeft: 5 }} />
           </View>
-        ) : null}
-        {burstAt ? (
-          <Animated.View
-            pointerEvents="none"
-            style={{
-              position: 'absolute',
-              left: burstAt.x - 56,
-              top: burstAt.y - 56,
-              opacity: burst.interpolate({ inputRange: [0, 0.3, 1, 2], outputRange: [0, 1, 1, 0] }),
-              transform: [
-                { translateY: burst.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 0, -90] }) },
-                { scale: burst.interpolate({ inputRange: [0, 1, 2], outputRange: [0.3, 1, 1.25] }) },
-                { rotate: `${burstAt.tilt}deg` },
-              ],
-            }}
-          >
-            <Ionicons name="heart" size={112} color={brand.red} style={LIFT} />
-          </Animated.View>
         ) : null}
       </Pressable>
 
@@ -398,6 +358,8 @@ function QuizSheet({ reel, onClose }: { reel: Reel | null; onClose: () => void }
   const t = useT();
   const { answerQuiz } = useActions();
   const [pick, setPick] = useState<number | null>(null);
+  // One answer per reel: a fast double tap can't send two.
+  const sent = useRef(false);
   if (!reel?.quiz) return <Sheet visible={false} onClose={onClose} label={t.quickCheck} />;
   const { q, options, answer, why } = reel.quiz;
   const answered = pick !== null;
@@ -414,6 +376,8 @@ function QuizSheet({ reel, onClose }: { reel: Reel | null; onClose: () => void }
               key={o}
               disabled={answered}
               onPress={() => {
+                if (sent.current) return;
+                sent.current = true;
                 setPick(i);
                 answerQuiz(reel.id, i, i === answer);
                 Haptics.notificationAsync(i === answer ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error).catch(() => {});

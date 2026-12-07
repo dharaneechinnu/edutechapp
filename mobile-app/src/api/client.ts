@@ -104,7 +104,9 @@ async function refreshTokens(): Promise<boolean> {
   return refreshing;
 }
 
-export async function request<T>(path: string, opts: { method?: string; body?: unknown; auth?: boolean; retry?: boolean } = {}): Promise<T> {
+type RequestOpts = { method?: string; body?: unknown; auth?: boolean; retry?: boolean };
+
+async function send<T>(path: string, opts: RequestOpts = {}): Promise<T> {
   if (!hasApi) throw new ApiError(0, 'No API configured');
   const { method = 'GET', body, auth = true, retry = true } = opts;
   const controller = new AbortController();
@@ -131,7 +133,7 @@ export async function request<T>(path: string, opts: { method?: string; body?: u
     clearTimeout(timer);
   }
   if (res.status === 401 && auth && tokens && retry) {
-    if (await refreshTokens()) return request<T>(path, { ...opts, retry: false });
+    if (await refreshTokens()) return send<T>(path, { ...opts, retry: false });
     await setTokens(null);
     session.onExpired();
   }
@@ -139,4 +141,20 @@ export async function request<T>(path: string, opts: { method?: string; body?: u
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(res.status, messageOf(data, res.status));
   return data as T;
+}
+
+/**
+ * One identical request at a time: while a call
+ * with the same method, path and body is in flight, a second one shares its answer instead of
+ * hitting the server again. A double tap, two screens asking for the same data, or a retry
+ * racing the original all become one request.
+ */
+const inFlight = new Map<string, Promise<unknown>>();
+export function request<T>(path: string, opts: RequestOpts = {}): Promise<T> {
+  const key = `${opts.method ?? 'GET'} ${path} ${opts.body === undefined ? '' : JSON.stringify(opts.body)}`;
+  const running = inFlight.get(key);
+  if (running) return running as Promise<T>;
+  const p = send<T>(path, opts).finally(() => inFlight.delete(key));
+  inFlight.set(key, p);
+  return p;
 }
