@@ -7,6 +7,7 @@ import { openRow } from '../lib'
 import { useToast } from '../toast'
 import { useCan } from '../useSession'
 import { useData } from '../useData'
+import { PageTitle } from '../components/Layout'
 
 const ICONS = { code: Code, flame: Flame, reel: Film, play: PlayCircle, badge: Award }
 const LINKS = [
@@ -26,7 +27,7 @@ export default function Notifications() {
   return (
     <>
       <div className="page-head">
-        <h1>Notifications</h1>
+        <PageTitle>Notifications</PageTitle>
         {canWrite ? (
         <button className="btn" onClick={() => setEditing({ title: '', sub: '', icon: 'play', link: '/home', is_published: true })}>
           <Plus size={17} /> New notification

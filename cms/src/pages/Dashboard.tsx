@@ -5,6 +5,7 @@ import type { Dashboard as D } from '../api'
 import { LineChart } from '../components/LineChart'
 import { Counts, Seg, Spinner } from '../components/ui'
 import { useData } from '../useData'
+import { PageTitle } from '../components/Layout'
 
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0)
 
@@ -39,7 +40,7 @@ export default function Dashboard() {
   return (
     <div className="stack" style={{ gap: 16 }}>
       <div className="page-head">
-        <h1>Dashboard</h1>
+        <PageTitle>Dashboard</PageTitle>
         <Seg
           value={days}
           onChange={setDays}
@@ -154,7 +155,7 @@ export default function Dashboard() {
                     </span>
                   </div>
                   <div style={{ height: 8, borderRadius: 4, background: 'var(--surface-2)' }}>
-                    <div style={{ height: 8, borderRadius: 4, width: `${(c.learners / max) * 100}%`, background: 'var(--series-1)', minWidth: c.learners ? 8 : 0 }} />
+                    <div style={{ height: 6, borderRadius: 3, width: `${(c.learners / max) * 100}%`, background: 'var(--text-2)', minWidth: c.learners ? 8 : 0 }} />
                   </div>
                 </div>
               )

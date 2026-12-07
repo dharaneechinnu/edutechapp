@@ -7,6 +7,7 @@ import { useToast } from '../toast'
 import { useCan } from '../useSession'
 import { useData } from '../useData'
 import { useDirty } from '../useDirty'
+import { PageTitle } from '../components/Layout'
 
 const PHASE: Record<Cohort['phase'], [string, string]> = { upcoming: ['Upcoming', 'blue'], running: ['Running', 'live'], finished: ['Finished', 'draft'] }
 const today = () => new Date().toISOString().slice(0, 10)
@@ -28,7 +29,7 @@ export default function Cohorts() {
   return (
     <>
       <div className="page-head">
-        <h1>Cohorts</h1>
+        <PageTitle>Cohorts</PageTitle>
         {canWrite ? (
           <button className="btn" onClick={() => setEditing({ name: '', course: opts?.courses[0]?.slug, starts_on: plusDays(7), ends_on: plusDays(63), capacity: 0, join_mode: 'code', is_active: true, description: '', mentor_name: '', community_url: '' })}>
             <Plus size={17} /> New cohort

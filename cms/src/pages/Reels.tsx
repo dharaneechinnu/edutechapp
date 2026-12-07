@@ -7,6 +7,7 @@ import { openRow, slugify } from '../lib'
 import { useToast } from '../toast'
 import { useCan } from '../useSession'
 import { useData } from '../useData'
+import { PageTitle } from '../components/Layout'
 
 type Sort = 'new' | 'likes' | 'comments'
 const blank = (course = ''): Partial<Reel> => ({
@@ -42,7 +43,7 @@ export default function Reels() {
   return (
     <>
       <div className="page-head">
-        <h1>Reels</h1>
+        <PageTitle>Reels</PageTitle>
         {canWrite ? (
         <button className="btn" onClick={() => setEditing(blank(opts?.courses[0]?.slug))}>
           <Plus size={17} /> New reel

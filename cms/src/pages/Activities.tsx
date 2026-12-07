@@ -9,6 +9,7 @@ import { move, openRow, plural, slugify } from '../lib'
 import { useToast } from '../toast'
 import { useCan } from '../useSession'
 import { useData } from '../useData'
+import { PageTitle } from '../components/Layout'
 
 const TYPE_PILL = { quiz: 'purple', code: 'orange', cards: 'blue', web: 'live' } as const
 const TYPE_LABEL = { quiz: 'Quiz', code: 'Code', cards: 'Cards', web: 'Interactive' } as const
@@ -24,7 +25,7 @@ export default function Activities() {
   return (
     <>
       <div className="page-head">
-        <h1>Activities</h1>
+        <PageTitle>Activities</PageTitle>
         {canWrite ? (
         <button className="btn" onClick={() => setEditing(blank)}>
           <Plus size={17} /> New activity
