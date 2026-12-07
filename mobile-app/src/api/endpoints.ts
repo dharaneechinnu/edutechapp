@@ -119,6 +119,9 @@ export const api = {
 
   like: (reel: string, liked: boolean) => request<{ liked: boolean; likes: number }>(`/reels/${reel}/like/`, { method: 'POST', body: { liked } }),
   share: (reel: string) => request<{ shares: number }>(`/reels/${reel}/share/`, { method: 'POST' }),
+  /** One watch of a reel, sent when the learner leaves it (see reels/useWatchTracker). */
+  reelView: (reel: string, body: { watched_ms: number; duration_ms: number; completed: boolean }) =>
+    request<void>(`/reels/${reel}/view/`, { method: 'POST', body }),
   quiz: (reel: string, answer: number) => request<XpResult & { correct: boolean }>(`/reels/${reel}/quiz/`, { method: 'POST', body: { answer } }),
   comments: (reel: string) => request<{ count: number; results: CommentItem[] }>(`/reels/${reel}/comments/`),
   addComment: (reel: string, text: string) => request<CommentItem>(`/reels/${reel}/comments/`, { method: 'POST', body: { text } }),

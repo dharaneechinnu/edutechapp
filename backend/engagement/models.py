@@ -105,3 +105,25 @@ class QuizAnswer(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["user", "reel"], name="one_answer_per_reel")]
+
+
+class ReelView(models.Model):
+    """One watch of a reel: sent by the app when the learner swipes away, leaves the tab or the app.
+
+    A watch shorter than MIN_MS is not stored, so a fast
+    scroll past a reel is not a view. `completed` = watched to the end at least once.
+    """
+
+    MIN_MS = 1000
+
+    reel = models.ForeignKey(Reel, related_name="views", on_delete=models.CASCADE)
+    user = models.ForeignKey(USER, related_name="reel_views", null=True, blank=True, on_delete=models.SET_NULL)
+    device = models.CharField(max_length=64, blank=True, help_text="Counts signed-out viewers once each")
+    watched_ms = models.PositiveIntegerField()
+    duration_ms = models.PositiveIntegerField(default=0)
+    completed = models.BooleanField(default=False)
+    created = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created"]
+        indexes = [models.Index(fields=["reel", "created"])]

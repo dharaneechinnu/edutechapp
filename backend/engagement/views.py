@@ -10,7 +10,7 @@ from rest_framework.views import APIView
 from content.models import Course, ExerciseSet, Lesson, Note, Notification, Reel, Video
 from content.serializers import ago
 
-from .models import Attempt, Comment, LessonDone, Like, NoteRead, NotificationRead, QuizAnswer, Save, Share, VideoProgress
+from .models import Attempt, Comment, LessonDone, Like, NoteRead, NotificationRead, QuizAnswer, ReelView, Save, Share, VideoProgress
 
 XP_NOTE = 10
 XP_LESSON = 20
@@ -68,6 +68,39 @@ class ShareView(APIView):
         reel = live_reel(slug)
         Share.objects.create(reel=reel, user=request.user if request.user.is_authenticated else None)
         return Response({"shares": reel.shares.count()})
+
+
+class ReelViewView(APIView):
+    """POST {watched_ms, duration_ms, completed}. Records one watch; works signed in or not.
+
+    Short watches (under ReelView.MIN_MS) are accepted but not stored.
+    """
+
+    permission_classes = [AllowAny]
+    MAX_MS = 30 * 60 * 1000
+
+    def post(self, request, slug):
+        reel = live_reel(slug)
+
+        def ms(key):
+            try:
+                return max(0, min(int(request.data.get(key) or 0), self.MAX_MS))
+            except (TypeError, ValueError):
+                return 0
+
+        watched, duration = ms("watched_ms"), ms("duration_ms")
+        if watched < ReelView.MIN_MS:
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        completed = request.data.get("completed") in (True, "true", "1", 1) or (duration > 0 and watched >= duration * 0.9)
+        ReelView.objects.create(
+            reel=reel,
+            user=request.user if request.user.is_authenticated else None,
+            device=request.META.get("HTTP_X_DEVICE_ID", "")[:64],
+            watched_ms=watched,
+            duration_ms=duration,
+            completed=bool(completed),
+        )
+        return Response(status=status.HTTP_201_CREATED)
 
 
 class QuizView(APIView):

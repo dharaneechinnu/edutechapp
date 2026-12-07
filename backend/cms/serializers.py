@@ -278,6 +278,8 @@ class ReelCms(TranslatedCms, serializers.ModelSerializer):
             "saves": getattr(r, "n_saves", 0),
             "answers": getattr(r, "n_answers", 0),
             "correct": getattr(r, "n_correct", 0),
+            "views": getattr(r, "n_views", 0),
+            "completed": getattr(r, "n_completed", 0),
         }
 
     def validate(self, data):

@@ -6,6 +6,7 @@ urlpatterns = [
     path("reels/<slug:slug>/like/", views.LikeView.as_view()),
     path("reels/<slug:slug>/share/", views.ShareView.as_view()),
     path("reels/<slug:slug>/quiz/", views.QuizView.as_view()),
+    path("reels/<slug:slug>/view/", views.ReelViewView.as_view()),
     path("reels/<slug:slug>/comments/", views.CommentList.as_view()),
     path("comments/<int:pk>/", views.CommentDelete.as_view()),
     path("saved/", views.SaveView.as_view()),

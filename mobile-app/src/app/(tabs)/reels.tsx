@@ -18,6 +18,7 @@ import { usePressGuard } from '@/lib/pressGuard';
 import { useApp } from '@/store/AppStore';
 import { useContent } from '@/store/ContentStore';
 import { useLayout } from '@/layout/useLayout';
+import { useWatchTracker } from '@/reels/useWatchTracker';
 import { brand, font, radius, routeCode, ticketFor } from '@/theme/tokens';
 
 type IonName = React.ComponentProps<typeof Ionicons>['name'];
@@ -101,6 +102,7 @@ export default function Reels() {
               height={height}
               // Only reels next to the one on screen hold a player.
               near={Math.abs(index - active) <= 1}
+              current={focused && index === active}
               playing={focused && index === active && !quizFor && !commentsFor}
               muted={muted}
               onQuiz={() => setQuizFor(item)}
@@ -200,7 +202,7 @@ function RailButton({ icon, label, a11y, selected, onPress, guard = false, child
   );
 }
 
-function ReelItem({ reel, height, near, playing, muted, onQuiz, onComments }: { reel: Reel; height: number; near: boolean; playing: boolean; muted: boolean; onQuiz: () => void; onComments: () => void }) {
+function ReelItem({ reel, height, near, current, playing, muted, onQuiz, onComments }: { reel: Reel; height: number; near: boolean; current: boolean; playing: boolean; muted: boolean; onQuiz: () => void; onComments: () => void }) {
   const { state } = useApp();
   const t = useT();
   const reduced = useReducedMotion();
@@ -217,6 +219,7 @@ function ReelItem({ reel, height, near, playing, muted, onQuiz, onComments }: { 
   const liked = !!state.liked[reel.id];
   const saved = !!state.saved[`r:${reel.id}`];
   const live = playing && !paused;
+  useWatchTracker(reel.id, current, live, toSeconds(reel.duration) * 1000, flag('reel_watch_tracking'));
 
   // Heart burst where the double tap landed, and a pop on the rail heart when it turns red.
   const burst = useState(() => new Animated.Value(0))[0];

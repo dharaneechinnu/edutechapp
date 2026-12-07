@@ -4,6 +4,7 @@ from django.db.models import Avg, Count, ExpressionWrapper, F, FloatField, Integ
 from django.db.models.functions import Coalesce, TruncDate
 from django.utils import timezone
 from rest_framework import mixins, parsers, viewsets
+from rest_framework.decorators import action
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -18,7 +19,7 @@ from security.services import audit
 from security.sms import PROVIDERS
 from security.views import revoke_all
 from content.models import Course, ExerciseSet, Lesson, Note, Notification, Reel, Video
-from engagement.models import Attempt, Comment, LessonDone, Like, NoteRead, NotificationRead, QuizAnswer, Save, Share, VideoProgress
+from engagement.models import Attempt, Comment, LessonDone, Like, NoteRead, NotificationRead, QuizAnswer, ReelView, Save, Share, VideoProgress
 
 from . import serializers as s
 from .permissions import CmsArea
@@ -80,11 +81,78 @@ class ReelViewSet(Staff, viewsets.ModelViewSet):
             n_comments=sub_count(Comment.objects.filter(reel=ref, is_hidden=False), "reel"),
             n_answers=sub_count(QuizAnswer.objects.filter(reel=ref), "reel"),
             n_correct=sub_count(QuizAnswer.objects.filter(reel=ref, correct=True), "reel"),
+            n_views=sub_count(ReelView.objects.filter(reel=ref), "reel"),
+            n_completed=sub_count(ReelView.objects.filter(reel=ref, completed=True), "reel"),
         )
         q = self.request.query_params.get("q")
         qs = qs.filter(Q(title__icontains=q) | Q(topic__icontains=q)) if q else qs
         sort = self.request.query_params.get("sort")
-        return qs.order_by({"likes": "-n_likes", "shares": "-n_shares", "comments": "-n_comments"}.get(sort, "-created"))
+        return qs.order_by({"likes": "-n_likes", "shares": "-n_shares", "comments": "-n_comments", "views": "-n_views"}.get(sort, "-created"))
+
+    @action(detail=False, methods=["get"])
+    def analytics(self, request):
+        """Reels overview: totals, a daily trend, top reels, latest activity."""
+        try:
+            days = max(7, min(90, int(request.query_params.get("days", 14))))
+        except ValueError:
+            days = 14
+        today = timezone.localdate()
+        start = today - timedelta(days=days - 1)
+        since = timezone.make_aware(timezone.datetime.combine(start, timezone.datetime.min.time()))
+
+        def series(qs):
+            rows = qs.filter(created__gte=since).annotate(d=TruncDate("created")).values("d").annotate(c=Count("pk"))
+            by_day = {r["d"]: r["c"] for r in rows}
+            return [by_day.get(start + timedelta(days=i), 0) for i in range(days)]
+
+        views = ReelView.objects.all()
+        comments = Comment.objects.filter(is_hidden=False)
+        recent_views = views.filter(created__gte=since)
+        watch = recent_views.aggregate(avg=Avg("watched_ms"), n=Count("pk"), done=Count("pk", filter=Q(completed=True)))
+        viewers = recent_views.exclude(user=None).values("user").distinct().count() + (
+            recent_views.filter(user=None).exclude(device="").values("device").distinct().count()
+        )
+        top = sorted(
+            self.get_queryset().filter(is_published=True),
+            key=lambda r: (r.n_views, r.n_likes, r.n_comments),
+            reverse=True,
+        )[:5]
+
+        def who(u):
+            return (u.name or u.phone[-4:].rjust(len(u.phone), "•")) if u else "Someone"
+
+        activity = sorted(
+            [{"kind": "like", "reel": x.reel.title, "who": who(x.user), "at": x.created} for x in Like.objects.select_related("user", "reel").order_by("-created")[:8]]
+            + [{"kind": "comment", "reel": x.reel.title, "who": who(x.user), "at": x.created, "text": x.text[:80]} for x in comments.select_related("user", "reel")[:8]]
+            + [{"kind": "share", "reel": x.reel.title, "who": who(x.user), "at": x.created} for x in Share.objects.select_related("user", "reel").order_by("-created")[:8]],
+            key=lambda a: a["at"],
+            reverse=True,
+        )[:10]
+        return Response({
+            "days": [(start + timedelta(days=i)).isoformat() for i in range(days)],
+            "totals": {
+                "reels": Reel.objects.count(),
+                "live": Reel.objects.filter(is_published=True).count(),
+                "views": views.count(),
+                "likes": Like.objects.count(),
+                "saves": Save.objects.filter(key__startswith="r:").count(),
+                "shares": Share.objects.count(),
+                "comments": comments.count(),
+            },
+            "period": {
+                "views": watch["n"],
+                "viewers": viewers,
+                "avg_watch_ms": round(watch["avg"] or 0),
+                "completion": round(100 * watch["done"] / watch["n"]) if watch["n"] else None,
+            },
+            "series": {"views": series(views), "likes": series(Like.objects), "shares": series(Share.objects), "comments": series(comments)},
+            "top": [
+                {"id": r.id, "slug": r.slug, "title": r.title, "course": r.course.title, "views": r.n_views, "likes": r.n_likes, "comments": r.n_comments,
+                 "completion": round(100 * r.n_completed / r.n_views) if r.n_views else None}
+                for r in top
+            ],
+            "activity": activity,
+        })
 
     def list(self, request, *args, **kwargs):
         resp = super().list(request, *args, **kwargs)
