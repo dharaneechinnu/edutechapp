@@ -1,7 +1,7 @@
 import { ArrowUpDown, BookOpen, FileText, ImagePlus, PlayCircle, Plus, Zap } from 'lucide-react'
 import { Fragment, useState } from 'react'
 import { api, type Course, type Language, type LessonRow, type ModuleRow, type Options, type Tr } from '../api/client'
-import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, RowTools, Seg, Spinner, Status, StringList, PublishPanel, SearchBox, StatusTiles } from '../components/ui'
+import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, RowTools, Seg, Spinner, Status, StringList, PublishPanel, SearchBox, StatusTiles, type Pager } from '../components/ui'
 import { useDirty } from '../hooks/useDirty'
 import { byStatus, move, openRow, plural, slugify, type StatusFilter } from '../lib/utils'
 import { useToast } from '../lib/toast'
@@ -65,6 +65,12 @@ export default function Courses() {
   const [reordering, setReordering] = useState(false)
   const term = q.trim().toLowerCase()
   const shown = byStatus(data ?? [], status).filter((c) => !term || `${c.title} ${c.tag} ${c.level}`.toLowerCase().includes(term))
+
+  // Previous / next in the list as it is filtered and sorted now.
+  const pagerFor = (e: Partial<Course>): Pager | undefined => {
+    const at = e.id ? shown.findIndex((x) => x.id === e.id) : -1
+    return at < 0 ? undefined : { index: at, total: shown.length, onGo: (step) => setEditing(shown[at + step]) }
+  }
 
   return (
     <>
@@ -210,6 +216,8 @@ export default function Courses() {
       ) : null}
       {editing ? (
         <CourseForm
+          key={editing.id ?? 'new'}
+          pager={pagerFor(editing)}
           readOnly={!canWrite}
           initial={editing}
           opts={opts}
@@ -225,7 +233,7 @@ export default function Courses() {
   )
 }
 
-function CourseForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Partial<Course>; opts: Options | null; onClose: () => void; onSaved: () => void; readOnly?: boolean }) {
+function CourseForm({ initial, opts, onClose, onSaved, readOnly, pager }: { pager?: Pager; initial: Partial<Course>; opts: Options | null; onClose: () => void; onSaved: () => void; readOnly?: boolean }) {
   const toast = useToast()
   const isNew = !initial.id
   const [c, setC] = useState<Partial<Course>>(structuredClone(initial))
@@ -304,6 +312,7 @@ function CourseForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Pa
   const canSave = !(busy || missing.length > 0)
   return (
     <Drawer
+      pager={pager}
       aside={<PublishPanel live={!!c.is_published} onChange={(v) => set({ is_published: v })} meta={[{ label: 'ID', value: <span className="mono">{c.slug || 'Made from the title'}</span> }, { label: 'Lessons', value: modules.reduce((n, m) => n + m.lessons.length, 0) }, ...(c.stats ? [{ label: 'Learners', value: c.stats.learners }, { label: 'Reels', value: c.stats.reels }] : [])]} />}
       dirty={dirty}
       onSave={canSave ? save : undefined}

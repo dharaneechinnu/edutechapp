@@ -2664,3 +2664,19 @@ details.more summary {
   cursor: default;
   background: none;
 }
+
+/* ---------- editor pager (previous / next record) ---------- */
+.pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 4px;
+  margin-right: var(--s-2);
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.pager .small {
+  min-width: 52px;
+  text-align: center;
+}

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowUp, Check, MessageCircle, Plus, Search, Share2, ThumbsUp, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, ChevronUp, MessageCircle, Plus, Search, Share2, ThumbsUp, Trash2, X } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 import { EditorBar } from '../lib/editorBar'
@@ -125,6 +125,8 @@ export function DrawerCancel({ label = 'Cancel' }: { label?: string }) {
   )
 }
 
+export type Pager = { index: number; total: number; onGo: (step: -1 | 1) => void }
+
 /**
  * Full-page edit view, the standard CMS pattern (Strapi, Payload, Shopify):
  * the top bar's breadcrumb ends in the item, the page head holds the title and
@@ -139,6 +141,7 @@ export function Drawer({
   dirty,
   onSave,
   aside,
+  pager,
 }: {
   title: ReactNode
   onClose: () => void
@@ -152,17 +155,30 @@ export function Drawer({
   onSave?: () => void
   /** Right-hand sidebar: status, publishing, details. */
   aside?: ReactNode
+  /** Previous / next record in the list the editor was opened from. Alt+↑ / Alt+↓. */
+  pager?: Pager
 }) {
   const { pathname } = useLocation()
   const parent = matchRoute(pathname)
   const setBar = useContext(EditorBar)
-  const [asking, setAsking] = useState(false)
+  // What to do once unsaved changes are discarded (close, or move to another record).
+  const [asking, setAsking] = useState<null | (() => void)>(null)
   const panel = useRef<HTMLElement>(null)
-  const guard = useRef({ dirty: false, onSave, onClose, asking })
+  const guard = useRef({ dirty: false, onSave, onClose, asking: !!asking, pager })
   useEffect(() => {
-    guard.current = { dirty: !!dirty && !readOnly, onSave: readOnly ? undefined : onSave, onClose, asking }
+    guard.current = { dirty: !!dirty && !readOnly, onSave: readOnly ? undefined : onSave, onClose, asking: !!asking, pager }
   })
-  const close = useCallback(() => (guard.current.dirty ? setAsking(true) : guard.current.onClose()), [])
+  const leave = useCallback((then: () => void) => (guard.current.dirty ? setAsking(() => then) : then()), [])
+  const close = useCallback(() => leave(() => guard.current.onClose()), [leave])
+  const go = useCallback(
+    (step: -1 | 1) => {
+      const p = guard.current.pager
+      if (!p) return
+      const to = p.index + step
+      if (to >= 0 && to < p.total) leave(() => p.onGo(step))
+    },
+    [leave],
+  )
   const unsaved = !!dirty && !readOnly
   // A title cleared while editing still needs a heading and a breadcrumb.
   const heading = typeof title === 'string' && !title.trim() ? 'Untitled' : title
@@ -182,6 +198,10 @@ export function Drawer({
     const onKey = (e: KeyboardEvent) => {
       if (guard.current.asking || document.querySelector('.dialog, .cmd')) return
       if (e.key === 'Escape') close()
+      else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+        e.preventDefault()
+        go(e.key === 'ArrowUp' ? -1 : 1)
+      }
       else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
         e.preventDefault()
         guard.current.onSave?.()
@@ -212,6 +232,19 @@ export function Drawer({
           </button>
           <h1 className="editor-title grow truncate">{heading}</h1>
           {unsaved ? <span className="pill orange">Unsaved</span> : null}
+          {pager && pager.total > 1 ? (
+            <div className="pager" role="group" aria-label="Move through the list">
+              <button type="button" className="icon-btn" disabled={pager.index <= 0} onClick={() => go(-1)} aria-label="Previous" title="Previous (Alt+↑)">
+                <ChevronUp size={17} />
+              </button>
+              <span className="small muted num">
+                {pager.index + 1} of {pager.total}
+              </span>
+              <button type="button" className="icon-btn" disabled={pager.index >= pager.total - 1} onClick={() => go(1)} aria-label="Next" title="Next (Alt+↓)">
+                <ChevronDown size={17} />
+              </button>
+            </div>
+          ) : null}
           <div className="editor-actions">{actions}</div>
         </header>
         <div className={`editor-body ${aside ? 'has-aside' : ''}`}>
@@ -229,10 +262,11 @@ export function Drawer({
           action="Discard"
           cancel="Keep editing"
           onYes={() => {
-            setAsking(false)
-            onClose()
+            const then = asking
+            setAsking(null)
+            then()
           }}
-          onNo={() => setAsking(false)}
+          onNo={() => setAsking(null)}
         />
       ) : null}
     </DrawerClose.Provider>

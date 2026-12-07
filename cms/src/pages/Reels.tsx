@@ -1,7 +1,7 @@
 import { Bookmark, CheckCircle2, Film, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { api, type Options, type Reel } from '../api/client'
-import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, RowTools, SearchBox, Seg, Spinner, Status, PublishPanel, StatusTiles } from '../components/ui'
+import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, RowTools, SearchBox, Seg, Spinner, Status, PublishPanel, StatusTiles, type Pager } from '../components/ui'
 import { useDirty } from '../hooks/useDirty'
 import { openRow, slugify, byStatus, type StatusFilter } from '../lib/utils'
 import { useToast } from '../lib/toast'
@@ -43,6 +43,12 @@ export default function Reels() {
     const term = q.trim().toLowerCase()
     return byStatus(data ?? [], status).filter((r) => !term || `${r.title} ${r.topic} ${r.course_title}`.toLowerCase().includes(term))
   }, [data, q, status])
+
+  // Previous / next in the list as it is filtered and sorted now.
+  const pagerFor = (e: Partial<Reel>): Pager | undefined => {
+    const at = e.id ? rows.findIndex((x) => x.id === e.id) : -1
+    return at < 0 ? undefined : { index: at, total: rows.length, onGo: (step) => setEditing(rows[at + step]) }
+  }
 
   return (
     <>
@@ -173,6 +179,8 @@ export default function Reels() {
 
       {editing ? (
         <ReelForm
+          key={editing.id ?? 'new'}
+          pager={pagerFor(editing)}
           readOnly={!canWrite}
           initial={editing}
           opts={opts}
@@ -187,7 +195,7 @@ export default function Reels() {
   )
 }
 
-function ReelForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Partial<Reel>; opts: Options | null; onClose: () => void; onSaved: () => void; readOnly?: boolean }) {
+function ReelForm({ initial, opts, onClose, onSaved, readOnly, pager }: { pager?: Pager; initial: Partial<Reel>; opts: Options | null; onClose: () => void; onSaved: () => void; readOnly?: boolean }) {
   const toast = useToast()
   const [r, setR] = useState<Partial<Reel>>({ ...initial, quiz_options: initial.quiz_options?.length ? initial.quiz_options : ['', ''] })
   const dirty = useDirty(r)
@@ -228,6 +236,7 @@ function ReelForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Part
   const canSave = !(busy || !r.title?.trim() || !r.course)
   return (
     <Drawer
+      pager={pager}
       aside={<PublishPanel live={!!r.is_published} onChange={(v) => set({ is_published: v })} meta={[{ label: 'ID', value: <span className="mono">{r.slug || 'Made from the title'}</span> }]} />}
       dirty={dirty}
       onSave={canSave ? save : undefined}

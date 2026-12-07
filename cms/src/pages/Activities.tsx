@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { api, type Exercise, type Options, type Question } from '../api/client'
 import { uploadBundle, type PendingBundle } from '../api/bundleUpload'
 import { BundleEditor } from '../components/BundleEditor'
-import { Confirm, Drawer, DrawerCancel, Empty, Field, RowTools, Spinner, Status, StringList, PublishPanel, SearchBox, StatusTiles } from '../components/ui'
+import { Confirm, Drawer, DrawerCancel, Empty, Field, RowTools, Spinner, Status, StringList, PublishPanel, SearchBox, StatusTiles, type Pager } from '../components/ui'
 import { useDirty } from '../hooks/useDirty'
 import { move, openRow, plural, slugify, byStatus, type StatusFilter } from '../lib/utils'
 import { useToast } from '../lib/toast'
@@ -35,6 +35,12 @@ export default function Activities() {
         (!type || e.type === type),
     )
   }, [data, q, status, course, type])
+
+  // Previous / next in the list as it is filtered and sorted now.
+  const pagerFor = (e: Partial<Exercise>): Pager | undefined => {
+    const at = e.id ? rows.findIndex((x) => x.id === e.id) : -1
+    return at < 0 ? undefined : { index: at, total: rows.length, onGo: (step) => setEditing(rows[at + step]) }
+  }
 
   return (
     <>
@@ -131,6 +137,8 @@ export default function Activities() {
       </div>
       {editing ? (
         <ActivityForm
+          key={editing.id ?? 'new'}
+          pager={pagerFor(editing)}
           readOnly={!canWrite}
           initial={editing}
           opts={opts}
@@ -145,7 +153,7 @@ export default function Activities() {
   )
 }
 
-function ActivityForm({ initial, opts, onClose, onSaved, readOnly }: { initial: Partial<Exercise>; opts: Options | null; onClose: () => void; onSaved: () => void; readOnly?: boolean }) {
+function ActivityForm({ initial, opts, onClose, onSaved, readOnly, pager }: { pager?: Pager; initial: Partial<Exercise>; opts: Options | null; onClose: () => void; onSaved: () => void; readOnly?: boolean }) {
   const toast = useToast()
   const [e, setE] = useState<Partial<Exercise>>(structuredClone(initial))
   const isNew = !e.id
@@ -198,6 +206,7 @@ function ActivityForm({ initial, opts, onClose, onSaved, readOnly }: { initial: 
   const canSave = !(busy || !e.title?.trim() || (!web && !qs.length))
   return (
     <Drawer
+      pager={pager}
       aside={<PublishPanel live={!!e.is_published} onChange={(v) => set({ is_published: v })} meta={[{ label: 'ID', value: <span className="mono">{e.slug || 'Made from the title'}</span> }]} />}
       dirty={dirty}
       onSave={canSave ? save : undefined}
