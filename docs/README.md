@@ -5,7 +5,8 @@ Curiomate is a mobile and web app for people learning to code and starting tech 
 | Guide | For | Status |
 | --- | --- | --- |
 | [Feature flags](feature-flags.md) | Turning app features on or off without a release | In `main` |
-| [CMS guide](cms-guide.md) | Editing safely, keyboard shortcuts, roles, phone use | PR #2 |
+| [CMS guide](cms-guide.md) | Layout and search, editing safely, keyboard shortcuts, roles, phone use | PR #2, CMS layout PR |
+| [CMS UX](cms-ux.md) | What changed in the CMS experience and why, the UX review findings, impeccable tooling | CMS layout PR #12 |
 | [In-app messages](in-app-messages.md) | Popups, banners and full pages controlled from the CMS | PR #3 |
 | [Interactive activities](interactive-activities.md) | Coding exercises in HTML, CSS and JS, played in the app's WebView | PR #4 |
 | [Cohorts](cohorts.md) | Batches of learners taking a course together: join codes, live sessions, updates, leaderboard | Cohorts PR |

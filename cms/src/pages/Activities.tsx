@@ -3,12 +3,13 @@ import { useState } from 'react'
 import { api, type Exercise, type Options, type Question } from '../api'
 import { uploadBundle, type PendingBundle } from '../bundleUpload'
 import { BundleEditor } from '../components/BundleEditor'
-import { Confirm, Drawer, DrawerCancel, Empty, Field, RowTools, Spinner, Status, StringList, Switch } from '../components/ui'
+import { Confirm, Drawer, DrawerCancel, Empty, Field, RowTools, Spinner, Status, StringList, PublishPanel, StatusTabs } from '../components/ui'
 import { useDirty } from '../useDirty'
-import { move, openRow, plural, slugify } from '../lib'
+import { move, openRow, plural, slugify, byStatus, type StatusFilter } from '../lib'
 import { useToast } from '../toast'
 import { useCan } from '../useSession'
 import { useData } from '../useData'
+import { PageTitle } from '../components/Layout'
 
 const TYPE_PILL = { quiz: 'purple', code: 'orange', cards: 'blue', web: 'live' } as const
 const TYPE_LABEL = { quiz: 'Quiz', code: 'Code', cards: 'Cards', web: 'Interactive' } as const
@@ -18,19 +19,21 @@ const blank: Partial<Exercise> = { slug: '', title: '', type: 'quiz', meta: '', 
 export default function Activities() {
   const canWrite = useCan('content', true)
   const { data, error, reload } = useData<Exercise[]>('/cms/exercises/')
+  const [status, setStatus] = useState<StatusFilter>('all')
   const { data: opts } = useData<Options>('/cms/options/')
   const [editing, setEditing] = useState<Partial<Exercise> | null>(null)
 
   return (
     <>
       <div className="page-head">
-        <h1>Activities</h1>
+        <PageTitle>Activities</PageTitle>
         {canWrite ? (
         <button className="btn" onClick={() => setEditing(blank)}>
           <Plus size={17} /> New activity
         </button>
         ) : null}
       </div>
+      {data && data.length ? <StatusTabs items={data} value={status} onChange={setStatus} /> : null}
       <div className="card">
         {error ? <div className="error-box">{error}</div> : !data ? <Spinner /> : data.length === 0 ? (
           <Empty icon={<Zap size={30} />} title="No activities yet" />
@@ -48,7 +51,7 @@ export default function Activities() {
                 </tr>
               </thead>
               <tbody>
-                {data.map((e) => (
+                {byStatus(data, status).map((e) => (
                   <tr key={e.id} {...openRow(() => setEditing(e))}>
                     <td>
                       <div style={{ fontWeight: 600 }}>{e.title}</div>
@@ -148,10 +151,10 @@ function ActivityForm({ initial, opts, onClose, onSaved, readOnly }: { initial: 
   const canSave = !(busy || !e.title?.trim() || (!web && !qs.length))
   return (
     <Drawer
+      aside={<PublishPanel live={!!e.is_published} onChange={(v) => set({ is_published: v })} meta={[{ label: 'ID', value: <span className="mono">{e.slug || 'Made from the title'}</span> }]} />}
       dirty={dirty}
       onSave={canSave ? save : undefined}
       readOnly={readOnly}
-      wide
       title={isNew ? 'New activity' : e.title}
       onClose={onClose}
       footer={
@@ -184,10 +187,6 @@ function ActivityForm({ initial, opts, onClose, onSaved, readOnly }: { initial: 
           ))}
         </div>
       ) : null}
-      <div className="row" style={{ justifyContent: 'space-between' }}>
-        <span style={{ fontWeight: 600 }}>Show in app</span>
-        <Switch checked={!!e.is_published} onChange={(v) => set({ is_published: v })} label="Show in app" />
-      </div>
       <Field label="Title">
         <input className="input" value={e.title} maxLength={80} onChange={(x) => set({ title: x.target.value, ...(isNew ? { slug: slugify(x.target.value) } : {}) })} />
       </Field>

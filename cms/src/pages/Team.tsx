@@ -7,6 +7,7 @@ import { fmtDate, openRow } from '../lib'
 import { useSession } from '../useSession'
 import { useToast } from '../toast'
 import { useData } from '../useData'
+import { PageTitle } from '../components/Layout'
 
 const ROLE_INFO: { role: Role; c: string; can: string; who: string }[] = [
   { role: 'super_admin', c: '#e6261f', can: 'Everything, plus Django admin', who: 'Made in Django admin only' },
@@ -31,7 +32,7 @@ export default function Team() {
   return (
     <>
       <div className="page-head">
-        <h1>Team</h1>
+        <PageTitle>Team</PageTitle>
         {me.can_create.length ? (
           <button className="btn" onClick={() => setEditing('new')}>
             <Plus size={17} /> Add team member

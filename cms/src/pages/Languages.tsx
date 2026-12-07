@@ -5,6 +5,7 @@ import { Drawer, DrawerCancel, Field, Spinner, Switch } from '../components/ui'
 import { useDirty } from '../useDirty'
 import { useToast } from '../toast'
 import { useData } from '../useData'
+import { PageTitle } from '../components/Layout'
 
 export default function Languages() {
   const toast = useToast()
@@ -25,7 +26,7 @@ export default function Languages() {
   return (
     <>
       <div className="page-head">
-        <h1>Languages</h1>
+        <PageTitle>Languages</PageTitle>
         <button className="btn" onClick={() => setAdding(true)}>
           <Plus size={17} /> Add language
         </button>
