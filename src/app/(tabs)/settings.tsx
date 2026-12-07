@@ -10,6 +10,7 @@ import { images } from '@/data/images';
 import { useActions } from '@/store/actions';
 import { useContent } from '@/store/ContentStore';
 import { useApp, useStreak, type ThemePref } from '@/store/AppStore';
+import { NARROW } from '@/layout/useLayout';
 import { brand, font } from '@/theme/tokens';
 
 export default function Settings() {

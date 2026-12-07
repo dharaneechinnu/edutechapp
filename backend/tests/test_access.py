@@ -1,3 +1,4 @@
+import os
 """Per-person access: each area is No access, View or Admin on top of the role's defaults."""
 
 from django.core.cache import cache
@@ -14,7 +15,7 @@ from .test_roles import PW, make
 class AccessTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed_demo", "--no-activity", verbosity=0, stdout=open("/dev/null", "w"))
+        call_command("seed_demo", "--no-activity", verbosity=0, stdout=open(os.devnull, "w"))
         cls.admin = make("a@x.io", ADMIN)
         cls.editor = make("e@x.io", CONTENT_ADMIN)
         cls.viewer = make("v@x.io", CONTENT_VIEWER)

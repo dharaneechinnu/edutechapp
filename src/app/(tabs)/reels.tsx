@@ -17,6 +17,7 @@ import { useActions } from '@/store/actions';
 import { usePressGuard } from '@/lib/pressGuard';
 import { useApp } from '@/store/AppStore';
 import { useContent } from '@/store/ContentStore';
+import { useLayout } from '@/layout/useLayout';
 import { brand, font, radius, routeCode, ticketFor } from '@/theme/tokens';
 
 type IonName = React.ComponentProps<typeof Ionicons>['name'];
@@ -77,7 +78,8 @@ export default function Reels() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#000' }} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
+    <View style={{ flex: 1, backgroundColor: '#000' }}>
+    <View style={wide ? { flex: 1, width: Math.min(winHeight * (9 / 16), 560), alignSelf: 'center' } : { flex: 1 }} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
       {focused ? <StatusBar style="light" /> : null}
       {height > 0 && list.length > 0 ? (
         <FlatList

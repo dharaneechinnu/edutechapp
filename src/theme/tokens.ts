@@ -19,6 +19,8 @@ export const brand = {
   red: '#C8322A',
   white: '#FFFFFF',
   ink: '#14171A',
+  /** Light page ground behind framed screens (sign-in frame, sidebar sheets). */
+  paper: '#F4F6F5',
 } as const;
 
 /** Fare-ticket colours, one per track. `on` is the text drawn on `fill` (AA or better). */
@@ -145,6 +147,10 @@ export const font = {
   displayMedium: 'MuktaMalar_700Bold',
   led: 'Doto_900Black',
   mono: 'monospace',
+  /** Labels and buttons (shared name with the layout screens). */
+  label: 'MuktaMalar_600SemiBold',
+  /** Codes, OTP digits and inline code. */
+  code: 'monospace',
 };
 
 export const radius = { sm: 8, md: 12, lg: 14, xl: 16, pill: 999 };

@@ -1,3 +1,4 @@
+import os
 """Cohorts: joining, capacity, members-only detail, leaderboard privacy, sessions, updates and CMS roles."""
 
 from datetime import timedelta
@@ -20,7 +21,7 @@ from tests.test_roles import PW, make
 class CohortTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed_demo", "--no-activity", verbosity=0, stdout=open("/dev/null", "w"))
+        call_command("seed_demo", "--no-activity", verbosity=0, stdout=open(os.devnull, "w"))
         cls.editor = make("coh-editor@x.io", CONTENT_ADMIN)
         cls.viewer = make("coh-viewer@x.io", CONTENT_VIEWER)
 

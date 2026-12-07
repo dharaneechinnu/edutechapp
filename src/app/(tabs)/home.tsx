@@ -8,6 +8,7 @@ import { currentLesson, type Course, type Lesson } from '@/data/content';
 import { useContent } from '@/store/ContentStore';
 import { lessonHref, lessonVerb } from '@/store/lessonRoute';
 import { useApp, useStreak } from '@/store/AppStore';
+import { useLayout } from '@/layout/useLayout';
 import { brand, font, radius, routeCode, ticketFor } from '@/theme/tokens';
 
 
