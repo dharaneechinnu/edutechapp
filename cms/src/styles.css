@@ -2308,3 +2308,37 @@ details.more summary {
   border-top: 1px solid var(--line-soft);
   color: var(--muted);
 }
+
+/* ---------- team access ---------- */
+.access-list {
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.access-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+}
+.access-row + .access-row {
+  border-top: 1px solid var(--line-soft);
+}
+.access-row .seg {
+  flex: none;
+}
+.seg button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+@media (max-width: 640px) {
+  .access-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+}
+.switch:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

@@ -43,6 +43,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_demo = models.BooleanField(default=False, help_text="Created by a demo account login")
     # Staff only. Empty = learner. Super admin is set from Django admin / createsuperuser.
     role = models.CharField(max_length=20, choices=ROLES, blank=True, db_index=True)
+    access = models.JSONField(default=dict, blank=True, help_text="Staff only: per-area changes to the role's access, e.g. {\"learners\": \"view\"}")
     must_change_password = models.BooleanField(default=False, help_text="Asked to set a new password at next CMS login")
     created_by = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     xp = models.PositiveIntegerField(default=0)
