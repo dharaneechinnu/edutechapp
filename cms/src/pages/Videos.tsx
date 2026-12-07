@@ -7,6 +7,7 @@ import { openRow, slugify } from '../lib'
 import { useToast } from '../toast'
 import { useCan } from '../useSession'
 import { useData } from '../useData'
+import { PageTitle } from '../components/Layout'
 
 export default function Videos() {
   const canWrite = useCan('content', true)
@@ -17,7 +18,7 @@ export default function Videos() {
   return (
     <>
       <div className="page-head">
-        <h1>Videos</h1>
+        <PageTitle>Videos</PageTitle>
         {canWrite ? (
         <button className="btn" onClick={() => setEditing({ slug: '', title: '', duration: '5:00', video_url: '', course: opts?.courses[0]?.slug, is_published: true, order: 0 })}>
           <Plus size={17} /> New video

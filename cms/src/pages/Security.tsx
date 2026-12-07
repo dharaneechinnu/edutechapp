@@ -5,6 +5,7 @@ import { Seg, Spinner } from '../components/ui'
 import { useToast } from '../toast'
 import { useData } from '../useData'
 import { Pager } from './Learners'
+import { PageTitle } from '../components/Layout'
 
 const BAD = new Set(['otp_bad', 'otp_send_failed', 'locked', 'staff_bad', 'disabled'])
 const ADMIN_BASE = (import.meta.env.VITE_ADMIN_URL ?? '/admin/').replace(/\/?$/, '/')
@@ -34,8 +35,8 @@ export default function Security() {
 
   return (
     <div className="stack" style={{ gap: 16 }}>
-      <div className="page-head" style={{ marginBottom: 0 }}>
-        <h1>Login & security</h1>
+      <div className="page-head">
+        <PageTitle>Login &amp; security</PageTitle>
       </div>
 
       <div className="grid grid-2" style={{ alignItems: 'start' }}>

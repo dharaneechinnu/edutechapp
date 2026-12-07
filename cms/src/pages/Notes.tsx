@@ -7,6 +7,7 @@ import { move, openRow, slugify } from '../lib'
 import { useToast } from '../toast'
 import { useCan } from '../useSession'
 import { useData } from '../useData'
+import { PageTitle } from '../components/Layout'
 
 type Section = Note['sections'][number]
 const TINT = { blue: 'blue', orange: 'orange', purple: 'purple' } as const
@@ -20,7 +21,7 @@ export default function Notes() {
   return (
     <>
       <div className="page-head">
-        <h1>Notes</h1>
+        <PageTitle>Notes</PageTitle>
         {canWrite ? (
           <button
             className="btn"

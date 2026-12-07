@@ -2,6 +2,26 @@
 
 The CMS is where the Curiomate team builds lessons for people learning to code: courses (C++ & DSA, Python, SQL, full-stack web, AI engineering), reels, practice sets, notes and videos. This page covers how editing works. The list of pages is in [`cms/README.md`](../cms/README.md).
 
+## Layout
+
+The CMS follows the layout most admin tools use (Stripe, Linear, Vercel), so new team members find their way without training.
+
+| Area | What it does |
+| --- | --- |
+| **Sidebar** | Pages in five groups: Overview, Content, People, Engagement, Settings. You only see the pages your role can open. Your name is at the bottom; click it for the theme (light, dark, auto) and **Log out** |
+| **Top bar** | Where you are (`Content › Courses`), the sidebar button and **Search** |
+| **Page header** | The page name, one line on what the page is for, and the main action (like **New course**) on the right |
+
+Shortcuts:
+
+| Keys | Action |
+| --- | --- |
+| `Ctrl` + `K` (`⌘` + `K` on a Mac) | Search: type part of a page name and press `Enter` |
+| `[` | Collapse the sidebar to icons, or expand it again. The CMS remembers your choice |
+| `Esc` | Close search, a menu or an editor |
+
+Look and feel: neutral greys, ink buttons, and vermilion only to mark where you are and which field has focus. The same brand as the learner app ([design.md](design.md)). It uses your computer's own interface font, the usual choice for admin tools: it loads instantly and looks native.
+
 ## Editing
 
 - **Open:** click a row or a course card, or move to a row with `Tab` and press `Enter`.
@@ -22,7 +42,7 @@ The CMS is where the Curiomate team builds lessons for people learning to code: 
 
 ## On a phone
 
-- The ☰ button at the top opens the full menu.
+- The ☰ button in the top bar opens the full menu; picking a page closes it.
 - Tables show the important numbers (likes, status, scores) under each title, with no sideways scrolling.
 
 ## Comments

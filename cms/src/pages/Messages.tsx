@@ -9,6 +9,7 @@ import { useToast } from '../toast'
 import { useCan } from '../useSession'
 import { useData } from '../useData'
 import { useDirty } from '../useDirty'
+import { PageTitle } from '../components/Layout'
 
 const STYLES: { value: InAppMessage['style']; label: string; hint: string }[] = [
   { value: 'popup', label: 'Popup', hint: 'A card in the middle of the screen' },
@@ -79,7 +80,7 @@ export default function Messages() {
   return (
     <>
       <div className="page-head">
-        <h1>In-app messages</h1>
+        <PageTitle>In-app messages</PageTitle>
         {canWrite ? (
           <button className="btn" onClick={() => setEditing(blank)}>
             <Plus size={17} /> New message

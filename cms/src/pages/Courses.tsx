@@ -7,6 +7,7 @@ import { move, plural, slugify } from '../lib'
 import { useToast } from '../toast'
 import { useCan } from '../useSession'
 import { useData } from '../useData'
+import { PageTitle } from '../components/Layout'
 
 const LEVELS = ['Beginner', 'Beginner to pro', 'Intermediate', 'Advanced']
 const TYPE_ICON = { video: PlayCircle, doc: FileText, activity: Zap }
@@ -58,7 +59,7 @@ export default function Courses() {
   return (
     <>
       <div className="page-head">
-        <h1>Courses</h1>
+        <PageTitle>Courses</PageTitle>
         {canWrite ? (
         <button className="btn" onClick={() => setEditing(blank)}>
           <Plus size={17} /> New course
