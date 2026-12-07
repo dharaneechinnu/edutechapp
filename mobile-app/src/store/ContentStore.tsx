@@ -2,11 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ImageSourcePropType } from 'react-native';
 import { router } from '@/lib/router';
-import { hasApi, isAuthed, loadDeviceId, loadTokens, session, setRequestLanguage } from '@/api/client';
+import { hasApi, isAuthed, loadSession, session, setRequestLanguage } from '@/api/client';
 import { api, type AppLanguage, type Bootstrap, type InAppMessage } from '@/api/endpoints';
 import * as sample from '@/data/content';
 import type { Course, ExerciseSet, Note, Notif, Reel, Video } from '@/data/content';
 import { images } from '@/data/images';
+import { useFlags } from '@/flags/FlagsStore';
 import { useApp } from './AppStore';
 
 export type Content = { courses: Course[]; videos: Video[]; notes: Note[]; reels: Reel[]; exercises: ExerciseSet[]; notifications: Notif[] };
@@ -31,7 +32,7 @@ type Ctx = Content & {
   source: 'sample' | 'cache' | 'live';
   refreshing: boolean;
   refresh: () => Promise<void>;
-  /** Feature flags from the server. Unknown flags use the fallback (on by default). */
+  /** Feature flags (see FlagsStore). Unknown flags use the fallback (on by default). */
   flag: (key: string, fallback?: boolean) => boolean;
   languages: AppLanguage[];
   /** In-app messages for this person (empty without a server). */
@@ -52,6 +53,7 @@ const toMap = (keys: string[]) => Object.fromEntries(keys.map((k) => [k, true]))
 
 export function ContentProvider({ children }: { children: React.ReactNode }) {
   const { update, state, signOut, toast } = useApp();
+  const { flag, applyServerFlags } = useFlags();
 
   // Refresh token refused (expired, logged out everywhere, account turned off): sign out here too.
   useEffect(() => {
@@ -73,7 +75,6 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
   const [content, setContent] = useState<Content>(SAMPLE);
   const [source, setSource] = useState<Ctx['source']>('sample');
   const [refreshing, setRefreshing] = useState(false);
-  const [flags, setFlags] = useState<Record<string, boolean>>({});
   const [languages, setLanguages] = useState<AppLanguage[]>(DEFAULT_LANGUAGES);
   const [messages, setMessages] = useState<InAppMessage[]>([]);
   const started = useRef(false);
@@ -82,11 +83,11 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
     (data: Bootstrap) => {
       const { me, flags: f, languages: langs, lang: _lang, messages: msgs, ...rest } = data;
       setContent(rest);
-      setFlags(f ?? {});
+      if (f) applyServerFlags(f);
       setMessages(msgs ?? []);
       if (langs?.length) setLanguages(langs);
       setSource('live');
-      AsyncStorage.setItem(CACHE_KEY, JSON.stringify({ ...rest, flags: f, languages: langs, messages: msgs ?? [] })).catch(() => {});
+      AsyncStorage.setItem(CACHE_KEY, JSON.stringify({ ...rest, languages: langs, messages: msgs ?? [] })).catch(() => {});
       if (me) {
         update((s) => ({
           name: me.name || s.name,
@@ -105,7 +106,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
         }));
       }
     },
-    [update],
+    [update, applyServerFlags],
   );
 
   const refresh = useCallback(async () => {
@@ -125,13 +126,12 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
     if (!hasApi || started.current) return;
     started.current = true;
     (async () => {
-      await Promise.all([loadTokens(), loadDeviceId()]);
+      await loadSession();
       try {
         const raw = await AsyncStorage.getItem(CACHE_KEY);
         if (raw) {
-          const cached = JSON.parse(raw) as Content & { flags?: Record<string, boolean>; languages?: AppLanguage[]; messages?: InAppMessage[] };
+          const cached = JSON.parse(raw) as Content & { languages?: AppLanguage[]; messages?: InAppMessage[] };
           setContent(cached);
-          setFlags(cached.flags ?? {});
           setMessages(cached.messages ?? []);
           if (cached.languages?.length) setLanguages(cached.languages);
           setSource('cache');
@@ -172,7 +172,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
       source,
       refreshing,
       refresh,
-      flag: (key, fallback = true) => flags[key] ?? fallback,
+      flag,
       languages,
       messages,
       setMessages,
@@ -187,7 +187,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
         return bundledCovers[courseId] ?? images.cover.cpp;
       },
     };
-  }, [content, source, refreshing, refresh, patchReel, patchVideo, flags, languages, messages]);
+  }, [content, source, refreshing, refresh, patchReel, patchVideo, flag, languages, messages]);
 
   return <ContentContext.Provider value={value}>{children}</ContentContext.Provider>;
 }

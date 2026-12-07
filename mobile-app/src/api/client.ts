@@ -62,6 +62,10 @@ export async function loadDeviceId() {
   }
 }
 
+/** Reads the saved sign-in and device id once per launch; every caller shares the same read. */
+let sessionLoad: Promise<void> | null = null;
+export const loadSession = () => (sessionLoad ??= Promise.all([loadTokens(), loadDeviceId()]).then(() => {}));
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {

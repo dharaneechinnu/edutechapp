@@ -22,6 +22,7 @@ import { useWebShortcuts } from '@/layout/useWebShortcuts';
 import { MentorButton } from '@/mentor/MentorButton';
 import { MentorProvider } from '@/mentor/MentorProvider';
 import { MessagesProvider } from '@/messages/MessageHost';
+import { FlagsProvider, useFlags } from '@/flags/FlagsStore';
 import { AppProvider, useApp } from '@/store/AppStore';
 import { ContentProvider } from '@/store/ContentStore';
 
@@ -32,6 +33,7 @@ const NO_SIDEBAR = new Set(['(auth)', 'onboarding', 'exercise', 'result']);
 
 function Shell() {
   const { colors, isDark, state } = useApp();
+  const flags = useFlags();
   const [fontsLoaded, fontError] = useFonts({
     MuktaMalar_400Regular,
     MuktaMalar_500Medium,
@@ -41,7 +43,8 @@ function Shell() {
     Doto_900Black,
   });
   // A font that fails to load falls back to the system face instead of a blank screen.
-  const ready = (fontsLoaded || !!fontError) && state.hydrated;
+  // Flags: the saved copy, or on a first install the server's answer (waits 3s at most).
+  const ready = (fontsLoaded || !!fontError) && state.hydrated && flags.ready;
   const { wide, full } = useLayout();
   const segments = useSegments() as string[];
   const signedIn = segments.length > 0 && !NO_SIDEBAR.has(segments[0]);
@@ -98,9 +101,11 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AppProvider>
-        <ContentProvider>
-          <Shell />
-        </ContentProvider>
+        <FlagsProvider>
+          <ContentProvider>
+            <Shell />
+          </ContentProvider>
+        </FlagsProvider>
       </AppProvider>
     </SafeAreaProvider>
   );

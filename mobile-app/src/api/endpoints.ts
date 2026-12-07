@@ -109,6 +109,8 @@ export const api = {
   verifyOtp: (phone: string, code: string) =>
     request<{ access: string; refresh: string; is_new: boolean; user: Profile }>('/auth/otp/verify/', { method: 'POST', body: { phone, code }, auth: false }),
 
+  /** Feature flags alone: small, asked first on every launch and app open. */
+  flags: () => request<{ flags: Record<string, boolean> }>('/flags/'),
   bootstrap: (lang: string) => request<Bootstrap>(`/bootstrap/?lang=${encodeURIComponent(lang)}`),
   logout: (refresh: string) => request<void>('/auth/logout/', { method: 'POST', body: { refresh } }),
   updateMe: (patch: Partial<Pick<Profile, 'name' | 'stage' | 'interests' | 'daily_min' | 'reminder' | 'language'>>) =>
