@@ -22,6 +22,8 @@ import { EditorBar, type OpenEditor } from '../editorBar'
 import { Confirm, Seg } from './ui'
 
 const RAIL_KEY = 'curiomate.cms.rail'
+/** Pages whose waiting work shows as a count in the sidebar (cheap checks only). */
+const BADGE_PAGES = ['/certificates']
 
 /** Page title and one-line description, taken from the navigation so every page explains itself the same way. */
 export function PageTitle({ children, desc }: { children: ReactNode; /** A longer explanation, in place of the navigation's one-liner. */ desc?: ReactNode }) {
@@ -66,8 +68,8 @@ export function Layout() {
   const [leaveTo, setLeaveTo] = useState<string | null>(null)
   const here = matchRoute(pathname)
   // Waiting work, counted again on every page change so the badges stay current.
-  const attention = useAttention(can, `${me.role}:${pathname}`)
-  const badge = (to: string) => attention?.find((a) => a.to === to && a.label.endsWith('review'))?.count ?? 0
+  const attention = useAttention(can, `${me.role}:${pathname}`, BADGE_PAGES)
+  const badge = (to: string) => attention?.find((a) => a.to === to)?.count ?? 0
   const nav = useMemo(() => NAV.map((g) => ({ ...g, items: g.items.filter((i) => can(i.area)) })).filter((g) => g.items.length), [can])
   const initials = (me.name || me.email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('')
 

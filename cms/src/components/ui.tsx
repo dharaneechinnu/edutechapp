@@ -164,11 +164,13 @@ export function Drawer({
   })
   const close = useCallback(() => (guard.current.dirty ? setAsking(true) : guard.current.onClose()), [])
   const unsaved = !!dirty && !readOnly
+  // A title cleared while editing still needs a heading and a breadcrumb.
+  const heading = typeof title === 'string' && !title.trim() ? 'Untitled' : title
 
   // Put this item at the end of the top bar's breadcrumb while it's open.
   useEffect(() => {
-    setBar({ title, dirty: unsaved, back: close })
-  }, [setBar, title, unsaved, close])
+    setBar({ title: heading, dirty: unsaved, back: close })
+  }, [setBar, heading, unsaved, close])
   useEffect(() => () => setBar(null), [setBar])
 
   useEffect(() => {
@@ -203,12 +205,12 @@ export function Drawer({
   const actions = readOnly ? <DrawerCancel label="Close" /> : footer
   return (
     <DrawerClose.Provider value={close}>
-      <section ref={panel} tabIndex={-1} className="editor" aria-label={typeof title === 'string' ? title : 'Editor'}>
+      <section ref={panel} tabIndex={-1} className="editor" aria-label={typeof heading === 'string' ? heading : 'Editor'}>
         <header className="editor-head">
           <button className="icon-btn" onClick={close} aria-label={`Back to ${parent?.label ?? 'list'}`} title={`Back to ${parent?.label ?? 'list'} (Esc)`}>
             <ArrowLeft size={18} />
           </button>
-          <h1 className="editor-title grow truncate">{title}</h1>
+          <h1 className="editor-title grow truncate">{heading}</h1>
           {unsaved ? <span className="pill orange">Unsaved</span> : null}
           <div className="editor-actions">{actions}</div>
         </header>
