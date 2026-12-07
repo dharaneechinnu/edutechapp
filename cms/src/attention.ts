@@ -26,11 +26,12 @@ const CHECKS: Check[] = [
  * Counts of waiting work the signed-in role can act on.
  * `key` decides when to count again: include the role, and the path to refresh on navigation.
  */
-export function useAttention(can: (a: Area, write?: boolean) => boolean, key: string) {
+export function useAttention(can: (a: Area, write?: boolean) => boolean, key: string, only?: string[]) {
   const [items, setItems] = useState<Attention[] | null>(null)
   useEffect(() => {
     let live = true
-    const mine = CHECKS.filter((c) => can(c.area, true))
+    // `only` limits the checks (by page), e.g. the sidebar badge needs just the review count.
+    const mine = CHECKS.filter((c) => can(c.area, true) && (!only || only.includes(c.to)))
     Promise.all(mine.map((c) => c.count().catch(() => 0))).then((counts) => {
       if (live) setItems(mine.map((c, i) => ({ to: c.to, label: c.label, hint: c.hint, count: counts[i] })))
     })
