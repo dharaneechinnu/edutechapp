@@ -1,8 +1,9 @@
 import { Bookmark, CheckCircle2, Film, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { api, type Options, type Reel } from '../api/client'
-import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, RowTools, SearchBox, Seg, Spinner, Status, PublishPanel, StatusTiles, type Pager } from '../components/ui'
-import { useDirty } from '../hooks/useDirty'
+import { Confirm, Counts, Drawer, Empty, Field, FormSection, SaveButtons, RowTools, SearchBox, Seg, Spinner, Status, PublishPanel, StatusTiles, type Pager } from '../components/ui'
+import { useDirtyState } from '../hooks/useDirty'
+import { VideoField } from '../components/VideoField'
 import { openRow, slugify, byStatus, type StatusFilter } from '../lib/utils'
 import { useToast } from '../lib/toast'
 import { useCan } from '../session/useSession'
@@ -24,7 +25,7 @@ const blank = (course = ''): Partial<Reel> => ({
   quiz_options: ['', ''],
   quiz_answer: 0,
   quiz_why: '',
-  is_published: true,
+  is_published: false,
 })
 
 export default function Reels() {
@@ -185,8 +186,9 @@ export default function Reels() {
           initial={editing}
           opts={opts}
           onClose={() => setEditing(null)}
-          onSaved={() => {
-            setEditing(null)
+          onSaved={(saved, close) => {
+            // "Save" keeps the editor open; a new reel switches to editing what was created.
+            setEditing(close || !saved ? null : saved)
             reload()
           }}
         />
@@ -195,21 +197,46 @@ export default function Reels() {
   )
 }
 
-function ReelForm({ initial, opts, onClose, onSaved, readOnly, pager }: { pager?: Pager; initial: Partial<Reel>; opts: Options | null; onClose: () => void; onSaved: () => void; readOnly?: boolean }) {
+function ReelForm({
+  initial,
+  opts,
+  onClose,
+  onSaved,
+  readOnly,
+  pager,
+}: {
+  pager?: Pager
+  initial: Partial<Reel>
+  opts: Options | null
+  onClose: () => void
+  /** `close` false = "Save" (stay in the editor), true = "Save & close". */
+  onSaved: (saved: Reel | null, close: boolean) => void
+  readOnly?: boolean
+}) {
   const toast = useToast()
   const [r, setR] = useState<Partial<Reel>>({ ...initial, quiz_options: initial.quiz_options?.length ? initial.quiz_options : ['', ''] })
-  const dirty = useDirty(r)
+  const { dirty, markClean } = useDirtyState(r)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
+  const [savedAt, setSavedAt] = useState<string | null>(null)
   const isNew = !initial.id
   const set = (patch: Partial<Reel>) => setR((x) => ({ ...x, ...patch }))
   const opts2 = r.quiz_options ?? []
+  const course = opts?.courses.find((c) => c.slug === r.course)
 
-  const save = async () => {
+  // What still stops a save, said in the action bar instead of a silently greyed button.
+  const missing = [!r.title?.trim() && 'a title', !r.course && 'a course'].filter(Boolean) as string[]
+  const hasQuiz = !!r.quiz_question?.trim()
+  const quizProblem = hasQuiz && opts2.filter((o) => o.trim()).length < 2 ? 'The quick check needs at least two answers.' : hasQuiz && !opts2[r.quiz_answer ?? 0]?.trim() ? 'Pick a right answer that has text.' : null
+  const liveNoVideo = r.is_published && !r.video_url ? 'Add a video before the reel goes live.' : null
+  const blocker = missing.length ? `Add ${missing.join(' and ')} to save.` : quizProblem ?? liveNoVideo
+  const canSave = !busy && !blocker
+
+  const save = async (close = false) => {
+    if (!canSave) return
     setBusy(true)
     setErr(null)
-    const hasQuiz = !!r.quiz_question?.trim()
     const body = {
       ...r,
       slug: r.slug || slugify(r.title ?? ''),
@@ -217,9 +244,11 @@ function ReelForm({ initial, opts, onClose, onSaved, readOnly, pager }: { pager?
       quiz_answer: hasQuiz ? r.quiz_answer : 0,
     }
     try {
-      await api(isNew ? '/cms/reels/' : `/cms/reels/${r.id}/`, { method: isNew ? 'POST' : 'PATCH', body })
-      toast(isNew ? 'Reel added' : 'Reel saved')
-      onSaved()
+      const saved = await api<Reel>(isNew ? '/cms/reels/' : `/cms/reels/${r.id}/`, { method: isNew ? 'POST' : 'PATCH', body })
+      toast(isNew ? 'Reel created' : 'Reel saved')
+      markClean(r)
+      setSavedAt(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))
+      onSaved(saved ?? null, close)
     } catch (e) {
       setErr((e as Error).message)
     } finally {
@@ -230,111 +259,147 @@ function ReelForm({ initial, opts, onClose, onSaved, readOnly, pager }: { pager?
   const remove = async () => {
     await api(`/cms/reels/${r.id}/`, { method: 'DELETE' })
     toast('Reel deleted')
-    onSaved()
+    onSaved(null, true)
   }
 
-  const canSave = !(busy || !r.title?.trim() || !r.course)
   return (
     <Drawer
       pager={pager}
-      aside={<PublishPanel live={!!r.is_published} onChange={(v) => set({ is_published: v })} meta={[{ label: 'ID', value: <span className="mono">{r.slug || 'Made from the title'}</span> }]} />}
+      aside={
+        <>
+          <PublishPanel
+            live={!!r.is_published}
+            onChange={(v) => set({ is_published: v })}
+            meta={[
+              { label: 'ID', value: <span className="mono">{r.slug || slugify(r.title ?? '') || 'Made from the title'}</span> },
+              ...(course ? [{ label: 'Course', value: course.title }] : []),
+              { label: 'Length', value: <span className="num">{r.duration || '—'}</span> },
+            ]}
+          />
+          {!isNew && r.stats ? (
+            <div className="card panel">
+              <div className="panel-head">
+                <h3>Engagement</h3>
+              </div>
+              <dl className="meta">
+                {(
+                  [
+                    ['Views', r.stats.views],
+                    ['Watched to the end', r.stats.completed],
+                    ['Likes', r.stats.likes],
+                    ['Saves', r.stats.saves],
+                    ['Shares', r.stats.shares],
+                    ['Comments', r.stats.comments],
+                  ] as const
+                ).map(([k, v]) => (
+                  <div key={k}>
+                    <dt>{k}</dt>
+                    <dd className="num">{v ?? 0}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ) : null}
+        </>
+      }
       dirty={dirty}
-      onSave={canSave ? save : undefined}
+      onSave={canSave ? () => save(false) : undefined}
       readOnly={readOnly}
       title={isNew ? 'New reel' : r.title}
       onClose={onClose}
-      footer={
-        <>
-          {!isNew ? (
-            <button className="btn outline" style={{ marginRight: 'auto', color: 'var(--danger)' }} onClick={() => setConfirm(true)}>
-              Delete
-            </button>
-          ) : null}
-          <DrawerCancel />
-          <button className="btn" onClick={save} disabled={!canSave}>
-            {busy ? 'Saving…' : 'Save'}
-          </button>
-        </>
-      }
+      error={err ?? (dirty ? blocker : null)}
+      status={savedAt ? `Saved at ${savedAt}` : isNew ? 'Ctrl + S creates the reel' : null}
+      footer={<SaveButtons isNew={isNew} busy={busy} canSave={canSave} onSave={save} onDelete={() => setConfirm(true)} noun="reel" />}
     >
-      {!isNew && r.stats ? (
-        <div className="grid grid-3">
-          {[
-            ['Likes', r.stats.likes],
-            ['Shares', r.stats.shares],
-            ['Comments', r.stats.comments],
-          ].map(([k, v]) => (
-            <div key={k} className="box" style={{ gap: 2 }}>
-              <div className="stat-label">{k}</div>
-              <div className="stat-value num" style={{ fontSize: 20 }}>
-                {v}
+      <FormSection title="Video" desc="Upload the clip or paste a link. Vertical 9:16 fills the phone screen.">
+        <VideoField
+          value={r.video_url ?? ''}
+          onChange={(v) => set({ video_url: v })}
+          onDuration={(d) => setR((x) => (x.duration === d ? x : { ...x, duration: d }))}
+          disabled={readOnly}
+        />
+      </FormSection>
+
+      <FormSection title="Details" desc="What learners see under the video.">
+        <Field label="Title">
+          <input className="input" value={r.title ?? ''} onChange={(e) => set({ title: e.target.value, ...(isNew ? { slug: slugify(e.target.value) } : {}) })} maxLength={80} placeholder="e.g. Pointers in 45 seconds" />
+        </Field>
+        <Field label="Description" hint="Shown when the caption is opened. Keep it to two or three lines.">
+          <textarea className="textarea" value={r.description ?? ''} onChange={(e) => set({ description: e.target.value })} rows={3} />
+        </Field>
+        <div className="grid grid-2">
+          <Field label="Course" hint="The reel links to this course">
+            <select className="select" value={r.course ?? ''} onChange={(e) => set({ course: e.target.value })}>
+              <option value="" disabled>
+                Choose a course
+              </option>
+              {opts?.courses.map((c) => (
+                <option key={c.slug} value={c.slug}>
+                  {c.title}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Topic" hint="A short tag on the reel">
+            <input className="input" value={r.topic ?? ''} onChange={(e) => set({ topic: e.target.value })} placeholder="e.g. DSA" />
+          </Field>
+          <Field label="Length" hint={r.video_url ? 'Read from the video · m:ss' : 'm:ss · filled in from the video'}>
+            <input className="input num" value={r.duration ?? ''} onChange={(e) => set({ duration: e.target.value })} pattern="\d{1,2}:\d{2}" placeholder="0:45" />
+          </Field>
+          <Field label="ID" hint={r.id ? 'Fixed once created · the app links to it' : 'Made from the title; change it if you like'}>
+            <input className="input mono" value={r.slug ?? ''} readOnly={!!r.id} placeholder={slugify(r.title ?? '') || 'auto'} onChange={(e) => set({ slug: slugify(e.target.value) })} />
+          </Field>
+        </div>
+      </FormSection>
+
+      <FormSection
+        title="Quick check"
+        desc="Optional. One question shown after the reel; a right answer earns XP."
+        action={
+          hasQuiz && !readOnly ? (
+            <button type="button" className="btn ghost sm" onClick={() => set({ quiz_question: '', quiz_options: ['', ''], quiz_answer: 0, quiz_why: '' })}>
+              Remove
+            </button>
+          ) : null
+        }
+      >
+        <Field label="Question">
+          <input className="input" value={r.quiz_question ?? ''} onChange={(e) => set({ quiz_question: e.target.value })} placeholder="e.g. What does a pointer store?" />
+        </Field>
+        {hasQuiz ? (
+          <>
+            <div className="field">
+              <span>Answers · tick the right one</span>
+              <div className="stack" style={{ gap: 8 }} role="radiogroup" aria-label="Right answer">
+                {opts2.map((o, i) => (
+                  <div className="list-row" key={i}>
+                    <input type="radio" name="answer" checked={r.quiz_answer === i} onChange={() => set({ quiz_answer: i })} aria-label={`Answer ${i + 1} is right`} />
+                    <input className="input" value={o} placeholder={`Answer ${i + 1}`} onChange={(e) => set({ quiz_options: opts2.map((x, k) => (k === i ? e.target.value : x)) })} />
+                    {opts2.length > 2 ? (
+                      <RowTools
+                        label="answer"
+                        onDelete={() => {
+                          const a = r.quiz_answer ?? 0
+                          set({ quiz_options: opts2.filter((_, k) => k !== i), quiz_answer: i === a ? 0 : i < a ? a - 1 : a })
+                        }}
+                      />
+                    ) : null}
+                  </div>
+                ))}
+                {opts2.length < 4 ? (
+                  <button type="button" className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={() => set({ quiz_options: [...opts2, ''] })}>
+                    <Plus size={15} /> Add answer
+                  </button>
+                ) : null}
               </div>
             </div>
-          ))}
-        </div>
-      ) : null}
+            <Field label="Why it's right" hint="Shown after they answer">
+              <input className="input" value={r.quiz_why ?? ''} onChange={(e) => set({ quiz_why: e.target.value })} />
+            </Field>
+          </>
+        ) : null}
+      </FormSection>
 
-      <Field label="Title">
-        <input className="input" value={r.title} onChange={(e) => set({ title: e.target.value, ...(isNew ? { slug: slugify(e.target.value) } : {}) })} maxLength={80} />
-      </Field>
-      <div className="grid grid-2">
-        <Field label="Course" hint="Its cover is the reel thumbnail">
-          <select className="select" value={r.course} onChange={(e) => set({ course: e.target.value })}>
-            {opts?.courses.map((c) => (
-              <option key={c.slug} value={c.slug}>
-                {c.title}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Topic">
-          <input className="input" value={r.topic} onChange={(e) => set({ topic: e.target.value })} placeholder="e.g. DSA" />
-        </Field>
-        <Field label="Length" hint="m:ss">
-          <input className="input" value={r.duration} onChange={(e) => set({ duration: e.target.value })} pattern="\d{1,2}:\d{2}" />
-        </Field>
-        <Field label="ID" hint={r.id ? 'Fixed once created · the app links to it' : 'Leave empty to make one from the title'}>
-          <input className="input mono" value={r.slug} readOnly={!!r.id} placeholder={slugify(r.title ?? '') || 'auto'} onChange={(e) => set({ slug: slugify(e.target.value) })} />
-        </Field>
-      </div>
-      <Field label="Video link">
-        <input className="input" value={r.video_url} onChange={(e) => set({ video_url: e.target.value })} placeholder="https://…" />
-      </Field>
-      <Field label="Description">
-        <textarea className="textarea" value={r.description} onChange={(e) => set({ description: e.target.value })} />
-      </Field>
-
-      <h3 className="section-title">Quick check (optional)</h3>
-      <Field label="Question">
-        <input className="input" value={r.quiz_question} onChange={(e) => set({ quiz_question: e.target.value })} />
-      </Field>
-      <div className="field">
-        <span>Answers · pick the right one</span>
-        <div className="stack" style={{ gap: 8 }} role="radiogroup">
-          {opts2.map((o, i) => (
-            <div className="list-row" key={i}>
-              <input type="radio" name="answer" checked={r.quiz_answer === i} onChange={() => set({ quiz_answer: i })} aria-label={`Answer ${i + 1} is right`} />
-              <input className="input" value={o} onChange={(e) => set({ quiz_options: opts2.map((x, k) => (k === i ? e.target.value : x)) })} />
-              <RowTools
-                label="answer"
-                onDelete={() =>
-                  set({ quiz_options: opts2.filter((_, k) => k !== i), quiz_answer: Math.max(0, (r.quiz_answer ?? 0) - (i <= (r.quiz_answer ?? 0) && r.quiz_answer ? 1 : 0)) })
-                }
-              />
-            </div>
-          ))}
-          {opts2.length < 4 ? (
-            <button type="button" className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={() => set({ quiz_options: [...opts2, ''] })}>
-              <Plus size={15} /> Add answer
-            </button>
-          ) : null}
-        </div>
-      </div>
-      <Field label="Why it's right">
-        <input className="input" value={r.quiz_why} onChange={(e) => set({ quiz_why: e.target.value })} />
-      </Field>
-
-      {err ? <div className="error-box">{err}</div> : null}
       {confirm ? <Confirm title="Delete this reel?" text="Its likes, shares and comments go too." onYes={remove} onNo={() => setConfirm(false)} /> : null}
     </Drawer>
   )

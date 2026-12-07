@@ -1,8 +1,8 @@
 import { ArrowUpDown, BookOpen, FileText, ImagePlus, PlayCircle, Plus, Zap } from 'lucide-react'
 import { Fragment, useState } from 'react'
 import { api, type Course, type Language, type LessonRow, type ModuleRow, type Options, type Tr } from '../api/client'
-import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, RowTools, Seg, Spinner, Status, StringList, PublishPanel, SearchBox, StatusTiles, type Pager } from '../components/ui'
-import { useDirty } from '../hooks/useDirty'
+import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, FormSection, RowTools, SaveButtons, Seg, Spinner, Status, StringList, PublishPanel, SearchBox, StatusTiles, type Pager } from '../components/ui'
+import { useDirtyState } from '../hooks/useDirty'
 import { byStatus, move, openRow, plural, slugify, type StatusFilter } from '../lib/utils'
 import { useToast } from '../lib/toast'
 import { useCan } from '../session/useSession'
@@ -203,7 +203,19 @@ export default function Courses() {
           }}
         />
       ) : null}
-      {editing ? (
+      {editing && !editing.id ? (
+        <CourseCreate
+          opts={opts}
+          tracks={[...new Set((data ?? []).map((x) => x.tag).filter(Boolean))]}
+          onClose={() => setEditing(null)}
+          onCreated={(saved) => {
+            // Straight on to the full editor for lessons, cover and the rest.
+            setEditing(saved)
+            reload()
+            reloadOpts()
+          }}
+        />
+      ) : editing ? (
         <CourseForm
           key={editing.id ?? 'new'}
           pager={pagerFor(editing)}
@@ -211,8 +223,8 @@ export default function Courses() {
           initial={editing}
           opts={opts}
           onClose={() => setEditing(null)}
-          onSaved={() => {
-            setEditing(null)
+          onSaved={(saved, close) => {
+            setEditing(close || !saved ? null : saved)
             reload()
             reloadOpts()
           }}
@@ -222,15 +234,122 @@ export default function Courses() {
   )
 }
 
-function CourseForm({ initial, opts, onClose, onSaved, readOnly, pager }: { pager?: Pager; initial: Partial<Course>; opts: Options | null; onClose: () => void; onSaved: () => void; readOnly?: boolean }) {
+/**
+ * Step one of a new course: just what identifies it.
+ * It's created as a draft, then the full editor opens for the cover, lessons and the rest.
+ */
+function CourseCreate({ opts, tracks, onClose, onCreated }: { opts: Options | null; tracks: string[]; onClose: () => void; onCreated: (c: Course) => void }) {
+  const toast = useToast()
+  const [c, setC] = useState({ title: '', tag: '', level: LEVELS[0], hours: '', slug: '' })
+  const [slugEdited, setSlugEdited] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const slug = slugEdited ? c.slug : slugify(c.title)
+  const taken = !!slug && (opts?.courses ?? []).some((x) => x.slug === slug)
+  const dirty = !!(c.title || c.tag || c.hours)
+  const blocker = !c.title.trim() ? 'Add a title to continue.' : !c.tag.trim() ? 'Add a track to continue.' : taken ? 'That ID is already used by another course.' : null
+
+  const create = async () => {
+    if (busy || blocker) return
+    setBusy(true)
+    setErr(null)
+    try {
+      const saved = await api<Course>('/cms/courses/', {
+        method: 'POST',
+        // Same fields the full editor sends; the cover is added there (it goes up as a file).
+        body: { ...c, slug, outcomes: [], ideas: [], code_file: '', code_lines: [], order: 0, translations: {}, is_published: false, modules: [{ title: 'Section 1', lessons: [] }] },
+      })
+      toast('Course created as a draft')
+      onCreated(saved)
+    } catch (e) {
+      setErr((e as Error).message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Drawer
+      title="New course"
+      onClose={onClose}
+      dirty={dirty}
+      onSave={blocker ? undefined : create}
+      error={err ?? (dirty ? blocker : null)}
+      status="Step 1 of 2 · then add the cover and lessons"
+      footer={
+        <>
+          <DrawerCancel />
+          <button className="btn" onClick={create} disabled={busy || !!blocker}>
+            {busy ? 'Creating…' : 'Create and add lessons'}
+          </button>
+        </>
+      }
+    >
+      <FormSection title="Start a course" desc="Only the basics now. It stays a draft, so learners don't see it until you turn it on.">
+        <Field label="Title">
+          <input className="input" value={c.title} maxLength={80} placeholder="e.g. C++ & DSA Foundations" onChange={(e) => setC({ ...c, title: e.target.value })} />
+        </Field>
+        <div className="grid grid-2">
+          <Field label="Track" hint="Groups courses in the app, e.g. C++, Data Science">
+            <input className="input" value={c.tag} list="course-tracks" onChange={(e) => setC({ ...c, tag: e.target.value })} />
+            <datalist id="course-tracks">
+              {tracks.map((t) => (
+                <option key={t} value={t} />
+              ))}
+            </datalist>
+          </Field>
+          <Field label="Level">
+            <select className="select" value={c.level} onChange={(e) => setC({ ...c, level: e.target.value })}>
+              {LEVELS.map((l) => (
+                <option key={l}>{l}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Total time" hint="Optional · e.g. 3h 20m">
+            <input className="input" value={c.hours} onChange={(e) => setC({ ...c, hours: e.target.value })} />
+          </Field>
+          <Field label="ID" hint="Made from the title · the app links to it and it can't change later">
+            <input
+              className="input mono"
+              value={slug}
+              placeholder="auto"
+              onChange={(e) => {
+                setSlugEdited(true)
+                setC({ ...c, slug: slugify(e.target.value) })
+              }}
+            />
+          </Field>
+        </div>
+      </FormSection>
+    </Drawer>
+  )
+}
+
+function CourseForm({
+  initial,
+  opts,
+  onClose,
+  onSaved,
+  readOnly,
+  pager,
+}: {
+  pager?: Pager
+  initial: Partial<Course>
+  opts: Options | null
+  onClose: () => void
+  /** `close` false = "Save" (stay in the editor), true = "Save & close". */
+  onSaved: (saved: Course | null, close: boolean) => void
+  readOnly?: boolean
+}) {
   const toast = useToast()
   const isNew = !initial.id
-  const [c, setC] = useState<Partial<Course>>(structuredClone(initial))
+  const [c, setC] = useState<Partial<Course>>(() => structuredClone(initial))
   const [tab, setTab] = useState<'details' | 'lessons' | 'about'>('details')
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(initial.cover ?? null)
   const [removeCover, setRemoveCover] = useState(false)
-  const dirty = useDirty(c) || !!file || removeCover
+  const { dirty: changed, markClean } = useDirtyState(c)
+  const dirty = changed || !!file || removeCover
+  const [savedAt, setSavedAt] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
@@ -246,7 +365,8 @@ function CourseForm({ initial, opts, onClose, onSaved, readOnly, pager }: { page
   const setLesson = (mi: number, li: number, patch: Partial<LessonRow>) =>
     setModules(modules.map((m, i) => (i !== mi ? m : { ...m, lessons: m.lessons.map((l, k) => (k === li ? { ...l, ...patch } : l)) })))
 
-  const save = async () => {
+  const save = async (close = false) => {
+    if (busy || missing.length) return
     setBusy(true)
     setErr(null)
     const fields = {
@@ -280,9 +400,13 @@ function CourseForm({ initial, opts, onClose, onSaved, readOnly, pager }: { page
       body = fd
     }
     try {
-      await api(isNew ? '/cms/courses/' : `/cms/courses/${c.id}/`, { method: isNew ? 'POST' : 'PATCH', body })
+      const saved = await api<Course>(isNew ? '/cms/courses/' : `/cms/courses/${c.id}/`, { method: isNew ? 'POST' : 'PATCH', body })
       toast(isNew ? 'Course added' : 'Course saved')
-      onSaved()
+      markClean(c)
+      setFile(null)
+      setRemoveCover(false)
+      setSavedAt(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))
+      onSaved(saved ?? null, close)
     } catch (e) {
       setErr((e as Error).message)
     } finally {
@@ -293,7 +417,7 @@ function CourseForm({ initial, opts, onClose, onSaved, readOnly, pager }: { page
   const remove = async () => {
     await api(`/cms/courses/${c.id}/`, { method: 'DELETE' })
     toast('Course deleted')
-    onSaved()
+    onSaved(null, true)
   }
 
   const courseVideos = (opts?.videos ?? []).filter((v) => !c.slug || v.course__slug === c.slug)
@@ -304,23 +428,13 @@ function CourseForm({ initial, opts, onClose, onSaved, readOnly, pager }: { page
       pager={pager}
       aside={<PublishPanel live={!!c.is_published} onChange={(v) => set({ is_published: v })} meta={[{ label: 'ID', value: <span className="mono">{c.slug || 'Made from the title'}</span> }, { label: 'Lessons', value: modules.reduce((n, m) => n + m.lessons.length, 0) }, ...(c.stats ? [{ label: 'Learners', value: c.stats.learners }, { label: 'Reels', value: c.stats.reels }] : [])]} />}
       dirty={dirty}
-      onSave={canSave ? save : undefined}
+      onSave={canSave ? () => save(false) : undefined}
       readOnly={readOnly}
       title={isNew ? 'New course' : c.title}
       onClose={onClose}
-      footer={
-        <>
-          {!isNew ? (
-            <button className="btn outline" style={{ marginRight: 'auto', color: 'var(--danger)' }} onClick={() => setConfirm(true)}>
-              Delete
-            </button>
-          ) : null}
-          <DrawerCancel />
-          <button className="btn" onClick={save} disabled={!canSave} title={missing.length ? `English needed: ${missing.join(', ')}` : undefined}>
-            {busy ? 'Saving…' : 'Save'}
-          </button>
-        </>
-      }
+      error={err ?? (missing.length ? `Add ${extraLangs.length ? 'the English ' : ''}${missing[0].toLowerCase()}${missing.length > 1 ? ` (and ${missing.length - 1} more)` : ''} to save.` : null)}
+      status={savedAt ? `Saved at ${savedAt}` : null}
+      footer={<SaveButtons isNew={isNew} busy={busy} canSave={canSave} onSave={save} onDelete={() => setConfirm(true)} noun="course" />}
     >
       {extraLangs.length ? (
       <div className="row" style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
@@ -334,12 +448,6 @@ function CourseForm({ initial, opts, onClose, onSaved, readOnly, pager }: { page
         />
         <span className="small muted">{other ? 'Optional · empty fields show English' : 'Required'}</span>
       </div>
-      ) : null}
-      {missing.length ? (
-        <div className="error-box" style={{ fontWeight: 500 }}>
-          English needed before saving: {missing.slice(0, 3).join(', ')}
-          {missing.length > 3 ? ` and ${missing.length - 3} more` : ''}
-        </div>
       ) : null}
       <Seg
         value={tab}
@@ -534,7 +642,6 @@ function CourseForm({ initial, opts, onClose, onSaved, readOnly, pager }: { page
         </>
       )}
 
-      {err ? <div className="error-box">{err}</div> : null}
       {confirm ? <Confirm title="Delete this course?" text="Its lessons, videos and reels are deleted too." onYes={remove} onNo={() => setConfirm(false)} /> : null}
     </Drawer>
   )

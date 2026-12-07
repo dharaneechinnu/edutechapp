@@ -1,4 +1,6 @@
 from django.urls import path
+
+from .uploads import MediaUploadView
 from rest_framework.routers import DefaultRouter
 
 from security.views import StaffLoginView
@@ -38,6 +40,7 @@ urlpatterns = [
     path("me/password/", staff.PasswordView.as_view()),
     path("stats/", views.StatsView.as_view()),
     path("options/", views.Options.as_view()),
+    path("uploads/", MediaUploadView.as_view()),
     path("sms/", views.SmsView.as_view()),
     path("exercises/<int:pk>/bundle/", BundleView.as_view()),
     path("ai-provider-kinds/", ProviderKinds.as_view()),

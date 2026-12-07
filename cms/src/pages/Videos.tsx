@@ -21,7 +21,7 @@ export default function Videos() {
       <div className="page-head">
         <PageTitle>Videos</PageTitle>
         {canWrite ? (
-        <button className="btn" onClick={() => setEditing({ slug: '', title: '', duration: '5:00', video_url: '', course: opts?.courses[0]?.slug, is_published: true, order: 0 })}>
+        <button className="btn" onClick={() => setEditing({ slug: '', title: '', duration: '5:00', video_url: '', course: opts?.courses[0]?.slug, is_published: false, order: 0 })}>
           <Plus size={17} /> New video
         </button>
         ) : null}

@@ -142,6 +142,8 @@ export function Drawer({
   onSave,
   aside,
   pager,
+  error,
+  status,
 }: {
   title: ReactNode
   onClose: () => void
@@ -157,6 +159,10 @@ export function Drawer({
   aside?: ReactNode
   /** Previous / next record in the list the editor was opened from. Alt+↑ / Alt+↓. */
   pager?: Pager
+  /** Why saving failed or what's missing, shown in the action bar. */
+  error?: string | null
+  /** A short note for the action bar when nothing is wrong, e.g. 'Saved'. */
+  status?: ReactNode
 }) {
   const { pathname } = useLocation()
   const parent = matchRoute(pathname)
@@ -231,7 +237,6 @@ export function Drawer({
             <ArrowLeft size={18} />
           </button>
           <h1 className="editor-title grow truncate">{heading}</h1>
-          {unsaved ? <span className="pill orange">Unsaved</span> : null}
           {pager && pager.total > 1 ? (
             <div className="pager" role="group" aria-label="Move through the list">
               <button type="button" className="icon-btn" disabled={pager.index <= 0} onClick={() => go(-1)} aria-label="Previous" title="Previous (Alt+↑)">
@@ -245,7 +250,6 @@ export function Drawer({
               </button>
             </div>
           ) : null}
-          <div className="editor-actions">{actions}</div>
         </header>
         <div className={`editor-body ${aside ? 'has-aside' : ''}`}>
           <div className={`editor-main card card-pad drawer-body ${readOnly ? 'ro' : ''}`} onBeforeInputCapture={readOnly ? (e) => e.preventDefault() : undefined}>
@@ -254,6 +258,20 @@ export function Drawer({
           </div>
           {aside ? <aside className={`editor-aside ${readOnly ? 'ro' : ''}`}>{aside}</aside> : null}
         </div>
+        <footer className={`editor-bar ${aside ? 'has-aside' : ''}`}>
+          <div className="editor-bar-in">
+            <div className="editor-bar-status" role="status" aria-live="polite">
+              {error ? (
+                <span className="bar-error">{error}</span>
+              ) : unsaved ? (
+                <span className="bar-unsaved">Unsaved changes</span>
+              ) : status ? (
+                <span className="muted">{status}</span>
+              ) : null}
+            </div>
+            <div className="editor-actions">{actions}</div>
+          </div>
+        </footer>
       </section>
       {asking ? (
         <Confirm
@@ -438,5 +456,58 @@ export function StatusTiles<T extends { is_published?: boolean }>({
         </div>
       ))}
     </div>
+  )
+}
+
+/** A titled block inside an editor. */
+export function FormSection({ title, desc, children, action }: { title: string; desc?: ReactNode; children: ReactNode; action?: ReactNode }) {
+  return (
+    <section className="fsec" aria-label={title}>
+      <div className="fsec-head row" style={{ alignItems: 'flex-start', gap: 12 }}>
+        <div className="grow">
+          <h2>{title}</h2>
+          {desc ? <p>{desc}</p> : null}
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+/**
+ * The editor's buttons: Delete on the left, then Cancel,
+ * Save (stays open) and Save & close. A new item reads Create / Create & close.
+ */
+export function SaveButtons({
+  isNew,
+  busy,
+  canSave,
+  onSave,
+  onDelete,
+  noun,
+}: {
+  isNew: boolean
+  busy: boolean
+  canSave: boolean
+  onSave: (close: boolean) => void
+  onDelete?: () => void
+  noun: string
+}) {
+  return (
+    <>
+      {!isNew && onDelete ? (
+        <button className="btn outline" style={{ color: 'var(--danger)', marginRight: 'var(--s-4)' }} onClick={onDelete}>
+          Delete
+        </button>
+      ) : null}
+      <DrawerCancel />
+      <button className="btn outline" onClick={() => onSave(true)} disabled={!canSave}>
+        {isNew ? 'Create & close' : 'Save & close'}
+      </button>
+      <button className="btn" onClick={() => onSave(false)} disabled={!canSave}>
+        {busy ? 'Saving…' : isNew ? `Create ${noun}` : 'Save'}
+      </button>
+    </>
   )
 }

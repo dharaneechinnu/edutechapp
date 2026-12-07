@@ -1,10 +1,10 @@
-import { Plus, Zap } from 'lucide-react'
+import { Code2, Layers, ListChecks, MousePointerClick, Plus, Zap, type LucideIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { api, type Exercise, type Options, type Question } from '../api/client'
 import { uploadBundle, type PendingBundle } from '../api/bundleUpload'
 import { BundleEditor } from '../components/BundleEditor'
-import { Confirm, Drawer, DrawerCancel, Empty, Field, RowTools, Spinner, Status, StringList, PublishPanel, SearchBox, StatusTiles, type Pager } from '../components/ui'
-import { useDirty } from '../hooks/useDirty'
+import { Confirm, Drawer, DrawerCancel, Empty, Field, FormSection, RowTools, SaveButtons, Spinner, Status, StringList, PublishPanel, SearchBox, StatusTiles, type Pager } from '../components/ui'
+import { useDirtyState } from '../hooks/useDirty'
 import { move, openRow, plural, slugify, byStatus, type StatusFilter } from '../lib/utils'
 import { useToast } from '../lib/toast'
 import { useCan } from '../session/useSession'
@@ -15,7 +15,37 @@ import { PageTitle } from '../components/Layout'
 const TYPE_PILL = { quiz: 'purple', code: 'orange', cards: 'blue', web: 'live' } as const
 const TYPE_LABEL = { quiz: 'Quiz', code: 'Code', cards: 'Cards', web: 'Interactive' } as const
 const newQuestion = (): Question => ({ kind: 'mcq', prompt: '', code: [], before: '', after: '', options: ['', ''], answer: 0, why: '' })
-const blank: Partial<Exercise> = { slug: '', title: '', type: 'quiz', meta: '', xp: 20, course: null, is_published: false, order: 0, questions: [newQuestion()] }
+const blank: Partial<Exercise> = { slug: '', title: '', type: undefined, meta: '', xp: 20, course: null, is_published: false, order: 0, questions: [] }
+
+/** The type cards a new activity starts from. */
+const TYPES: { type: Exercise['type']; icon: LucideIcon; desc: string; example: string }[] = [
+  { type: 'quiz', icon: ListChecks, desc: 'Multiple choice, fill the blank and true / false questions.', example: 'e.g. 5 questions on pointers' },
+  { type: 'code', icon: Code2, desc: 'Questions built around code: read a snippet, fill in the missing line.', example: 'e.g. What does this loop print?' },
+  { type: 'cards', icon: Layers, desc: 'Quick flash-card style checks, one idea per card.', example: 'e.g. Big-O of common operations' },
+  { type: 'web', icon: MousePointerClick, desc: 'Your own HTML, CSS and JS running inside the app: games, simulations, drag and drop.', example: 'e.g. Sort the array by dragging' },
+]
+const startOf = (type: Exercise['type']): Partial<Exercise> => ({ ...blank, type, xp: type === 'web' ? 40 : 20, questions: type === 'web' ? [] : [newQuestion()] })
+
+function TypePicker({ onPick, onClose }: { onPick: (t: Exercise['type']) => void; onClose: () => void }) {
+  return (
+    <Drawer title="New activity" onClose={onClose} footer={<DrawerCancel />} status="Choose a type to start">
+      <FormSection title="What kind of activity?" desc="The type decides how learners answer it. Questions work for the first three; Interactive runs your own web page.">
+        <div className="type-grid" role="list">
+          {TYPES.map(({ type, icon: Icon, desc, example }) => (
+            <button key={type} type="button" role="listitem" className="type-card" onClick={() => onPick(type)}>
+              <span className={`type-icon ${TYPE_PILL[type]}`}>
+                <Icon size={20} aria-hidden />
+              </span>
+              <b>{TYPE_LABEL[type]}</b>
+              <span className="small muted">{desc}</span>
+              <span className="small muted" style={{ fontStyle: 'italic' }}>{example}</span>
+            </button>
+          ))}
+        </div>
+      </FormSection>
+    </Drawer>
+  )
+}
 
 export default function Activities() {
   const canWrite = useCan('content', true)
@@ -135,7 +165,9 @@ export default function Activities() {
           </div>
         )}
       </div>
-      {editing ? (
+      {editing && !editing.id && !editing.type ? (
+        <TypePicker onPick={(t) => setEditing(startOf(t))} onClose={() => setEditing(null)} />
+      ) : editing ? (
         <ActivityForm
           key={editing.id ?? 'new'}
           pager={pagerFor(editing)}
@@ -143,8 +175,10 @@ export default function Activities() {
           initial={editing}
           opts={opts}
           onClose={() => setEditing(null)}
-          onSaved={() => {
-            setEditing(null)
+          onChangeType={() => setEditing(blank)}
+          onSaved={(saved, close) => {
+            // "Save" keeps the editor open; a new activity switches to editing what was created.
+            setEditing(close || !saved ? null : saved)
             reload()
           }}
         />
@@ -153,26 +187,61 @@ export default function Activities() {
   )
 }
 
-function ActivityForm({ initial, opts, onClose, onSaved, readOnly, pager }: { pager?: Pager; initial: Partial<Exercise>; opts: Options | null; onClose: () => void; onSaved: () => void; readOnly?: boolean }) {
+function ActivityForm({
+  initial,
+  opts,
+  onClose,
+  onSaved,
+  onChangeType,
+  readOnly,
+  pager,
+}: {
+  pager?: Pager
+  initial: Partial<Exercise>
+  opts: Options | null
+  onClose: () => void
+  /** `close` false = "Save" (stay in the editor), true = "Save & close". */
+  onSaved: (saved: Exercise | null, close: boolean) => void
+  /** Back to the type cards (new activities only). */
+  onChangeType: () => void
+  readOnly?: boolean
+}) {
   const toast = useToast()
-  const [e, setE] = useState<Partial<Exercise>>(structuredClone(initial))
+  const [e, setE] = useState<Partial<Exercise>>(() => structuredClone(initial))
   const isNew = !e.id
   const [pending, setPending] = useState<PendingBundle | null>(null)
-  const dirty = useDirty(e) || !!pending
+  const { dirty: changed, markClean } = useDirtyState(e)
+  const dirty = changed || !!pending
   const web = e.type === 'web'
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
+  const [savedAt, setSavedAt] = useState<string | null>(null)
   const set = (patch: Partial<Exercise>) => setE((x) => ({ ...x, ...patch }))
   const qs = e.questions ?? []
   const setQ = (i: number, patch: Partial<Question>) => set({ questions: qs.map((q, k) => (k === i ? { ...q, ...patch } : q)) })
+  const type = (e.type ?? 'quiz') as Exercise['type']
+  const typeInfo = TYPES.find((t) => t.type === type)
 
-  const save = async () => {
+  // What still stops a save, said in the action bar.
+  const badQ = web ? -1 : qs.findIndex((q) => !q.prompt.trim() || (q.kind !== 'tf' && q.options.filter((o) => o.trim()).length < 2))
+  const blocker = !e.title?.trim()
+    ? 'Add a title to save.'
+    : !web && !qs.length
+      ? 'Add at least one question.'
+      : badQ >= 0
+        ? `Question ${badQ + 1} needs ${!qs[badQ].prompt.trim() ? 'its question text' : 'at least two answers'}.`
+        : null
+  const canSave = !busy && !blocker
+
+  const save = async (close = false) => {
+    if (!canSave) return
     setBusy(true)
     setErr(null)
     const body = {
       ...e,
       bundle: undefined,
+      stats: undefined,
       slug: e.slug || slugify(e.title ?? ''),
       questions: web ? [] : qs.map((q) => ({ ...q, options: q.kind === 'tf' ? ['True', 'False'] : q.options.map((o) => o.trim()).filter(Boolean) })),
     }
@@ -183,13 +252,16 @@ function ActivityForm({ initial, opts, onClose, onSaved, readOnly, pager }: { pa
         setE((x) => ({ ...x, id: saved.id, slug: saved.slug }))
         try {
           await uploadBundle(saved.id, pending)
+          setPending(null)
         } catch (x) {
           setErr(`Activity saved, but the files weren't: ${(x as Error).message}`)
           return
         }
       }
-      toast(isNew ? 'Activity added' : 'Activity saved')
-      onSaved()
+      toast(isNew ? 'Activity created' : 'Activity saved')
+      markClean(e)
+      setSavedAt(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))
+      onSaved(saved, close)
     } catch (x) {
       setErr((x as Error).message)
     } finally {
@@ -200,85 +272,99 @@ function ActivityForm({ initial, opts, onClose, onSaved, readOnly, pager }: { pa
   const remove = async () => {
     await api(`/cms/exercises/${e.id}/`, { method: 'DELETE' })
     toast('Activity deleted')
-    onSaved()
+    onSaved(null, true)
   }
 
-  const canSave = !(busy || !e.title?.trim() || (!web && !qs.length))
   return (
     <Drawer
       pager={pager}
-      aside={<PublishPanel live={!!e.is_published} onChange={(v) => set({ is_published: v })} meta={[{ label: 'ID', value: <span className="mono">{e.slug || 'Made from the title'}</span> }]} />}
-      dirty={dirty}
-      onSave={canSave ? save : undefined}
-      readOnly={readOnly}
-      title={isNew ? 'New activity' : e.title}
-      onClose={onClose}
-      footer={
+      aside={
         <>
-          {!isNew ? (
-            <button className="btn outline" style={{ marginRight: 'auto', color: 'var(--danger)' }} onClick={() => setConfirm(true)}>
-              Delete
-            </button>
+          <PublishPanel
+            live={!!e.is_published}
+            onChange={(v) => set({ is_published: v })}
+            meta={[
+              { label: 'Type', value: <span className={`pill ${TYPE_PILL[type]}`}>{TYPE_LABEL[type]}</span> },
+              { label: 'ID', value: <span className="mono">{e.slug || slugify(e.title ?? '') || 'Made from the title'}</span> },
+              ...(web ? [] : [{ label: 'Questions', value: <span className="num">{qs.length}</span> }]),
+            ]}
+          />
+          {!isNew && e.stats ? (
+            <div className="card panel">
+              <div className="panel-head">
+                <h3>Results</h3>
+              </div>
+              <dl className="meta">
+                <div>
+                  <dt>Attempts</dt>
+                  <dd className="num">{e.stats.attempts}</dd>
+                </div>
+                <div>
+                  <dt>Learners</dt>
+                  <dd className="num">{e.stats.learners}</dd>
+                </div>
+                <div>
+                  <dt>Average score</dt>
+                  <dd className="num">{e.stats.avg_score === null ? '—' : `${e.stats.avg_score}%`}</dd>
+                </div>
+              </dl>
+            </div>
           ) : null}
-          <DrawerCancel />
-          <button className="btn" onClick={save} disabled={!canSave}>
-            {busy ? 'Saving…' : 'Save'}
-          </button>
         </>
       }
+      dirty={dirty}
+      onSave={canSave ? () => save(false) : undefined}
+      readOnly={readOnly}
+      title={isNew ? `New ${TYPE_LABEL[type].toLowerCase()} activity` : e.title}
+      onClose={onClose}
+      error={err ?? (dirty ? blocker : null)}
+      status={savedAt ? `Saved at ${savedAt}` : null}
+      footer={<SaveButtons isNew={isNew} busy={busy} canSave={canSave} onSave={save} onDelete={() => setConfirm(true)} noun="activity" />}
     >
-      {!isNew && e.stats ? (
-        <div className="grid grid-3">
-          {[
-            ['Attempts', e.stats.attempts],
-            ['Learners', e.stats.learners],
-            ['Avg score', e.stats.avg_score === null ? '—' : `${e.stats.avg_score}%`],
-          ].map(([k, v]) => (
-            <div key={k} className="box" style={{ gap: 2 }}>
-              <div className="stat-label">{k}</div>
-              <div className="stat-value num" style={{ fontSize: 20 }}>
-                {v}
-              </div>
-            </div>
-          ))}
+      <FormSection
+        title="Basics"
+        desc={typeInfo?.desc}
+        action={
+          isNew && !readOnly ? (
+            <button type="button" className="btn ghost sm" onClick={onChangeType}>
+              Change type
+            </button>
+          ) : null
+        }
+      >
+        <Field label="Title">
+          <input className="input" value={e.title ?? ''} maxLength={80} placeholder={typeInfo?.example} onChange={(x) => set({ title: x.target.value, ...(isNew ? { slug: slugify(x.target.value) } : {}) })} />
+        </Field>
+        <div className="grid grid-2">
+          <Field label="Label" hint="The short line under the title in the app">
+            <input className="input" value={e.meta ?? ''} placeholder={web ? 'e.g. 5 min' : `e.g. ${qs.length || 4} Qs · 5 min`} onChange={(x) => set({ meta: x.target.value })} />
+          </Field>
+          <Field label="XP" hint="Earned once, when it's finished">
+            <input className="input num" type="number" min={0} max={200} value={e.xp ?? 0} onChange={(x) => set({ xp: Number(x.target.value) })} />
+          </Field>
         </div>
-      ) : null}
-      <Field label="Title">
-        <input className="input" value={e.title} maxLength={80} onChange={(x) => set({ title: x.target.value, ...(isNew ? { slug: slugify(x.target.value) } : {}) })} />
-      </Field>
-      <div className="grid grid-3">
-        <Field label="Type">
-          <select className="select" value={e.type} onChange={(x) => set({ type: x.target.value as Exercise['type'] })}>
-            <option value="quiz">Quiz</option>
-            <option value="code">Code</option>
-            <option value="cards">Cards</option>
-            <option value="web">Interactive (HTML, CSS, JS)</option>
-          </select>
-        </Field>
-        <Field label="XP">
-          <input className="input num" type="number" min={0} max={200} value={e.xp} onChange={(x) => set({ xp: Number(x.target.value) })} />
-        </Field>
-        <Field label="Label" hint="e.g. 4 Qs · 5 min">
-          <input className="input" value={e.meta} onChange={(x) => set({ meta: x.target.value })} />
-        </Field>
-        <Field label="Course">
-          <select className="select" value={e.course ?? ''} onChange={(x) => set({ course: x.target.value || null })}>
-            <option value="">None</option>
-            {opts?.courses.map((c) => (
-              <option key={c.slug} value={c.slug}>
-                {c.title}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="ID" hint={e.id ? 'Fixed once created · the app links to it' : 'Leave empty to make one from the title'}>
-          <input className="input mono" value={e.slug} readOnly={!!e.id} placeholder={slugify(e.title ?? '') || 'auto'} onChange={(x) => set({ slug: slugify(x.target.value) })} />
-        </Field>
-      </div>
+      </FormSection>
+
+      <FormSection title="Where it shows" desc="Linked to a course, it appears in that course's activities.">
+        <div className="grid grid-2">
+          <Field label="Course">
+            <select className="select" value={e.course ?? ''} onChange={(x) => set({ course: x.target.value || null })}>
+              <option value="">No course (Activities tab only)</option>
+              {opts?.courses.map((c) => (
+                <option key={c.slug} value={c.slug}>
+                  {c.title}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="ID" hint={e.id ? 'Fixed once created · the app links to it' : 'Made from the title; change it if you like'}>
+            <input className="input mono" value={e.slug ?? ''} readOnly={!!e.id} placeholder={slugify(e.title ?? '') || 'auto'} onChange={(x) => set({ slug: slugify(x.target.value) })} />
+          </Field>
+        </div>
+      </FormSection>
 
       {web ? (
-        <>
-          <h3 className="section-title">Activity files</h3>
+        <FormSection title="Activity files" desc="Upload a .zip or a folder, or write the code here.">
           {e.is_published && !e.bundle && !pending ? <div className="box warn small">Learners see it once its files are uploaded.</div> : null}
           <BundleEditor exerciseId={e.id} bundle={e.bundle} pending={pending} onPending={setPending} readOnly={readOnly} />
           <details className="more">
@@ -294,10 +380,10 @@ function ActivityForm({ initial, opts, onClose, onSaved, readOnly, pager }: { pa
               It runs in a locked sandbox: no logins, cookies or storage from the app, and no pop-up windows. Pictures, fonts and scripts from https:// websites still load.
             </div>
           </details>
-        </>
-      ) : null}
-      {!web ? <h3 className="section-title">Questions</h3> : null}
-      {(web ? [] : qs).map((q, i) => (
+        </FormSection>
+      ) : (
+      <FormSection title={`Questions · ${qs.length}`} desc="Tick the right answer for each. The explanation shows after they answer.">
+      {qs.map((q, i) => (
         <div key={i} className="box">
           <div className="box-head">
             <span className="pill purple">Q{i + 1}</span>
@@ -355,12 +441,11 @@ function ActivityForm({ initial, opts, onClose, onSaved, readOnly, pager }: { pa
           <input className="input" value={q.why} placeholder="Why it's right (shown after answering)" onChange={(x) => setQ(i, { why: x.target.value })} aria-label="Explanation" />
         </div>
       ))}
-      {!web ? (
-        <button type="button" className="btn outline" style={{ alignSelf: 'flex-start' }} onClick={() => set({ questions: [...qs, newQuestion()] })}>
+        <button type="button" className="btn outline" style={{ justifySelf: 'start' }} onClick={() => set({ questions: [...qs, newQuestion()] })}>
           <Plus size={16} /> Add question
         </button>
-      ) : null}
-      {err ? <div className="error-box">{err}</div> : null}
+      </FormSection>
+      )}
       {confirm ? <Confirm title="Delete this activity?" text="Learner results for it are removed too." onYes={remove} onNo={() => setConfirm(false)} /> : null}
     </Drawer>
   )

@@ -107,3 +107,45 @@ class CourseReorder(TestCase):
         self.assertEqual(self.cms.post("/api/cms/courses/reorder/", {"slugs": slugs[1:]}, format="json").status_code, 400)
         self.assertEqual(self.cms.post("/api/cms/courses/reorder/", {"slugs": slugs + slugs[:1]}, format="json").status_code, 400)
         self.assertEqual(self.cms.post("/api/cms/courses/reorder/", {"slugs": "x"}, format="json").status_code, 400)
+
+
+class MediaUpload(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        User.objects.create_user(phone="9300000004", password=STAFF_PW, email="up@curiomate.app", name="up", role="super_admin", is_staff=True, is_superuser=True)
+
+    def setUp(self):
+        import tempfile
+
+        from django.test import override_settings
+
+        self.tmp = tempfile.TemporaryDirectory()
+        self.media = override_settings(MEDIA_ROOT=self.tmp.name)
+        self.media.enable()
+        self.cms = APIClient()
+        tok = self.cms.post("/api/cms/auth/login/", {"username": "up", "password": STAFF_PW}, format="json").json()["access"]
+        self.cms.credentials(HTTP_AUTHORIZATION=f"Bearer {tok}")
+
+    def tearDown(self):
+        self.media.disable()
+        self.tmp.cleanup()
+
+    def file(self, name, ctype, size=1024):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        return SimpleUploadedFile(name, b"\0" * size, content_type=ctype)
+
+    def test_video_upload_returns_media_path(self):
+        r = self.cms.post("/api/cms/uploads/", {"kind": "video", "file": self.file("clip.mp4", "video/mp4")}, format="multipart")
+        self.assertEqual(r.status_code, 201, r.content)
+        self.assertTrue(r.json()["path"].startswith("/media/uploads/videos/"))
+        self.assertTrue(r.json()["path"].endswith(".mp4"))
+
+    def test_wrong_type_and_no_file_are_refused(self):
+        self.assertEqual(self.cms.post("/api/cms/uploads/", {"kind": "video", "file": self.file("x.exe", "application/octet-stream")}, format="multipart").status_code, 400)
+        self.assertEqual(self.cms.post("/api/cms/uploads/", {"kind": "video", "file": self.file("x.mp4", "text/html")}, format="multipart").status_code, 400)
+        self.assertEqual(self.cms.post("/api/cms/uploads/", {"kind": "video"}, format="multipart").status_code, 400)
+        self.assertEqual(self.cms.post("/api/cms/uploads/", {"kind": "zip", "file": self.file("a.mp4", "video/mp4")}, format="multipart").status_code, 400)
+
+    def test_needs_staff(self):
+        self.assertEqual(APIClient().post("/api/cms/uploads/", {"kind": "video", "file": self.file("a.mp4", "video/mp4")}, format="multipart").status_code, 401)
