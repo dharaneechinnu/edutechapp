@@ -4,7 +4,9 @@ import { Link } from 'react-router-dom'
 import type { Dashboard as D } from '../api'
 import { LineChart } from '../components/LineChart'
 import { Counts, Seg, Spinner } from '../components/ui'
+import { useAttention } from '../attention'
 import { useData } from '../useData'
+import { useSession } from '../useSession'
 import { PageTitle } from '../components/Layout'
 
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0)
@@ -13,6 +15,9 @@ export default function Dashboard() {
   const [days, setDays] = useState<'7' | '14' | '30'>('14')
   const [view, setView] = useState<'chart' | 'table'>('chart')
   const { data, error } = useData<D>(`/cms/stats/?days=${days}`)
+  const { me, can } = useSession()
+  const attention = useAttention(can, me.role)
+  const todo = attention?.filter((a) => a.count > 0) ?? []
 
   if (error) return <div className="error-box">{error}</div>
   if (!data) return <Spinner />
@@ -51,6 +56,29 @@ export default function Dashboard() {
           ]}
         />
       </div>
+
+      {attention?.length ? (
+        <section className="card" aria-labelledby="todo-h">
+          <div className="card-head">
+            <h2 className="grow" id="todo-h">Needs your attention</h2>
+          </div>
+          {todo.length ? (
+            <div className="todo">
+              {todo.map((a) => (
+                <Link key={a.label} to={a.to}>
+                  <span className="num">{a.count}</span>
+                  <span>
+                    <b>{a.label}</b>
+                    <span className="todo-hint">{a.hint}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="todo-clear">You're all caught up: nothing to review and no drafts waiting.</div>
+          )}
+        </section>
+      ) : null}
 
       <div className="grid grid-4">
         {tiles.map(({ label, value, sub, icon: Icon, bg, fg }) => (

@@ -17,19 +17,21 @@ import { auth } from '../api'
 import { applyTheme, readTheme, THEME_KEY, type Theme } from '../theme'
 import { matchRoute, NAV, type NavItem } from '../nav'
 import { useSession } from '../useSession'
+import { useAttention } from '../attention'
 import { EditorBar, type OpenEditor } from '../editorBar'
 import { Confirm, Seg } from './ui'
 
 const RAIL_KEY = 'curiomate.cms.rail'
 
 /** Page title and one-line description, taken from the navigation so every page explains itself the same way. */
-export function PageTitle({ children }: { children: ReactNode }) {
+export function PageTitle({ children, desc }: { children: ReactNode; /** A longer explanation, in place of the navigation's one-liner. */ desc?: ReactNode }) {
   const { pathname } = useLocation()
   const here = matchRoute(pathname)
+  const text = desc ?? here?.desc
   return (
     <div className="page-title">
       <h1>{children}</h1>
-      {here?.desc ? <p>{here.desc}</p> : null}
+      {text ? <p>{text}</p> : null}
     </div>
   )
 }
@@ -63,6 +65,9 @@ export function Layout() {
   const [editor, setEditor] = useState<OpenEditor | null>(null)
   const [leaveTo, setLeaveTo] = useState<string | null>(null)
   const here = matchRoute(pathname)
+  // Waiting work, counted again on every page change so the badges stay current.
+  const attention = useAttention(can, `${me.role}:${pathname}`)
+  const badge = (to: string) => attention?.find((a) => a.to === to && a.label.endsWith('review'))?.count ?? 0
   const nav = useMemo(() => NAV.map((g) => ({ ...g, items: g.items.filter((i) => can(i.area)) })).filter((g) => g.items.length), [can])
   const initials = (me.name || me.email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('')
 
@@ -159,6 +164,7 @@ export function Layout() {
                   <NavLink key={to} to={to} end={to === '/'} title={rail ? label : undefined} onClick={(e) => go(to, e)}>
                     <Icon size={16} />
                     <span>{label}</span>
+                    {badge(to) ? <span className="nav-badge" aria-label={`${badge(to)} waiting`}>{badge(to)}</span> : null}
                   </NavLink>
                 ))}
               </div>

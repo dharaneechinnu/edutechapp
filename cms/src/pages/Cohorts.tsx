@@ -29,16 +29,13 @@ export default function Cohorts() {
   return (
     <>
       <div className="page-head">
-        <PageTitle>Cohorts</PageTitle>
+        <PageTitle desc={<>A cohort is a batch of learners who take one course together on set dates, with live sessions, updates from your team and a progress leaderboard. Learners join with a code, or you add them.</>}>Cohorts</PageTitle>
         {canWrite ? (
           <button className="btn" onClick={() => setEditing({ name: '', course: opts?.courses[0]?.slug, starts_on: plusDays(7), ends_on: plusDays(63), capacity: 0, join_mode: 'code', is_active: true, description: '', mentor_name: '', community_url: '' })}>
             <Plus size={17} /> New cohort
           </button>
         ) : null}
       </div>
-      <p className="muted" style={{ marginTop: -8, marginBottom: 16 }}>
-        A cohort is a batch of learners who take one course together on set dates, with live sessions, updates from your team and a progress leaderboard. Learners join with a code, or you add them.
-      </p>
       <div className="card">
         {error ? <div className="error-box">{error}</div> : !data ? <Spinner /> : data.length === 0 ? (
           <Empty icon={<UsersRound size={30} />} title="No cohorts yet" />

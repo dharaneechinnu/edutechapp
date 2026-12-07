@@ -1342,10 +1342,21 @@ table.table {
   gap: 8px;
 }
 .tree div {
-  border-left: 4px solid var(--c);
-  padding: 6px 10px;
-  border-radius: 0 10px 10px 0;
+  position: relative;
+  padding: 8px 10px 8px 28px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
   background: var(--bg);
+}
+.tree div::before {
+  content: '';
+  position: absolute;
+  left: 11px;
+  top: 14px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
 }
 .tree b {
   display: block;
@@ -1555,7 +1566,7 @@ details.more summary {
   top: 30px;
   background: #fff;
   border-radius: 14px;
-  border-left: 4px solid;
+  border: 1px solid;
   padding: 10px 26px 10px 10px;
   display: flex;
   gap: 9px;
@@ -2235,4 +2246,65 @@ details.more summary {
   .editor-actions .cancel-btn {
     display: none;
   }
+}
+
+/* ---------- waiting work ---------- */
+.nav-badge {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--accent);
+  color: #fff;
+}
+.shell.rail .nav-badge {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  font-size: 10px;
+}
+.todo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+.todo a {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  color: inherit;
+  border-top: 1px solid var(--line-soft);
+}
+.todo a:hover {
+  background: var(--surface-2);
+}
+.todo .num {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  min-width: 28px;
+}
+.todo b {
+  display: block;
+  font-size: 13.5px;
+}
+.todo .todo-hint {
+  display: block;
+  color: var(--muted);
+  font-size: 12.5px;
+  margin-top: 2px;
+}
+.todo-clear {
+  padding: 14px 16px;
+  border-top: 1px solid var(--line-soft);
+  color: var(--muted);
 }

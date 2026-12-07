@@ -47,7 +47,7 @@ export function MessagePreview({ m, text, image }: Props) {
         </div>
 
         {m.style === 'banner' ? (
-          <div className="mp-banner" style={{ borderLeftColor: color.main }}>
+          <div className="mp-banner" style={{ borderColor: color.main }}>
             {Icon && !image ? (
               <div className="mp-icon sm" style={{ background: color.soft, color: color.main }}>
                 <Icon size={16} />
