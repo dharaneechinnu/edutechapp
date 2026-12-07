@@ -1,7 +1,9 @@
-import { ArrowDown, ArrowUp, Check, MessageCircle, Plus, Search, Share2, ThumbsUp, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronRight, MessageCircle, Plus, Search, Share2, ThumbsUp, Trash2, X } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
+import { matchRoute } from '../nav'
 import { ToastContext, type ToastCtx } from '../toast'
-import { move } from '../lib'
+import { move, type StatusFilter } from '../lib'
 
 // ---------- toast ----------
 
@@ -116,7 +118,7 @@ const DrawerClose = createContext<() => void>(() => {})
 export function DrawerCancel({ label = 'Cancel' }: { label?: string }) {
   const close = useContext(DrawerClose)
   return (
-    <button type="button" className="btn outline" onClick={close}>
+    <button type="button" className="btn outline cancel-btn" onClick={close}>
       {label}
     </button>
   )
@@ -134,6 +136,8 @@ export function Drawer({
   readOnly,
   dirty,
   onSave,
+  page,
+  aside,
 }: {
   title: ReactNode
   onClose: () => void
@@ -146,7 +150,17 @@ export function Drawer({
   dirty?: boolean
   /** Ctrl/Cmd + S runs this (pass undefined while saving isn't allowed). */
   onSave?: () => void
+  /**
+   * Full-page edit view (the standard CMS pattern for content: Strapi, Payload, Shopify).
+   * `wide` editors are pages too. Without it, a side panel for quick settings.
+   */
+  page?: boolean
+  /** Right-hand sidebar in page view: status, publishing, details. */
+  aside?: ReactNode
 }) {
+  const asPage = page || wide
+  const { pathname } = useLocation()
+  const parent = matchRoute(pathname)
   const [asking, setAsking] = useState(false)
   const panel = useRef<HTMLElement>(null)
   const guard = useRef({ dirty: false, onSave, onClose, asking })
@@ -185,6 +199,7 @@ export function Drawer({
     window.addEventListener('beforeunload', onUnload)
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
+    if (asPage) panel.current?.scrollTo({ top: 0 })
     return () => {
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('beforeunload', onUnload)
@@ -193,6 +208,52 @@ export function Drawer({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  const confirmDiscard = asking ? (
+    <Confirm
+      title="Discard your changes?"
+      text="You have edits that aren't saved yet."
+      action="Discard"
+      cancel="Keep editing"
+      onYes={() => {
+        setAsking(false)
+        onClose()
+      }}
+      onNo={() => setAsking(false)}
+    />
+  ) : null
+
+  if (asPage) {
+    const actions = readOnly ? <DrawerCancel label="Close" /> : footer
+    return (
+      <DrawerClose.Provider value={close}>
+        <section ref={panel} tabIndex={-1} className="editor" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
+          <header className="editor-head">
+            <button className="icon-btn" onClick={close} aria-label={`Back to ${parent?.label ?? 'list'}`} title={`Back to ${parent?.label ?? 'list'} (Esc)`}>
+              <ArrowLeft size={17} />
+            </button>
+            <nav className="crumbs grow" aria-label="Breadcrumb">
+              <button className="crumb-link hide-sm" onClick={close}>
+                {parent?.label ?? 'Back'}
+              </button>
+              <ChevronRight size={14} className="hide-sm" />
+              <b className="truncate">{title}</b>
+              {dirty && !readOnly ? <span className="pill orange" style={{ marginLeft: 4 }}>Unsaved</span> : null}
+            </nav>
+            <div className="editor-actions">{actions}</div>
+          </header>
+          <div className={`editor-body ${aside ? 'has-aside' : ''}`}>
+            <div className={`editor-main card card-pad drawer-body ${readOnly ? 'ro' : ''}`} onBeforeInputCapture={readOnly ? (e) => e.preventDefault() : undefined}>
+              {readOnly ? <div className="ro-note">View only · your role can't change this</div> : null}
+              {children}
+            </div>
+            {aside ? <aside className={`editor-aside ${readOnly ? 'ro' : ''}`}>{aside}</aside> : null}
+          </div>
+        </section>
+        {confirmDiscard}
+      </DrawerClose.Provider>
+    )
+  }
 
   return (
     <DrawerClose.Provider value={close}>
@@ -217,19 +278,7 @@ export function Drawer({
           <div className="drawer-foot">{footer}</div>
         ) : null}
       </aside>
-      {asking ? (
-        <Confirm
-          title="Discard your changes?"
-          text="You have edits that aren't saved yet."
-          action="Discard"
-          cancel="Keep editing"
-          onYes={() => {
-            setAsking(false)
-            onClose()
-          }}
-          onNo={() => setAsking(false)}
-        />
-      ) : null}
+      {confirmDiscard}
     </DrawerClose.Provider>
   )
 }
@@ -300,6 +349,61 @@ export function StringList({ value, onChange, placeholder, mono, addLabel = 'Add
       <button type="button" className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={() => onChange([...value, ''])}>
         <Plus size={15} /> {addLabel}
       </button>
+    </div>
+  )
+}
+
+/** The "Status" box in an editor's sidebar: whether learners can see this item. */
+export function PublishPanel({ live, onChange, meta }: { live: boolean; onChange: (v: boolean) => void; meta?: { label: string; value: ReactNode }[] }) {
+  return (
+    <>
+      <div className="card panel">
+        <div className="panel-head">
+          <h3>Status</h3>
+          <Status live={live} />
+        </div>
+        <label className="row" style={{ justifyContent: 'space-between', cursor: 'pointer' }}>
+          <span style={{ fontWeight: 500 }}>Show in app</span>
+          <Switch checked={live} onChange={onChange} label="Show in app" />
+        </label>
+        <p className="small muted" style={{ margin: 0 }}>
+          {live ? 'Learners can see this in the app.' : 'Only your team can see this. Turn on to show it to learners.'}
+        </p>
+      </div>
+      {meta?.length ? (
+        <div className="card panel">
+          <div className="panel-head">
+            <h3>Details</h3>
+          </div>
+          <dl className="meta">
+            {meta.map(({ label, value }) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ) : null}
+    </>
+  )
+}
+
+/** All / Live / Draft tabs above a content list, with counts. */
+export function StatusTabs<T extends { is_published?: boolean }>({ items, value, onChange }: { items: T[]; value: StatusFilter; onChange: (v: StatusFilter) => void }) {
+  const live = items.filter((x) => x.is_published).length
+  const tabs: [StatusFilter, string, number][] = [
+    ['all', 'All', items.length],
+    ['live', 'Live', live],
+    ['draft', 'Draft', items.length - live],
+  ]
+  return (
+    <div className="tabs" role="tablist" aria-label="Filter by status">
+      {tabs.map(([k, label, n]) => (
+        <button key={k} role="tab" aria-selected={value === k} className="tab" onClick={() => onChange(k)}>
+          {label} <span className="tab-count">{n}</span>
+        </button>
+      ))}
     </div>
   )
 }
