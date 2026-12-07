@@ -259,7 +259,17 @@ export type Me = {
   role_label: string
   must_change_password: boolean
   areas: Record<string, { read: boolean; write: boolean }>
+  access: Record<string, AccessLevel>
   can_create: Role[]
+}
+
+/** Per-area access on the Team page. */
+export type AccessLevel = 'none' | 'view' | 'admin'
+export type AccessOptions = {
+  areas: { key: string; label: string; desc: string; max: AccessLevel }[]
+  levels: AccessLevel[]
+  defaults: Record<Role, Record<string, AccessLevel>>
+  fixed_roles: Role[]
 }
 
 export type StaffMember = {
@@ -274,6 +284,9 @@ export type StaffMember = {
   date_joined: string
   created_by_name: string | null
   can_manage: boolean
+  access: Record<string, AccessLevel>
+  /** Access differs from the role's defaults. */
+  custom_access: boolean
 }
 
 export type MessageText = { title: string; body: string; button_label: string; dismiss_label: string }

@@ -53,6 +53,36 @@ Look and feel: neutral greys, ink buttons, and vermilion only to mark where you 
 | Admin | Everything in the CMS, including learners, settings and team |
 | Super admin | Everything, plus Django admin |
 
+### Access per area
+
+The role sets where someone starts. Admins can then give a Content admin or Content viewer more or less access, one area at a time, on **Team → open the person → Access**:
+
+| Level | Means |
+| --- | --- |
+| **No access** | The area is hidden from their menu, and the server refuses it |
+| **View** | They can see it. Switches are greyed out, there are no Add buttons, and editors open read-only |
+| **Admin** | They can see it, and add, change and delete in it |
+
+| Area | Covers | Highest level for non-Admins |
+| --- | --- | --- |
+| Dashboard | Numbers and charts | View (nothing to change) |
+| Content | Courses, reels, activities, certificates, videos, notes, cohorts, messages, AI mentor | Admin |
+| Comments | Read, hide and delete comments | Admin |
+| Learners | Names, phone numbers, progress, turning accounts off | Admin |
+| Settings | Feature flags, languages, login and SMS | Admin |
+| Team | Staff accounts | View. Only the Admin role adds or changes people |
+
+Examples:
+- A support person who only needs to look up learners: **Content viewer** with **Learners → View**.
+- A moderator: **Content viewer** with **Comments → Admin**.
+
+Details:
+- Areas that differ from the role show **Changed** in the editor, and **Custom: …** under the person's name in the Team list.
+- **Reset to <role>** puts everything back.
+- Changing someone's role starts them from the new role's defaults.
+- Admins and Super admins always have full access, so their access can't be edited.
+- Every change is recorded in **Login & security** (for example "learners none → view"). The person is signed out, and the new access applies when they sign in again.
+
 ## On a phone
 
 - The ☰ button in the top bar opens the full menu; picking a page closes it.

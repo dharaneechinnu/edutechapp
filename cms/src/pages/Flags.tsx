@@ -7,6 +7,7 @@ import { openRow } from '../lib'
 import { useToast } from '../toast'
 import { useData } from '../useData'
 import { PageTitle } from '../components/Layout'
+import { useCan } from '../useSession'
 
 const AUDIENCE = { everyone: 'Everyone', learners: 'Learners', staff: 'Staff only' }
 const PLATFORMS = ['android', 'ios', 'web']
@@ -26,6 +27,7 @@ export default function Flags() {
   const toast = useToast()
   const { data, error, reload, setData } = useData<Flag[]>('/cms/flags/')
   const [editing, setEditing] = useState<Partial<Flag> | null>(null)
+  const canEdit = useCan('settings', true)
 
   const toggle = async (f: Flag, on: boolean) => {
     setData((d) => d?.map((x) => (x.id === f.id ? { ...x, enabled: on } : x)) ?? d)
@@ -42,9 +44,11 @@ export default function Flags() {
     <>
       <div className="page-head">
         <PageTitle>Feature flags</PageTitle>
-        <button className="btn" onClick={() => setEditing(blank)}>
-          <Plus size={17} /> New flag
-        </button>
+        {canEdit ? (
+          <button className="btn" onClick={() => setEditing(blank)}>
+            <Plus size={17} /> New flag
+          </button>
+        ) : null}
       </div>
       <div className="card">
         {error ? <div className="error-box">{error}</div> : !data ? <Spinner /> : data.length === 0 ? (
@@ -68,7 +72,7 @@ export default function Flags() {
                     </td>
                     <td className="hide-sm muted">{who(f)}</td>
                     <td onClick={(e) => e.stopPropagation()}>
-                      <Switch checked={f.enabled} onChange={(v) => toggle(f, v)} label={`${f.name} on`} />
+                      <Switch checked={f.enabled} onChange={(v) => toggle(f, v)} label={`${f.name} on`} disabled={!canEdit} />
                     </td>
                   </tr>
                 ))}
@@ -80,12 +84,12 @@ export default function Flags() {
       <p className="small muted" style={{ marginTop: 12 }}>
         The app checks flags on launch and on refresh. Use the key in app code, e.g. <span className="mono">useFlag('reel_comments')</span>.
       </p>
-      {editing ? <FlagForm initial={editing} onClose={() => setEditing(null)} onSaved={() => (setEditing(null), reload())} /> : null}
+      {editing ? <FlagForm initial={editing} readOnly={!canEdit} onClose={() => setEditing(null)} onSaved={() => (setEditing(null), reload())} /> : null}
     </>
   )
 }
 
-function FlagForm({ initial, onClose, onSaved }: { initial: Partial<Flag>; onClose: () => void; onSaved: () => void }) {
+function FlagForm({ initial, readOnly, onClose, onSaved }: { initial: Partial<Flag>; readOnly?: boolean; onClose: () => void; onSaved: () => void }) {
   const toast = useToast()
   const isNew = !initial.id
   const [f, setF] = useState<Partial<Flag>>(structuredClone(initial))
@@ -112,6 +116,7 @@ function FlagForm({ initial, onClose, onSaved }: { initial: Partial<Flag>; onClo
   const canSave = !(busy || !f.key?.trim() || !f.name?.trim())
   return (
     <Drawer
+      readOnly={readOnly}
       dirty={dirty}
       onSave={canSave ? save : undefined}
       title={isNew ? 'New flag' : f.name}
