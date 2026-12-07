@@ -47,5 +47,5 @@ Content admins and up can edit; Content viewers can look.
     - `<id>/new_code/`
     - `<id>/members/` (GET, POST `{phones}`) and `<id>/members/<user>/` (DELETE)
     - `<id>/sessions/` and `<id>/posts/` (POST; PATCH and DELETE on `/<child>/`)
-- **App:** `src/app/cohorts.tsx` (list and join), `src/app/cohort/[id].tsx` (schedule, updates, leaderboard), `src/cohorts/` (Home card, hooks).
+- **App:** `mobile-app/src/app/cohorts.tsx` (list and join), `mobile-app/src/app/cohort/[id].tsx` (schedule, updates, leaderboard), `mobile-app/src/cohorts/` (Home card, hooks).
 - **Tests:** `backend/tests/test_cohorts.py`.

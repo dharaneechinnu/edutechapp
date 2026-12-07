@@ -53,6 +53,6 @@ A coding mentor learners can open from anywhere in the app. They ask about a les
   - Endpoints: `GET /api/mentor/`, `POST /api/mentor/chat/`, `GET/DELETE /api/mentor/conversations/<id>/`.
   - CMS: `/api/cms/mentor/`, `/api/cms/ai-providers/` (+ `test/`), `/api/cms/ai-usage/`.
 - **App:**
-  - `src/mentor/` (provider, floating button, code renderer) and `src/app/mentor.tsx`.
+  - `mobile-app/src/mentor/` (provider, floating button, code renderer) and `mobile-app/src/app/mentor.tsx`.
   - The `ai_mentor` feature flag (default on) can also hide it.
 - **Tests:** `backend/tests/test_ai.py`. It fakes the SDK clients, so no real provider is called.

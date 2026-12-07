@@ -2,7 +2,7 @@
 
 Curiomate used to look like most AI-generated apps: blue gradients, rounded pastel tiles, stock photos and Inter everywhere. This redesign gives it its own identity, taken from where learners actually spend their time: **an editor and a notebook**.
 
-The same theme drives the Android, iOS and web apps (`src/theme/tokens.ts` + `src/components/ui.tsx`).
+The same theme drives the Android, iOS and web apps (`mobile-app/src/theme/tokens.ts` + `mobile-app/src/components/ui.tsx`).
 
 ## Principles
 

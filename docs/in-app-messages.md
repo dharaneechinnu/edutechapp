@@ -45,5 +45,5 @@ The list shows each message's status (**Live**, **Scheduled**, **Ended**, **Off*
   - Model, targeting and frequency: `models.py`, `service.py`.
   - Public API: `GET /api/messages/` (also inside `/api/bootstrap/`) and `POST /api/messages/<id>/events/` with `shown`, `clicked` or `dismissed`.
   - CMS API: `/api/cms/messages/`.
-- **App:** `src/messages/MessageHost.tsx` draws the three styles. Call `useMessages()('lesson_done', id)` to fire a trigger from new code.
+- **App:** `mobile-app/src/messages/MessageHost.tsx` draws the three styles. Call `useMessages()('lesson_done', id)` to fire a trigger from new code.
 - **Tests:** `backend/tests/test_messaging.py`.

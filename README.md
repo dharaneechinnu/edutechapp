@@ -20,11 +20,13 @@ Team guides are in [`docs/`](docs/README.md).
 
 | Part | Folder | Built with |
 | --- | --- | --- |
-| Mobile app | `/` (`src/`) | Expo SDK 57, Expo Router, TypeScript. Runs in **Expo Go** |
-| Web app | `/` (`src/`, same code) | The mobile app in the browser, with a desktop layout and PWA install. See [docs/web-app.md](docs/web-app.md) |
+| Mobile app | `mobile-app/` | Expo SDK 57, Expo Router, TypeScript. Runs in **Expo Go** |
+| Web app | `mobile-app/` (same code) | The mobile app in the browser, with a desktop layout and PWA install. See [docs/web-app.md](docs/web-app.md) |
 | API | `backend/` | Django 5.2 + Django REST Framework, JWT |
 | CMS | `cms/` | React + Vite + TypeScript |
 | Certificate verify portal | `portal/` | React + Vite, static site (public) |
+| Server setup | `deploy/` | Docker Compose + Caddy. See [docs/test-server.md](docs/test-server.md) |
+| Team guides | `docs/` | Markdown. Start at [docs/README.md](docs/README.md) |
 
 ## Run everything locally
 
@@ -43,10 +45,10 @@ python manage.py runserver 0.0.0.0:8000
 cd cms && npm install && npm run dev     # http://localhost:5173
 ```
 
-**3. App**
+**3. App**: see [`mobile-app/README.md`](mobile-app/README.md)
 
 ```bash
-npm install
+cd mobile-app && npm install
 cp .env.example .env     # set EXPO_PUBLIC_API_URL to your computer's Wi-Fi IP, e.g. http://192.168.1.20:8000
 npx expo start
 ```
@@ -75,9 +77,9 @@ Scan the QR code with **Expo Go** (Android) or the Camera app (iOS). Your phone 
 ## Checks
 
 ```bash
-npm run typecheck && npm run lint                  # app
-cd cms && npm run build && npm run lint            # CMS
-cd backend && python manage.py test tests          # API
+cd mobile-app && npm run typecheck && npm run lint   # app
+cd cms && npm run build && npm run lint              # CMS
+cd backend && python manage.py test tests            # API
 ```
 
 ## App screens
@@ -94,6 +96,8 @@ cd backend && python manage.py test tests          # API
 Theme (Light, Dark, System) is in **Settings › Appearance**.
 
 ## App layout
+
+Inside `mobile-app/`:
 
 ```
 src/

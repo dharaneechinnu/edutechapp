@@ -76,6 +76,6 @@ Set `PUBLIC_SITE_URL` on the API to the portal's address (for example `https://v
   - **Drawing:** `render.py` uses Pillow with the bundled fonts: Inter, DejaVu Serif and Noto Sans Tamil, all OFL or free licences. With `libfribidi0` installed (it's in the Dockerfile), Tamil is shaped correctly.
   - **Starter data:** `python manage.py seed_certificates` (run by `seed_demo`) adds the "Curiomate classic" design, C++ (auto) and Full Stack (manual + project).
 - **App:**
-  - `src/app/certificates.tsx` and `src/app/certificate/[id].tsx`.
-  - `src/certificates/` (data hook, course card, status pill).
+  - `mobile-app/src/app/certificates.tsx` and `mobile-app/src/app/certificate/[id].tsx`.
+  - `mobile-app/src/certificates/` (data hook, course card, status pill).
 - **Tests:** `backend/tests/test_certificates.py`.

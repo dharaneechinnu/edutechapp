@@ -60,7 +60,7 @@ Sign-in, onboarding, practice and results have no sidebar, so learners can focus
 
 ### Install as an app (PWA)
 
-The site ships a web app manifest (`public/manifest.webmanifest`) and icons (`public/icons/`). Learners can choose **Install app** in Chrome or Edge on desktop, or **Add to Home Screen** on phones. It then opens in its own window with the Curiomate icon. The manifest also adds shortcuts to Continue learning, Library and Ask the AI mentor.
+The site ships a web app manifest (`mobile-app/public/manifest.webmanifest`) and icons (`mobile-app/public/icons/`). Learners can choose **Install app** in Chrome or Edge on desktop, or **Add to Home Screen** on phones. It then opens in its own window with the Curiomate icon. The manifest also adds shortcuts to Continue learning, Library and Ask the AI mentor.
 
 There is no service worker yet, so the web app needs a connection. Offline downloads remain a mobile feature.
 
@@ -70,26 +70,27 @@ Look and feel: see [design.md](design.md).
 
 | File | What it does |
 | --- | --- |
-| `src/layout/useLayout.ts` | Breakpoints (`WIDE` 1024, `FULL` 1280, `CONTENT_MAX` 1120), `useLayout()` and the `cell()` grid helper. Use these, not raw widths |
-| `src/layout/Sidebar.tsx` | Desktop navigation |
-| `src/layout/AuthFrame.tsx` | Split-screen frame for sign-in and onboarding |
-| `src/layout/Grid.tsx` | A list that becomes an N-column grid |
-| `src/layout/useWebShortcuts.ts` | Keyboard shortcuts (web only) |
-| `src/app/_layout.tsx` | Puts the sidebar next to the screen stack on wide windows; centres screens that draw their own layout |
-| `src/components/ui.tsx` | `Screen` centres content on wide windows; `Tap` hover; `Sheet` as a dialog; `Toast` position |
-| `public/index.html` | HTML template: manifest link, Apple meta tags, focus ring, scrollbars |
-| `app.json` → `expo.web` | Title, description, theme colour, `output: "single"` |
+| `mobile-app/src/layout/useLayout.ts` | Breakpoints (`WIDE` 1024, `FULL` 1280, `CONTENT_MAX` 1120), `useLayout()` and the `cell()` grid helper. Use these, not raw widths |
+| `mobile-app/src/layout/Sidebar.tsx` | Desktop navigation |
+| `mobile-app/src/layout/AuthFrame.tsx` | Split-screen frame for sign-in and onboarding |
+| `mobile-app/src/layout/Grid.tsx` | A list that becomes an N-column grid |
+| `mobile-app/src/layout/useWebShortcuts.ts` | Keyboard shortcuts (web only) |
+| `mobile-app/src/app/_layout.tsx` | Puts the sidebar next to the screen stack on wide windows; centres screens that draw their own layout |
+| `mobile-app/src/components/ui.tsx` | `Screen` centres content on wide windows; `Tap` hover; `Sheet` as a dialog; `Toast` position |
+| `mobile-app/public/index.html` | HTML template: manifest link, Apple meta tags, focus ring, scrollbars |
+| `mobile-app/app.json` → `expo.web` | Title, description, theme colour, `output: "single"` |
 
-**When you build a new screen:** use `<Screen>` and it is centred for you (add `maxWidth={NARROW}` for list and form pages). If the screen draws its own layout, add `contentStyle: column(<max width>)` to its `Stack.Screen` in `src/app/_layout.tsx`. For grids, wrap the list in `<Grid cols={…} gap={…}>`, or use `const { wide, cols } = useLayout()` with `width: cell(cols, gap)`. Text inputs inside a row need `minWidth: 0` on the web, or they push their neighbours out.
+**When you build a new screen:** use `<Screen>` and it is centred for you (add `maxWidth={NARROW}` for list and form pages). If the screen draws its own layout, add `contentStyle: column(<max width>)` to its `Stack.Screen` in `mobile-app/src/app/_layout.tsx`. For grids, wrap the list in `<Grid cols={…} gap={…}>`, or use `const { wide, cols } = useLayout()` with `width: cell(cols, gap)`. Text inputs inside a row need `minWidth: 0` on the web, or they push their neighbours out.
 
 ## Run and deploy
 
 ```bash
+cd mobile-app
 EXPO_PUBLIC_API_URL=http://localhost:8000 npx expo start --web     # dev server on http://localhost:8081
 EXPO_PUBLIC_API_URL=https://api.curiomate.app npx expo export --platform web   # static build in dist/
 ```
 
-`dist/` is a static single-page app, so it can go on any static host (Vercel, Netlify, Cloudflare Pages, S3 + CloudFront). Two things to set up:
+`mobile-app/dist/` is a static single-page app, so it can go on any static host (Vercel, Netlify, Cloudflare Pages, S3 + CloudFront). Two things to set up:
 
 1. **Send every path to `index.html`** so deep links like `/course/cpp` work. On Vercel: `{"rewrites": [{"source": "/(.*)", "destination": "/index.html"}]}`. On Netlify: `/*  /index.html  200` in `_redirects`.
 2. **Allow the web app's origin in the API.** Add it to `CORS_ALLOWED_ORIGINS`, e.g. `CORS_ALLOWED_ORIGINS=https://cms.curiomate.app,https://app.curiomate.app`.

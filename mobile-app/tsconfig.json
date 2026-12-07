@@ -14,10 +14,8 @@
   ],
   "exclude": [
     "node_modules",
-    "cms",
-    "portal",
-    "backend",
     "android",
+    "ios",
     "dist"
   ]
 }

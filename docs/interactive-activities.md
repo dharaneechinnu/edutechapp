@@ -59,7 +59,7 @@ The score is the activity's own count. It's shown to the learner and in CMS stat
   - Files are stored under `media/bundles/<key>/`. `views.serve` sends them with `Content-Security-Policy: sandbox allow-scripts …`, and adds `__curiomate.js` (`sdk.js`) to every HTML page.
 - **Production:** set `BUNDLE_BASE_URL` to serve activity files from their own domain (for example `https://play.curiomate.app` pointing at the same API). This keeps them fully apart from the API. Add that domain to `DJANGO_ALLOWED_HOSTS` too.
 - **App:**
-  - `src/activity/ActivityFrame.tsx` uses `react-native-webview`. It locks navigation to the activity's files and sends other links to the browser.
+  - `mobile-app/src/activity/ActivityFrame.tsx` uses `react-native-webview`. It locks navigation to the activity's files and sends other links to the browser.
   - `ActivityFrame.web.tsx` uses a sandboxed `<iframe>`.
   - Messages are checked in `bridge.ts`.
 - **Native builds:** `react-native-webview` is a native module. It is included in Expo Go, but the APK and iOS builds need one new build (`npx eas-cli@latest build`) to include it.
