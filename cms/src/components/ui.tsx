@@ -363,3 +363,46 @@ export function StatusTabs<T extends { is_published?: boolean }>({ items, value,
     </div>
   )
 }
+
+/**
+ * Count tiles at the top of a content list.
+ * Total / Live / Draft are buttons that filter the list; `extra` tiles show
+ * totals that don't filter (likes, attempts, learners).
+ */
+export function StatusTiles<T extends { is_published?: boolean }>({
+  items,
+  value,
+  onChange,
+  extra = [],
+}: {
+  items: T[]
+  value: StatusFilter
+  onChange: (v: StatusFilter) => void
+  extra?: { label: string; value: ReactNode; title?: string }[]
+}) {
+  const live = items.filter((x) => x.is_published).length
+  const tiles: [StatusFilter, string, number][] = [
+    ['all', 'Total', items.length],
+    ['live', 'Live', live],
+    ['draft', 'Draft', items.length - live],
+  ]
+  return (
+    <div className="tiles" role="group" aria-label="Filter by status">
+      {tiles.map(([k, label, n]) => (
+        <button key={k} type="button" className="tile" aria-pressed={value === k} onClick={() => onChange(value === k && k !== 'all' ? 'all' : k)}>
+          <span className="tile-label">
+            {k !== 'all' ? <span className={`dot ${k}`} aria-hidden /> : null}
+            {label}
+          </span>
+          <span className="tile-value num">{n}</span>
+        </button>
+      ))}
+      {extra.map((t) => (
+        <div key={t.label} className="tile static" title={t.title}>
+          <span className="tile-label">{t.label}</span>
+          <span className="tile-value num">{t.value}</span>
+        </div>
+      ))}
+    </div>
+  )
+}

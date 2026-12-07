@@ -1,11 +1,12 @@
 import { Bookmark, CheckCircle2, Film, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { api, type Options, type Reel } from '../api/client'
-import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, RowTools, SearchBox, Seg, Spinner, Status, PublishPanel, StatusTabs } from '../components/ui'
+import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, RowTools, SearchBox, Seg, Spinner, Status, PublishPanel, StatusTiles } from '../components/ui'
 import { useDirty } from '../hooks/useDirty'
 import { openRow, slugify, byStatus, type StatusFilter } from '../lib/utils'
 import { useToast } from '../lib/toast'
 import { useCan } from '../session/useSession'
+import { useUrlState } from '../hooks/useUrlState'
 import { useData } from '../hooks/useData'
 import { PageTitle } from '../components/Layout'
 
@@ -27,15 +28,15 @@ const blank = (course = ''): Partial<Reel> => ({
 
 export default function Reels() {
   const canWrite = useCan('content', true)
-  const [sort, setSort] = useState<Sort>('new')
-  const [q, setQ] = useState('')
-  const [course, setCourse] = useState('')
+  const [sort, setSort] = useUrlState<Sort>('sort', 'new')
+  const [q, setQ] = useUrlState<string>('q', '')
+  const [course, setCourse] = useUrlState<string>('course', '')
   const [editing, setEditing] = useState<Partial<Reel> | null>(null)
   const params = new URLSearchParams({ sort: sort === 'new' ? '' : sort, ...(course ? { course__slug: course } : {}) })
   const { data, error, reload } = useData<Reel[]>(`/cms/reels/?${params}`)
   const { data: opts } = useData<Options>('/cms/options/')
 
-  const [status, setStatus] = useState<StatusFilter>('all')
+  const [status, setStatus] = useUrlState<StatusFilter>('status', 'all')
   const rows = useMemo(() => {
     const term = q.trim().toLowerCase()
     return byStatus(data ?? [], status).filter((r) => !term || `${r.title} ${r.topic} ${r.course_title}`.toLowerCase().includes(term))
@@ -52,7 +53,17 @@ export default function Reels() {
         ) : null}
       </div>
 
-      {data && data.length ? <StatusTabs items={data} value={status} onChange={setStatus} /> : null}
+      {data && data.length ? (
+        <StatusTiles
+          items={data}
+          value={status}
+          onChange={setStatus}
+          extra={[
+            { label: 'Likes', value: data.reduce((n, r) => n + r.stats.likes, 0) },
+            { label: 'Saves', value: data.reduce((n, r) => n + r.stats.saves, 0) },
+          ]}
+        />
+      ) : null}
       <div className="list-toolbar">
         <SearchBox value={q} onChange={setQ} placeholder="Search reels" />
         <select className="select" style={{ width: 210 }} value={course} onChange={(e) => setCourse(e.target.value)} aria-label="Course">

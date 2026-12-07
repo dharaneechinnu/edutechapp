@@ -1,13 +1,14 @@
 import { Plus, Zap } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { api, type Exercise, type Options, type Question } from '../api/client'
 import { uploadBundle, type PendingBundle } from '../api/bundleUpload'
 import { BundleEditor } from '../components/BundleEditor'
-import { Confirm, Drawer, DrawerCancel, Empty, Field, RowTools, Spinner, Status, StringList, PublishPanel, StatusTabs } from '../components/ui'
+import { Confirm, Drawer, DrawerCancel, Empty, Field, RowTools, Spinner, Status, StringList, PublishPanel, SearchBox, StatusTiles } from '../components/ui'
 import { useDirty } from '../hooks/useDirty'
 import { move, openRow, plural, slugify, byStatus, type StatusFilter } from '../lib/utils'
 import { useToast } from '../lib/toast'
 import { useCan } from '../session/useSession'
+import { useUrlState } from '../hooks/useUrlState'
 import { useData } from '../hooks/useData'
 import { PageTitle } from '../components/Layout'
 
@@ -19,9 +20,21 @@ const blank: Partial<Exercise> = { slug: '', title: '', type: 'quiz', meta: '', 
 export default function Activities() {
   const canWrite = useCan('content', true)
   const { data, error, reload } = useData<Exercise[]>('/cms/exercises/')
-  const [status, setStatus] = useState<StatusFilter>('all')
+  const [status, setStatus] = useUrlState<StatusFilter>('status', 'all')
+  const [q, setQ] = useUrlState<string>('q', '')
+  const [course, setCourse] = useUrlState<string>('course', '')
+  const [type, setType] = useUrlState<'' | Exercise['type']>('type', '')
   const { data: opts } = useData<Options>('/cms/options/')
   const [editing, setEditing] = useState<Partial<Exercise> | null>(null)
+  const rows = useMemo(() => {
+    const term = q.trim().toLowerCase()
+    return byStatus(data ?? [], status).filter(
+      (e) =>
+        (!term || `${e.title} ${e.meta} ${e.slug}`.toLowerCase().includes(term)) &&
+        (!course || (course === '-' ? !e.course : e.course === course)) &&
+        (!type || e.type === type),
+    )
+  }, [data, q, status, course, type])
 
   return (
     <>
@@ -33,10 +46,44 @@ export default function Activities() {
         </button>
         ) : null}
       </div>
-      {data && data.length ? <StatusTabs items={data} value={status} onChange={setStatus} /> : null}
+      {data && data.length ? (
+        <>
+          <StatusTiles
+            items={data}
+            value={status}
+            onChange={setStatus}
+            extra={[
+              { label: 'Attempts', value: data.reduce((n, e) => n + e.stats.attempts, 0) },
+              { label: 'Learners', value: data.reduce((n, e) => n + e.stats.learners, 0), title: 'Learners who tried an activity, added up across activities' },
+            ]}
+          />
+          <div className="list-toolbar">
+            <SearchBox value={q} onChange={setQ} placeholder="Search activities" />
+            <select className="select" style={{ width: 210 }} value={course} onChange={(e) => setCourse(e.target.value)} aria-label="Course">
+              <option value="">All courses</option>
+              <option value="-">No course</option>
+              {opts?.courses.map((c) => (
+                <option key={c.slug} value={c.slug}>
+                  {c.title}
+                </option>
+              ))}
+            </select>
+            <select className="select" style={{ width: 160 }} value={type} onChange={(e) => setType(e.target.value as '' | Exercise['type'])} aria-label="Type">
+              <option value="">All types</option>
+              {(Object.keys(TYPE_LABEL) as Exercise['type'][]).map((t) => (
+                <option key={t} value={t}>
+                  {TYPE_LABEL[t]}
+                </option>
+              ))}
+            </select>
+          </div>
+        </>
+      ) : null}
       <div className="card">
         {error ? <div className="error-box">{error}</div> : !data ? <Spinner /> : data.length === 0 ? (
           <Empty icon={<Zap size={30} />} title="No activities yet" />
+        ) : rows.length === 0 ? (
+          <Empty icon={<Zap size={30} />} title="No activities match" />
         ) : (
           <div className="table-wrap">
             <table className="table">
@@ -51,7 +98,7 @@ export default function Activities() {
                 </tr>
               </thead>
               <tbody>
-                {byStatus(data, status).map((e) => (
+                {rows.map((e) => (
                   <tr key={e.id} {...openRow(() => setEditing(e))}>
                     <td>
                       <div style={{ fontWeight: 600 }}>{e.title}</div>

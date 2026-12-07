@@ -1,11 +1,12 @@
 import { BookOpen, FileText, ImagePlus, PlayCircle, Plus, Zap } from 'lucide-react'
 import { useState } from 'react'
 import { api, type Course, type Language, type LessonRow, type ModuleRow, type Options, type Tr } from '../api/client'
-import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, RowTools, Seg, Spinner, Status, StringList, PublishPanel, SearchBox, StatusTabs } from '../components/ui'
+import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, RowTools, Seg, Spinner, Status, StringList, PublishPanel, SearchBox, StatusTiles } from '../components/ui'
 import { useDirty } from '../hooks/useDirty'
 import { byStatus, move, openRow, plural, slugify, type StatusFilter } from '../lib/utils'
 import { useToast } from '../lib/toast'
 import { useCan } from '../session/useSession'
+import { useUrlState } from '../hooks/useUrlState'
 import { useData } from '../hooks/useData'
 import { PageTitle } from '../components/Layout'
 
@@ -55,8 +56,8 @@ export default function Courses() {
   const { data, error, reload } = useData<Course[]>('/cms/courses/')
   const { data: opts, reload: reloadOpts } = useData<Options>('/cms/options/')
   const [editing, setEditing] = useState<Partial<Course> | null>(null)
-  const [status, setStatus] = useState<StatusFilter>('all')
-  const [q, setQ] = useState('')
+  const [status, setStatus] = useUrlState<StatusFilter>('status', 'all')
+  const [q, setQ] = useUrlState<string>('q', '')
   const term = q.trim().toLowerCase()
   const shown = byStatus(data ?? [], status).filter((c) => !term || `${c.title} ${c.tag} ${c.level}`.toLowerCase().includes(term))
 
@@ -76,7 +77,15 @@ export default function Courses() {
         </div>
       ) : (
         <>
-          <StatusTabs items={data} value={status} onChange={setStatus} />
+          <StatusTiles
+            items={data}
+            value={status}
+            onChange={setStatus}
+            extra={[
+              { label: 'Learners', value: data.reduce((n, c) => n + c.stats.learners, 0), title: 'Learners enrolled, added up across courses' },
+              { label: 'Lessons', value: data.reduce((n, c) => n + c.stats.lessons, 0) },
+            ]}
+          />
           <div className="list-toolbar">
             <SearchBox value={q} onChange={setQ} placeholder="Search courses" />
           </div>
