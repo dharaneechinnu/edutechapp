@@ -55,7 +55,8 @@ docker compose up -d --build
 
 say "Waiting for the API"
 i=0
-until docker compose exec -T api python -c "import urllib.request;urllib.request.urlopen('http://localhost:8000/api/health/')" >/dev/null 2>&1; do
+# Ask inside the container, with the public host name: Django only answers for its own domain.
+until docker compose exec -T api python -c "import urllib.request as u;u.urlopen(u.Request('http://localhost:8000/api/health/',headers={'Host':'$DOMAIN'}))" >/dev/null 2>&1; do
   i=$((i + 1)); [ "$i" -gt 60 ] && { docker compose logs --tail=50 api; echo "The API didn't start. Logs above."; exit 1; }
   sleep 3
 done
