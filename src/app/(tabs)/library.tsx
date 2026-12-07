@@ -223,6 +223,7 @@ function RoutesTab() {
 }
 
 function VideoTab() {
+  const cols = useListCols();
   const { colors: c, state } = useApp();
   const { videos, courses, courseById, coverOf } = useContent();
   const { toggleSave } = useActions();
@@ -298,6 +299,7 @@ function NoteSheet({ kind }: { kind: string }) {
 }
 
 function NotesTab() {
+  const cols = useListCols();
   const { colors: c, state, update, toast } = useApp();
   const { notes, flag } = useContent();
   const download = (id: string) => {
@@ -394,6 +396,7 @@ function ReelsTab() {
 }
 
 function MyListTab() {
+  const cols = useListCols();
   const { colors: c, state } = useApp();
   const { courses, videos, notes, reels, coverOf } = useContent();
   const { toggleSave } = useActions();
@@ -482,6 +485,7 @@ function Flashcard() {
 }
 
 function ActivityTab() {
+  const cols = useListCols();
   const { colors: c, state } = useApp();
   const { exercises } = useContent();
   const streak = useStreak();

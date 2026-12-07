@@ -4,6 +4,7 @@ import { router } from '@/lib/router';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Button, Card, FadeIn, Pill, Row, Screen, Txt } from '@/components/ui';
+import { NARROW } from '@/layout/useLayout';
 import { currentLesson, reminders, stages } from '@/data/content';
 import { useContent } from '@/store/ContentStore';
 import { useApp } from '@/store/AppStore';
@@ -29,7 +30,7 @@ export default function Ready() {
 
   if (!ready) {
     return (
-      <Screen scroll={false} contentStyle={{ paddingTop: 80 }}>
+      <Screen maxWidth={NARROW} scroll={false} contentStyle={{ paddingTop: 80 }}>
         <Txt variant="h1">Building your plan…</Txt>
         <Txt muted style={{ marginTop: 6 }}>Matching lessons to your answers.</Txt>
         <View style={{ marginTop: 26, gap: 12 }}>
@@ -55,7 +56,7 @@ export default function Ready() {
   ];
 
   return (
-    <Screen scroll={false} contentStyle={{ paddingTop: 60 }}>
+    <Screen maxWidth={NARROW} scroll={false} contentStyle={{ paddingTop: 60 }}>
       <FadeIn>
         <Pill label="Plan ready" icon="check" bg={c.greenSoft} fg={c.greenText} />
         <Txt variant="h1" style={{ marginTop: 14, fontSize: 30, lineHeight: 35 }}>You’re all set, {name}</Txt>

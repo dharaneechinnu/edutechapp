@@ -23,6 +23,7 @@ export default function Home() {
   const { courses, notes, exercises, notifications, source, refreshing, refresh } = useContent();
   const insets = useSafeAreaInsets();
   const streak = useStreak();
+  const { wide, cols } = useLayout();
   const unread = notifications.filter((n) => !state.notifRead[n.id]).length;
   const interests = state.interests.length ? state.interests : ['C++', 'Data Science'];
 

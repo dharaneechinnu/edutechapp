@@ -2,10 +2,11 @@ import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
 import { router } from '@/lib/router';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, FadeIn, IconButton, LedBoard, RouteLine, Row, Txt, type IconName, type RouteStopData } from '@/components/ui';
 import { currentLesson, type Lesson, type LessonType } from '@/data/content';
+import { CONTENT_MAX, useLayout } from '@/layout/useLayout';
 import { useActions } from '@/store/actions';
 import { useApp } from '@/store/AppStore';
 import { CourseCertificateCard } from '@/certificates/CourseCertificateCard';
@@ -22,6 +23,7 @@ export default function CourseScreen() {
   const { colors: c, state, toast } = useApp();
   const { toggleSave } = useActions();
   const insets = useSafeAreaInsets();
+  const { wide } = useLayout();
   const [tab, setTab] = useState<'lessons' | 'notes' | 'about'>('lessons');
   const saved = !!state.saved[`c:${course.id}`];
   const { lesson, number } = currentLesson(course);
@@ -31,6 +33,39 @@ export default function CourseScreen() {
     if (href) router.push(href);
     else toast('This stop opens soon', 'info');
   };
+
+  const cta = <Button label={course.done ? `Continue · Lesson ${number}` : 'Start course'} icon="play" onPress={() => openLesson(lesson)} />;
+  const about = (
+  <FadeIn key="about" style={{ gap: 14 }}>
+      <Card style={{ padding: 16, gap: 12 }}>
+        <Txt variant="h3">You will learn</Txt>
+        {course.outcomes.map((o) => (
+          <Row key={o} gap={10} style={{ alignItems: 'flex-start' }}>
+            <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: c.greenSoft, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+              <Feather name="check" size={13} color={c.greenText} />
+            </View>
+            <Txt style={{ flex: 1 }}>{o}</Txt>
+          </Row>
+        ))}
+      </Card>
+      <Row gap={8}>
+        {(
+          [
+            ['play', 'Videos', course.mix[0], c.sel, c.primaryText],
+            ['file-text', 'Notes', course.mix[1], c.warm, c.orangeText],
+            ['code', 'Activities', course.mix[2], c.purpleSoft, c.purpleText],
+          ] as [IconName, string, number, string, string][]
+        ).map(([icon, label, v, bg, fg]) => (
+          <View key={label} style={{ flex: 1, borderWidth: 1, borderColor: c.line, borderRadius: radius.md, backgroundColor: c.surface, padding: 12, gap: 6 }}>
+            <Feather name={icon} size={16} color={fg} />
+            <Txt style={{ fontFamily: font.display, fontSize: 26, lineHeight: 30, color: c.text }}>{v}</Txt>
+            <Txt variant="caption" muted>{label}</Txt>
+          </View>
+        ))}
+      </Row>
+    </FadeIn>
+  );
+  const tabs = wide ? (['lessons', 'notes'] as const) : (['lessons', 'notes', 'about'] as const);
 
   const firstNumber = course.modules.map((_, mi) => course.modules.slice(0, mi).reduce((a, m) => a + m.lessons.length, 1));
   return (
@@ -71,19 +106,19 @@ export default function CourseScreen() {
           />
         ) : null}
 
-        <Row gap={24} style={{ marginTop: 18, paddingHorizontal: 20, borderBottomWidth: 1, borderBottomColor: c.lineSoft }}>
-          {(['lessons', 'notes', 'about'] as const).map((t) => {
+        <Row gap={24} style={{ marginTop: 8, paddingHorizontal: wide ? 0 : 20, borderBottomWidth: 1, borderBottomColor: c.line }}>
+          {tabs.map((t) => {
             const on = tab === t;
             return (
               <Pressable key={t} onPress={() => setTab(t)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ height: 46, justifyContent: 'center' }}>
-                <Txt variant="title" color={on ? c.text : c.muted}>{t[0].toUpperCase() + t.slice(1)}</Txt>
-                {on ? <View style={{ position: 'absolute', left: 0, right: 0, bottom: -1, height: 3, borderRadius: 2, backgroundColor: brand.primary }} /> : null}
+                <Txt variant="title" color={on ? c.text : c.muted} style={{ fontSize: 15 }}>{t[0].toUpperCase() + t.slice(1)}</Txt>
+                {on ? <View style={{ position: 'absolute', left: 0, right: 0, bottom: -1, height: 2, backgroundColor: brand.primary }} /> : null}
               </Pressable>
             );
           })}
         </Row>
 
-        <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
+        <View style={{ paddingHorizontal: wide ? 0 : 16, paddingTop: 16 }}>
           {tab === 'lessons' && (
             <FadeIn key="lessons" style={{ gap: 18 }}>
               <CourseCertificateCard course={course} />

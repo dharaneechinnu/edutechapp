@@ -1,0 +1,46 @@
+# One domain for everything (Caddy gets the HTTPS certificate):
+#   https://DOMAIN/api/...        the API the app calls
+#   https://DOMAIN/media/...      uploaded covers, videos, certificates
+#   https://DOMAIN/<ADMIN_URL>    Django admin (Super admins)
+#   https://DOMAIN/               the CMS
+#   https://verify.DOMAIN/        the public certificate check
+{
+	{$TLS}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+	@media path /media/*
+	handle @media {
+		root * /srv
+		file_server
+	}
+	@django path /api/* /static/* /team-*
+	handle @django {
+		reverse_proxy api:8000
+	}
+	handle {
+		root * /srv/cms
+		try_files {path} /index.html
+		file_server
+	}
+	header {
+		Strict-Transport-Security "max-age=3600"
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+		-Server
+	}
+}
+
+verify.{$DOMAIN} {
+	encode zstd gzip
+	@api path /api/*
+	handle @api {
+		reverse_proxy api:8000
+	}
+	handle {
+		root * /srv/portal
+		try_files {path} /index.html
+		file_server
+	}
+}

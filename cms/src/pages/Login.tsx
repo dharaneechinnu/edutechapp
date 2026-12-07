@@ -30,6 +30,11 @@ export default function Login() {
 
   return (
     <div className="login">
+      <div className="login-head">
+        <Logo size={36} />
+        <h1>Sign in to Curiomate CMS</h1>
+        <p className="muted">For Curiomate staff. Learners sign in on the app.</p>
+      </div>
       <form className="card" onSubmit={submit}>
         <div className="row">
           <Logo size={38} />
@@ -50,10 +55,11 @@ export default function Login() {
           </div>
         </Field>
         {error ? <div className="error-box" role="alert">{error}</div> : null}
-        <button className="btn" disabled={busy}>
+        <button className="btn" disabled={busy} style={{ height: 36 }}>
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
+      <p className="small muted login-foot">Forgot your password? Ask a team admin to reset it.</p>
     </div>
   )
 }

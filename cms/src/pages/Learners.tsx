@@ -5,6 +5,8 @@ import { Empty, SearchBox, Spinner, Switch } from '../components/ui'
 import { fmtDate } from '../lib'
 import { useToast } from '../toast'
 import { useData } from '../useData'
+import { PageTitle } from '../components/Layout'
+import { useCan } from '../useSession'
 
 const STAGE: Record<string, string> = { school: 'School', college: 'College', grad: 'Fresher', self: 'Self-learner' }
 
@@ -30,6 +32,7 @@ const maskPhone = (p: string) => (p.length >= 10 ? `+91 ${p.slice(0, 2)}••�
 
 export default function Learners() {
   const toast = useToast()
+  const canEdit = useCan('learners', true)
   const [q, setQ] = useState('')
   const [term, setTerm] = useState('')
   const [page, setPage] = useState(1)
@@ -56,7 +59,7 @@ export default function Learners() {
   return (
     <>
       <div className="page-head">
-        <h1>Learners</h1>
+        <PageTitle>Learners</PageTitle>
         {data ? <span className="pill blue num">{data.count} total</span> : null}
       </div>
       <div className="row" style={{ marginBottom: 14 }}>
@@ -112,7 +115,7 @@ export default function Learners() {
                     </td>
                     <td className="hide-sm muted">{fmtDate(l.date_joined)}</td>
                     <td>
-                      <Switch checked={l.is_active} onChange={(v) => setActive(l, v)} label={`${l.name || l.phone} active`} />
+                      <Switch checked={l.is_active} onChange={(v) => setActive(l, v)} label={`${l.name || l.phone} active`} disabled={!canEdit} />
                     </td>
                   </tr>
                 ))}

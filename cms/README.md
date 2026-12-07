@@ -26,6 +26,7 @@ In development, Vite forwards `/api` and `/media` to `http://127.0.0.1:8000`. Fo
 | Activities | Practice sets with multiple choice, fill-the-blank and true/false questions, or **Interactive** activities: your own HTML, CSS and JS (written in the CMS or uploaded as a .zip / folder) that learners play in the app, with a live phone preview. Shows attempts, learners, average score. Guide: [`../docs/interactive-activities.md`](../docs/interactive-activities.md) |
 | Certificates | **Review** projects and release or send back with a note. **Issued**: search, view, PDF, verify page, revoke. **Courses**: give a course a certificate, choose auto or manual release, ask for a project. **Designs**: upload a design and drag the name, course, date and ID onto it, with an exact preview. Guide: [`../docs/certificates.md`](../docs/certificates.md) |
 | Videos / Notes | Library content used by lessons |
+| Cohorts | Batches taking a course together: dates, join code (copy, new code), seats, mentor, community link. **Learners** (progress, add by number, remove), **Schedule** (live sessions, recordings), **Updates** (post, pin). Guide: [`../docs/cohorts.md`](../docs/cohorts.md) |
 | Comments | Search, hide/show, delete |
 | Learners | XP, streak, likes, comments, practice; turn an account off |
 | Notifications | Send a message to every learner, with what it opens in the app |
@@ -33,6 +34,7 @@ In development, Vite forwards `/api` and `/media` to `http://127.0.0.1:8000`. Fo
 | Feature flags | Turn features on/off; audience, % rollout, platforms, app version, testers |
 | Languages | Add a language (e.g. Hindi); English is always required |
 | Login & security | Switch the SMS provider for real users; link to demo accounts (Django admin); login activity log |
+| AI mentor | The floating coding mentor: on/off, name, greeting, instructions, starter questions, limits, screens, and a **Try it** chat. **Providers & keys** (Admins): add Claude, ChatGPT, DeepSeek, Grok, Gemini and more with model and API key (encrypted), priority for failover, and a Test button. **Usage**: calls, failures, tokens. Guide: [`../docs/ai-mentor.md`](../docs/ai-mentor.md) |
 | Team | Add team members with a role and temporary password, change roles, reset passwords, turn people off |
 
 **Roles:** the menu, buttons and editors follow your role. Content viewers see everything read-only. Content admins edit content but don't see Learners, Settings or Team. Admins and Super admins see everything. New members must set their own password at first sign-in.

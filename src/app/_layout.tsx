@@ -16,11 +16,19 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeTransition } from '@/components/ThemeTransition';
 import { Toast } from '@/components/ui';
+import { Sidebar } from '@/layout/Sidebar';
+import { TABLET, useLayout } from '@/layout/useLayout';
+import { useWebShortcuts } from '@/layout/useWebShortcuts';
+import { MentorButton } from '@/mentor/MentorButton';
+import { MentorProvider } from '@/mentor/MentorProvider';
 import { MessagesProvider } from '@/messages/MessageHost';
 import { AppProvider, useApp } from '@/store/AppStore';
 import { ContentProvider } from '@/store/ContentStore';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+// Focus screens (sign-in, onboarding, practice and its result) stay full-window, without the desktop sidebar.
+const NO_SIDEBAR = new Set(['(auth)', 'onboarding', 'exercise', 'result']);
 
 function Shell() {
   const { colors, isDark, state } = useApp();
@@ -48,16 +56,26 @@ function Shell() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
+      <MentorProvider>
       <MessagesProvider>
+      <View style={{ flex: 1, flexDirection: 'row' }}>
+      {sidebar ? <Sidebar full={full} /> : null}
+      <View style={{ flex: 1 }}>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_right' }}>
         <Stack.Screen name="index" options={{ animation: 'fade' }} />
         <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
         <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
         <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
-        <Stack.Screen name="player/[id]" options={{ animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="exercise/[id]" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
+        <Stack.Screen name="player/[id]" options={{ animation: 'slide_from_bottom', contentStyle: column(1080) }} />
+        <Stack.Screen name="note/[id]" options={{ contentStyle: column(820) }} />
+        <Stack.Screen name="search" options={{ contentStyle: column(960) }} />
+        <Stack.Screen name="exercise/[id]" options={{ animation: 'slide_from_bottom', gestureEnabled: false, contentStyle: column(820) }} />
         <Stack.Screen name="result" options={{ animation: 'fade', gestureEnabled: false }} />
+        <Stack.Screen name="mentor" options={{ animation: 'slide_from_bottom', contentStyle: column(820) }} />
       </Stack>
+      </View>
+      </View>
+      <MentorButton />
       </MessagesProvider>
       <ThemeTransition isDark={isDark} bg={colors.bg} />
       <Toast />

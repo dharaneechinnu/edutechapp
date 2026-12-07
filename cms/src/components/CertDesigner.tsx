@@ -91,7 +91,6 @@ export function CertDesigner({ initial, onClose, onSaved, readOnly }: { initial:
   const ratio = d.width && d.height ? `${d.width} / ${d.height}` : '297 / 210'
   return (
     <Drawer
-      wide
       readOnly={readOnly}
       dirty={dirty}
       onSave={canSave ? save : undefined}

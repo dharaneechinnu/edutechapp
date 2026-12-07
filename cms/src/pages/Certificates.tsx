@@ -10,6 +10,7 @@ import { useCan } from '../useSession'
 import { useData } from '../useData'
 import { useDirty } from '../useDirty'
 import { Pager } from './Learners'
+import { PageTitle } from '../components/Layout'
 
 type Tab = 'review' | 'issued' | 'courses' | 'designs'
 
@@ -20,11 +21,8 @@ export default function Certificates() {
   return (
     <>
       <div className="page-head">
-        <h1>Certificates</h1>
+        <PageTitle desc={<>Upload a design, pick it for a course, and choose how it's released. <b>Auto</b> gives the certificate as soon as a learner finishes the course. <b>Manual</b> waits for your team, with a project to check if you ask for one.</>}>Certificates</PageTitle>
       </div>
-      <p className="muted" style={{ marginTop: -8, marginBottom: 16 }}>
-        Upload a design, pick it for a course, and choose how it's released. <b>Auto</b> gives the certificate as soon as a learner finishes the course. <b>Manual</b> waits for your team, with a project to check if you ask for one.
-      </p>
       <div style={{ marginBottom: 16 }}>
         <Seg
           value={tab}

@@ -6,7 +6,8 @@ import { KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'reac
 import { Button, FadeIn, LogoMark, Row, Screen, Txt } from '@/components/ui';
 import { hasApi } from '@/api/client';
 import { api } from '@/api/endpoints';
-import { images } from '@/data/images';
+import { CodeCard } from '@/layout/AuthFrame';
+import { useLayout } from '@/layout/useLayout';
 import { useApp } from '@/store/AppStore';
 import { brand, font, radius } from '@/theme/tokens';
 
@@ -17,6 +18,7 @@ export default function Login() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const valid = phone.length === 10;
+  const { wide } = useLayout();
 
   const send = async () => {
     if (!valid || sending) return;
@@ -50,30 +52,21 @@ export default function Login() {
           </View>
         </FadeIn>
 
-        <FadeIn delay={60} style={{ marginTop: 22 }}>
-          <Image source={images.heroLogin} style={{ height: 220, borderRadius: 28 }} contentFit="cover" accessibilityLabel="Students learning together on laptops" />
-        </FadeIn>
-
-        <FadeIn delay={120} style={{ marginTop: 24, gap: 8 }}>
-          <Txt variant="h1" style={{ fontSize: 32, lineHeight: 36 }}>Welcome to Curiomate</Txt>
-          <Txt muted>Sign in or sign up with your mobile number.</Txt>
-        </FadeIn>
-
-        <FadeIn delay={180} style={{ marginTop: 24, gap: 8 }}>
-          <Txt variant="caption" color={c.text2} style={{ fontSize: 13.5, fontFamily: font.semibold }}>Mobile number</Txt>
+        <FadeIn delay={180} style={{ marginTop: 28, gap: 8 }}>
+          <Txt variant="title" color={c.text2} style={{ fontSize: 14 }}>Mobile number</Txt>
           <Row
             gap={10}
             style={{
-              height: 58,
+              height: 56,
               borderRadius: radius.md,
-              borderWidth: 1.5,
-              borderColor: valid ? brand.green : focused ? brand.primary : c.line,
+              borderWidth: 1,
+              borderColor: valid ? brand.green : focused ? c.text : c.line,
               backgroundColor: c.surface,
               paddingLeft: 14,
               paddingRight: 8,
             }}
           >
-            <Txt variant="bodyStrong" style={{ fontSize: 16 }}>+91</Txt>
+            <Txt style={{ fontFamily: font.label, fontSize: 16, color: c.muted }}>+91</Txt>
             <View style={{ width: 1, height: 24, backgroundColor: c.line }} />
             <TextInput
               value={phone}

@@ -9,3 +9,6 @@ whitenoise>=6.9
 gunicorn>=23
 redis>=5
 psycopg[binary]>=3.2
+anthropic>=2.16
+openai>=3.62
+cryptography>=44

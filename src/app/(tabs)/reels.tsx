@@ -38,6 +38,7 @@ export default function Reels() {
   const focused = useIsFocused();
   const params = useLocalSearchParams<{ start?: string }>();
   const [height, setHeight] = useState(0);
+  const { wide, height: winHeight } = useLayout();
   const [mode, setMode] = useState<'all' | 'saved'>('all');
   const [active, setActive] = useState(0);
   // Browsers block autoplay with sound, so the web build starts muted; phones start with sound.
@@ -145,6 +146,7 @@ export default function Reels() {
           onCount={(n) => patchReel(commentsFor.id, { comments: n })}
         />
       ) : null}
+    </View>
     </View>
   );
 }

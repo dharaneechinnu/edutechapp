@@ -33,3 +33,9 @@ export function openRow(open: () => void) {
 }
 
 export const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`
+
+export type StatusFilter = 'all' | 'live' | 'draft'
+
+export function byStatus<T extends { is_published?: boolean }>(items: T[], f: StatusFilter): T[] {
+  return f === 'all' ? items : items.filter((x) => (f === 'live' ? x.is_published : !x.is_published))
+}

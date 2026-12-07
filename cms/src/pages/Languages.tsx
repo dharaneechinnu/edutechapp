@@ -5,11 +5,14 @@ import { Drawer, DrawerCancel, Field, Spinner, Switch } from '../components/ui'
 import { useDirty } from '../useDirty'
 import { useToast } from '../toast'
 import { useData } from '../useData'
+import { PageTitle } from '../components/Layout'
+import { useCan } from '../useSession'
 
 export default function Languages() {
   const toast = useToast()
   const { data, error, reload, setData } = useData<Language[]>('/cms/languages/')
   const [adding, setAdding] = useState(false)
+  const canEdit = useCan('settings', true)
 
   const setActive = async (l: Language, on: boolean) => {
     setData((d) => d?.map((x) => (x.id === l.id ? { ...x, is_active: on } : x)) ?? d)
@@ -25,10 +28,12 @@ export default function Languages() {
   return (
     <>
       <div className="page-head">
-        <h1>Languages</h1>
-        <button className="btn" onClick={() => setAdding(true)}>
-          <Plus size={17} /> Add language
-        </button>
+        <PageTitle>Languages</PageTitle>
+        {canEdit ? (
+          <button className="btn" onClick={() => setAdding(true)}>
+            <Plus size={17} /> Add language
+          </button>
+        ) : null}
       </div>
       <div className="grid grid-2" style={{ alignItems: 'start' }}>
         <div className="card">
@@ -51,7 +56,7 @@ export default function Languages() {
                       <div className="small muted">{l.name}</div>
                     </td>
                     <td className="mono">{l.code}</td>
-                    <td>{l.default ? <span className="small muted">Always</span> : <Switch checked={l.is_active} onChange={(v) => setActive(l, v)} label={`${l.name} in app`} />}</td>
+                    <td>{l.default ? <span className="small muted">Always</span> : <Switch checked={l.is_active} onChange={(v) => setActive(l, v)} disabled={!canEdit} label={`${l.name} in app`} />}</td>
                   </tr>
                 ))}
               </tbody>
