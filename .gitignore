@@ -23,3 +23,7 @@ deploy/.logins
 
 # Claude Code local session state
 **/.claude/*state.json
+
+# Old build output from before the app moved to mobile-app/
+/android
+/dist
