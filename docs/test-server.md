@@ -55,9 +55,10 @@ Django admin:                    https://203-0-113-7.sslip.io/team-xxxxxxxx/
 
 ## 3. Build the Android app against it
 
-From the repo root on your computer, with an [Expo account](https://expo.dev/signup):
+From `mobile-app/` on your computer, with an [Expo account](https://expo.dev/signup):
 
 ```bash
+cd mobile-app
 npx eas-cli@latest login
 npx eas-cli@latest env:set --name EXPO_PUBLIC_API_URL --value https://203-0-113-7.sslip.io --environment preview --visibility plaintext
 npx eas-cli@latest build -p android --profile preview
@@ -65,7 +66,7 @@ npx eas-cli@latest build -p android --profile preview
 
 How it works:
 
-- The `preview` profile in `eas.json` builds an installable `.apk` (internal distribution) and reads the `preview` environment.
+- The `preview` profile in `mobile-app/eas.json` builds an installable `.apk` (internal distribution) and reads the `preview` environment.
 - Setting the address in your shell doesn't work: EAS cloud builds don't see your computer's environment. Use `env:set` as above.
 - When the build finishes, EAS shows a link and a QR code. Open it on the phone to install.
 
