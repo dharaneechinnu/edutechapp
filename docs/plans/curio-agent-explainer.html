@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>curio-agent explained</title>
+<meta name="claude:search" content="An explainer for curio-agent, a Claude Code pipeline that takes one learning-app feature from idea to merged pull request. It is drawn as a bus route board with ten stops, from research and planning through building, UI and security checks, tests, PR review and merge, with two stops where a person decides. A worked example follows one homework submission feature through every stop.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mukta+Malar:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday explainer for a small product team, plain words
+   IDEA Curiomate's own Chennai bus route board: the agent is a route, each stage a stop, the two human checks are signal stops
+   PICTURE a black LED route board with ten stops and a bus that travels them, pausing at the two "you decide" stops
+   COLOUR board black + route green + LED amber, paper white below, ticket colours mark each agent
+   TYPE Mukta Malar throughout (the app's own face, reads Tamil too)
+   LAYOUT board band full width on top; below, one row per stop: plain text left, example output right; stacks on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1214);--ink:light-dark(#14171a,#e7ecea);--ink2:light-dark(#4d5955,#a9b6b1);--surf:light-dark(#f1f5f3,#171b1d);--line:light-dark(#c9d3ce,#30353a);--green:light-dark(#0a6b4b,#3fb98a);--amber:#ffb020;--board:#121416;--red:light-dark(#b42d22,#ff7a6e);--sel:light-dark(#e3f1eb,#163126)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Mukta Malar",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+h2{font-size:clamp(26px,3vw,34px);font-weight:800;margin-bottom:10px}
+h3{font-size:21px;font-weight:800}
+p{margin:.4em 0 .8em;max-width:68ch}
+a{color:var(--green)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;background:var(--surf);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.board{background:var(--board);color:#e7ecea}
+.board .top{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:end;justify-content:space-between}
+.led{color:var(--amber);font-weight:800}
+.board p{color:#c4ceca}
+.cmd{display:flex;gap:8px;align-items:center;background:#1c2124;border:1px solid #30353a;border-radius:10px;padding:8px 8px 8px 14px;font-family:ui-monospace,Menlo,monospace;font-size:16px;color:var(--amber)}
+.cmd span{flex:1;overflow-wrap:anywhere}
+button{font:inherit;font-weight:700;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.cmd button{background:var(--amber);color:#121416;border:0}
+.fig{position:relative;height:175px;margin-top:22px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig a{cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:#c4ceca;margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.crew{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:18px}
+.ag{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--bg)}
+.ag b{display:block;font-size:17px}
+.ag small{display:block;color:var(--ink2);font-size:15px;line-height:1.4;margin-top:4px}
+.tag{display:inline-block;font-size:13px;font-weight:700;color:#fff;border-radius:999px;padding:1px 10px;margin-bottom:6px}
+.note{font-size:14px;color:var(--ink2);border-left:3px solid var(--amber);padding:2px 0 2px 10px;margin:14px 0 0}
+.stop{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(16px,3vw,40px);padding-block:26px;border-top:1px solid var(--line)}
+.num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--green);color:#fff;font-weight:800;margin-right:10px;vertical-align:4px}
+.gate .num{background:var(--amber);color:#121416}
+.who{font-size:15px;color:var(--ink2);margin-top:4px}
+.out{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:16px 18px;font-size:15.5px}
+.out h4{margin:0 0 8px;font-size:14px;color:var(--ink2);font-weight:700}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;color:var(--ink2)}
+.n{text-align:right;white-space:nowrap}
+.meter{display:grid;grid-template-columns:9.5em minmax(0,1fr) 2.2em;gap:10px;align-items:center;margin:6px 0;font-size:15px}
+.meter span{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.meter span i{display:block;height:100%;background:var(--green)}
+.verdict{display:inline-block;margin-top:8px;background:var(--green);color:#fff;font-weight:800;padding:3px 12px;border-radius:6px}
+.ask{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ask .yes{background:var(--amber);color:#121416;border:0}
+ul.files{margin:4px 0;padding-left:18px}
+ul.files li{margin:2px 0}
+.sev{font-weight:800;white-space:nowrap}
+.hi{color:var(--red)}
+.pr{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--bg)}
+.pr b{font-size:17px}
+.ok{color:var(--green);font-weight:700}
+svg.small{width:100%;height:auto;max-width:640px;display:block}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px 30px;padding:0;list-style:none}
+.rules li{padding-left:22px;position:relative}
+.rules li::before{content:"";position:absolute;left:0;top:.55em;width:10px;height:10px;border-radius:50%;background:var(--red)}
+.foot{background:var(--surf)}
+@media(max-width:760px){.stop{grid-template-columns:minmax(0,1fr)}.fig{height:560px}}
+@media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--ink2);font-weight:700;flex:none}}
+@media(prefers-reduced-motion:reduce){#bus{display:none}}
+</style>
+</head>
+<body>
+
+<header class="band board">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1><span class="led">curio-agent</span><br>from feature idea to merged PR</h1>
+        <p>Tell it one feature in plain words. It researches the idea, plans it, shows you the plan as a picture, builds it, checks the screens and the security, tests it, opens a pull request, reviews it and merges it. It stops twice to ask you first.</p>
+      </div>
+      <div style="flex:1 1 320px;max-width:460px">
+        <div class="cmd"><span id="cmdtext">/curio-agent homework submission</span><button id="copy" type="button">Copy</button></div>
+        <p style="font-size:14px;margin-top:8px">Type this in Claude Code inside the <code style="background:#1c2124;color:#e7ecea">edutechapp</code> repo. Any feature works: attendance, timed tests, report cards…</p>
+      </div>
+    </div>
+    <div class="fig" id="route" role="img" aria-label="The route: ten stops from Research to Merge. Stop 3 and stop 9 are amber signal stops where you decide."><svg id="routeSvg"></svg></div>
+    <div class="legend"><span><i style="background:#3fb98a"></i>Agent works on its own</span><span><i style="background:#ffb020"></i>Signal stop: it waits for you</span><span>Tap a stop to jump to it</span></div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap">
+    <h2>One driver, five specialists</h2>
+    <p><b>curio-agent</b> drives the route and hands each stage to a specialist. Each specialist does one job well and reports back in plain words. They all start by reading the same note about Curiomate: an LMS for school and college students, every subject, many students under 18.</p>
+    <div class="crew">
+      <div class="ag"><span class="tag" style="background:#121416">Driver</span><b>curio-agent</b><small>Runs the whole route, writes the plan, makes the plan page, opens the PR, asks you at the two signal stops.</small></div>
+      <div class="ag"><span class="tag" style="background:#5b3cc4">Stop 1</span><b>Researcher</b><small>Compares the idea with real LMS apps, open source and standards, then scores how useful it is for us.</small></div>
+      <div class="ag"><span class="tag" style="background:#0a6b4b">Stops 4, 7</span><b>Builder</b><small>Writes the API, app, web and CMS code plus tests, then fixes what the checkers find.</small></div>
+      <div class="ag"><span class="tag" style="background:#1f5fc2">Stop 5</span><b>UI checker</b><small>Opens the real app and CMS, takes phone and desktop screenshots in light and dark, checks design and accessibility.</small></div>
+      <div class="ag"><span class="tag" style="background:#b8215a">Stop 6</span><b>Security reviewer</b><small>Looks for data leaks, wrong permissions, minors' privacy, cheating on tests and backend bugs.</small></div>
+      <div class="ag"><span class="tag" style="background:#a84a06">Stop 9</span><b>PR reviewer</b><small>Reviews the pull request like a senior engineer and posts comments. It never approves; you do.</small></div>
+    </div>
+  </div>
+</section>
+
+<main class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Ride along: homework submission</h2>
+    <p>A worked example with a feature Curiomate doesn't have yet: teachers set homework for a batch, students submit a photo, file or text answer, and teachers mark it and send feedback.</p>
+    <p class="note">This walkthrough is a sample of what each stop produces. The feature hasn't been built, and no PR exists for it yet. On a real run the researcher links every source.</p>
+
+    <article class="stop" id="s1">
+      <div><h3><span class="num">1</span>Research</h3><div class="who">Researcher · works on its own</div>
+        <p>It first checks what the repo already has. Cohorts give us batches, and certificate project review already lets a teacher look at a student's work. Then it compares the idea with how others do it, and scores it for our students and teachers.</p></div>
+      <div class="out"><h4>Example output</h4>
+        <div class="scroll"><table class="stack"><thead><tr><th>Who</th><th>How they do it</th><th>What we borrow</th></tr></thead><tbody>
+          <tr><td data-l="Who">Google Classroom</td><td data-l="How">Assignment with due date; student attaches work and marks it done; teacher grades and returns</td><td data-l="Borrow">"Hand in" and "Returned" states</td></tr>
+          <tr><td data-l="Who">Moodle (open source)</td><td data-l="How">Assignment activity: file or online text, due and cut-off dates, feedback</td><td data-l="Borrow">Cut-off date, late flag</td></tr>
+          <tr><td data-l="Who">Canvas (open source)</td><td data-l="How">Assignments plus a fast grading view</td><td data-l="Borrow">Next / previous student while marking</td></tr>
+          <tr><td data-l="Who">Standards</td><td data-l="How">LTI 1.3 grade services, WCAG 2.2, India's DPDP Act</td><td data-l="Borrow">Marks visible only to the student and teacher</td></tr>
+        </tbody></table></div>
+        <div style="margin-top:12px">
+          <div class="meter"><b>School students</b><span><i style="width:80%"></i></span><b class="n">4/5</b></div>
+          <div class="meter"><b>Teachers</b><span><i style="width:100%"></i></span><b class="n">5/5</b></div>
+          <div class="meter"><b>Fits our product</b><span><i style="width:80%"></i></span><b class="n">4/5</b></div>
+          <div class="meter"><b>Effort</b><span><i style="width:60%"></i></span><b class="n">M</b></div>
+        </div>
+        <span class="verdict">Verdict: build a smaller first version</span>
+      </div>
+    </article>
+
+    <article class="stop" id="s2">
+      <div><h3><span class="num">2</span>Plan</h3><div class="who">curio-agent · works on its own</div>
+        <p>It turns the research into a plan: what a student sees, what a teacher sees, which files change, the API, the feature flag, the tests and the risks. The plan is saved as <code>docs/plans/homework-submission.md</code>.</p>
+        <p>It checks the plan works for a Class 10 Science worksheet and a B.Com Accountancy assignment as well as a coding task.</p></div>
+      <div class="out"><h4>Example: how it's built</h4>
+        <figure style="margin:0">
+        <svg class="small" viewBox="0 0 620 230" role="img" aria-label="App and CMS call new homework endpoints in the API, which store Homework and Submission linked to a cohort">
+          <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+          <g font-size="13" fill="currentColor" font-family="Mukta Malar,sans-serif">
+            <rect x="10" y="20" width="160" height="62" rx="10" fill="none" stroke="currentColor"/><text x="90" y="46" text-anchor="middle" font-weight="700">Student app + web</text><text x="90" y="66" text-anchor="middle">submit, see marks</text>
+            <rect x="10" y="140" width="160" height="62" rx="10" fill="none" stroke="currentColor"/><text x="90" y="166" text-anchor="middle" font-weight="700">CMS (teacher)</text><text x="90" y="186" text-anchor="middle">set, mark, feedback</text>
+            <rect x="240" y="70" width="150" height="82" rx="10" fill="none" stroke="#0a6b4b" stroke-width="2"/><text x="315" y="100" text-anchor="middle" font-weight="700">Django API</text><text x="315" y="120" text-anchor="middle">/api/homework/</text><text x="315" y="138" text-anchor="middle">/api/cms/homework/</text>
+            <rect x="460" y="20" width="150" height="50" rx="10" fill="none" stroke="currentColor"/><text x="535" y="50" text-anchor="middle" font-weight="700">Homework</text>
+            <rect x="460" y="88" width="150" height="50" rx="10" fill="none" stroke="currentColor"/><text x="535" y="118" text-anchor="middle" font-weight="700">Submission</text>
+            <rect x="460" y="156" width="150" height="50" rx="10" fill="none" stroke="currentColor" stroke-dasharray="4 4"/><text x="535" y="186" text-anchor="middle">Cohort (exists)</text>
+            <line x1="170" y1="51" x2="238" y2="95" stroke="currentColor" marker-end="url(#ar)"/><text x="196" y="62">JWT</text>
+            <line x1="170" y1="171" x2="238" y2="130" stroke="currentColor" marker-end="url(#ar)"/><text x="178" y="140">CmsArea</text>
+            <line x1="390" y1="95" x2="458" y2="47" stroke="currentColor" marker-end="url(#ar)"/>
+            <line x1="390" y1="112" x2="458" y2="112" stroke="currentColor" marker-end="url(#ar)"/>
+            <line x1="535" y1="70" x2="535" y2="86" stroke="currentColor"/><line x1="535" y1="138" x2="535" y2="154" stroke="currentColor"/>
+          </g>
+        </svg>
+        <figcaption style="font-size:14px;color:var(--ink2)">New Homework and Submission tables hang off the existing Cohort, so homework goes to a batch.</figcaption></figure>
+        <p style="margin:10px 0 0;font-size:15px">Behind the <code>homework</code> flag, off by default, then switched on for testers.</p>
+      </div>
+    </article>
+
+    <article class="stop gate" id="s3">
+      <div><h3><span class="num">3</span>Plan page · you decide</h3><div class="who">curio-agent · waits for you</div>
+        <p>It publishes a simple page like this one, with the flow, the diagrams, "how others do it", what will be built and the risks, so you can share it with your team. Then it stops and asks.</p></div>
+      <div class="out"><h4>Example: what you see in Claude Code</h4>
+        <p style="margin:0"><b>Plan ready: Homework submission.</b> Teachers set homework per batch; students hand in a photo, PDF or text; teachers mark out of 10 with feedback. 2 new tables, 5 endpoints, 3 app screens, 1 CMS page. Size M.</p>
+        <div class="ask"><button class="yes" type="button">Build</button><button type="button">Change plan</button><button type="button">Stop</button></div>
+        <p style="margin:10px 0 0;font-size:14px;color:var(--ink2)">Nothing is built until you press Build.</p>
+      </div>
+    </article>
+
+    <article class="stop" id="s4">
+      <div><h3><span class="num">4</span>Build</h3><div class="who">Builder · works on its own</div>
+        <p>On a new branch <code>feature/homework-submission</code> it writes the backend first, then the app and the CMS, following Curiomate's rules: roles, theme colours, English and Tamil, the feature flag, and still working with no server. It adds tests and runs every check.</p></div>
+      <div class="out"><h4>Example output</h4>
+        <ul class="files">
+          <li><b>API:</b> <code>backend/cohorts/models.py</code>, migration, <code>views.py</code>, <code>cms.py</code></li>
+          <li><b>App:</b> <code>src/app/homework/[id].tsx</code>, <code>src/api/endpoints.ts</code>, <code>src/store/actions.ts</code></li>
+          <li><b>CMS:</b> <code>cms/src/pages/Homework.tsx</code>, <code>config/nav.ts</code></li>
+          <li><b>Tests:</b> <code>backend/tests/test_homework.py</code> (18 cases)</li>
+          <li><b>Docs:</b> <code>docs/homework.md</code></li>
+        </ul>
+        <table style="margin-top:8px"><tbody>
+          <tr><td>Backend tests</td><td class="n ok">passed</td></tr>
+          <tr><td>App typecheck + lint</td><td class="n ok">passed</td></tr>
+          <tr><td>CMS build + lint</td><td class="n ok">passed</td></tr>
+        </tbody></table>
+      </div>
+    </article>
+
+    <article class="stop" id="s5">
+      <div><h3><span class="num">5</span>UI check</h3><div class="who">UI checker · works on its own, alongside stop 6</div>
+        <p>It starts the real API, web app and CMS, signs in as the demo student and as each staff role, and takes screenshots on a phone and a desktop in light and dark. It looks at every screenshot and lists what's wrong.</p></div>
+      <div class="out"><h4>Example findings</h4>
+        <div class="scroll"><table class="stack"><thead><tr><th>Level</th><th>Screen</th><th>Problem</th></tr></thead><tbody>
+          <tr><td data-l="Level" class="sev hi">High</td><td data-l="Screen">Submit, phone, dark</td><td data-l="Problem">"Due tomorrow" text too faint to read</td></tr>
+          <tr><td data-l="Level" class="sev">Medium</td><td data-l="Screen">CMS, Content viewer</td><td data-l="Problem">"Give marks" button shown to a view-only role</td></tr>
+          <tr><td data-l="Level" class="sev">Low</td><td data-l="Screen">Homework list, 360px</td><td data-l="Problem">Long subject names cut off</td></tr>
+        </tbody></table></div>
+        <p style="margin:8px 0 0;font-size:14px;color:var(--ink2)">Screenshots saved to <code>docs/plans/homework-submission/screens/</code> and added to the PR.</p>
+      </div>
+    </article>
+
+    <article class="stop" id="s6">
+      <div><h3><span class="num">6</span>Security and backend check</h3><div class="who">Security reviewer · works on its own</div>
+        <p>It reads every changed line and the paths that reach it, then proves suspected holes with a quick test before reporting them. It pays special attention to students' marks, uploaded files and students under 18.</p></div>
+      <div class="out"><h4>Example findings</h4>
+        <div class="scroll"><table class="stack"><thead><tr><th>Level</th><th>Problem</th><th>Fix</th></tr></thead><tbody>
+          <tr><td data-l="Level" class="sev hi">High</td><td data-l="Problem">A student could open another student's uploaded file by changing the number in the link</td><td data-l="Fix">Check the owner on download; add a test</td></tr>
+          <tr><td data-l="Level" class="sev">Medium</td><td data-l="Problem">The homework list loads each submission separately (slow for a batch of 60)</td><td data-l="Fix">Load submissions with the list</td></tr>
+          <tr><td data-l="Level" class="sev">Low</td><td data-l="Problem">No limit on upload size</td><td data-l="Fix">10 MB, images and PDF only</td></tr>
+        </tbody></table></div>
+      </div>
+    </article>
+
+    <article class="stop" id="s7">
+      <div><h3><span class="num">7</span>Fix and re-check</h3><div class="who">Builder, then the checkers again</div>
+        <p>All High and Medium problems go back to the builder in one batch. Only the checkers that found them run again. After two rounds, anything still open is listed in the PR as a known issue, and you're told.</p></div>
+      <div class="out"><h4>Example output</h4>
+        <p style="margin:0">Round 1: 5 fixed, 1 low issue left (long names on very small phones) and listed as a known issue.</p>
+      </div>
+    </article>
+
+    <article class="stop" id="s8">
+      <div><h3><span class="num">8</span>Test and open the PR</h3><div class="who">curio-agent · works on its own</div>
+        <p>It runs every check once more itself, pushes the branch and opens a pull request that a non-developer can follow: summary, link to the plan page, screenshots, security result, real test results and how to switch the flag on.</p></div>
+      <div class="out"><h4>Example PR</h4>
+        <div class="pr"><b>Homework: teachers set it, students hand it in, teachers mark it</b><br>
+          <span style="font-size:14px;color:var(--ink2)">feature/homework-submission → main · 14 files</span>
+          <p style="margin:8px 0 0;font-size:15px">Summary · Plan page · Screenshots (12) · Security: safe after fixes · Tests: all passed · Known issues: 1 low · Flag: <code>homework</code></p></div>
+      </div>
+    </article>
+
+    <article class="stop gate" id="s9">
+      <div><h3><span class="num">9</span>PR review · you decide</h3><div class="who">PR reviewer, then waits for you</div>
+        <p>The reviewer checks the PR against the plan and Curiomate's rules and posts its review on GitHub as comments. Blocking problems go back to the builder once. Then curio-agent stops and asks you.</p></div>
+      <div class="out"><h4>Example: what you see in Claude Code</h4>
+        <p style="margin:0"><b>Review: ready to merge.</b> 0 blocking, 2 small suggestions posted. All checks passed. 1 known low issue.</p>
+        <div class="ask"><button class="yes" type="button">Merge (squash)</button><button type="button">Not yet</button></div>
+        <p style="margin:10px 0 0;font-size:14px;color:var(--ink2)">A comment on GitHub never counts as your yes. Only your answer here does.</p>
+      </div>
+    </article>
+
+    <article class="stop" id="s10">
+      <div><h3><span class="num">10</span>Merge</h3><div class="who">curio-agent · only after your yes</div>
+        <p>It checks the PR is still the one that was reviewed and that nothing has failed, then squash-merges into <code>main</code>. If GitHub refuses, for example because of a conflict, it tells you why and doesn't force it.</p></div>
+      <div class="out"><h4>Example final message</h4>
+        <p style="margin:0"><b>Shipped: Homework submission.</b> Turn it on in CMS › Feature flags › <code>homework</code>, testers first. Follow-ups: parent view of marks, reminders before the due date.</p>
+      </div>
+    </article>
+  </div>
+</main>
+
+<section class="band foot">
+  <div class="wrap">
+    <h2>What it will never do</h2>
+    <ul class="rules">
+      <li>Build before you press Build, or merge before you say Merge</li>
+      <li>Skip, weaken or delete a test to get a pass</li>
+      <li>Loosen a permission or hide a failed check</li>
+      <li>Approve its own PR, or treat a GitHub comment as your approval</li>
+      <li>Force-push <code>main</code> or bypass branch protection</li>
+      <li>Copy code from GPL projects; it only learns from their design</li>
+    </ul>
+    <h3 style="margin-top:26px">Where it lives in the repo</h3>
+    <div class="scroll"><table class="stack" style="margin-top:8px"><thead><tr><th>File</th><th>What it is</th></tr></thead><tbody>
+      <tr><td data-l="File"><code>.claude/skills/curio-agent/SKILL.md</code></td><td data-l="What">The route: the ten stops and the two signal stops</td></tr>
+      <tr><td data-l="File"><code>.claude/agents/curiomate-*.md</code></td><td data-l="What">The five specialists</td></tr>
+      <tr><td data-l="File"><code>.claude/skills/_shared/lms-context.md</code></td><td data-l="What">The shared note: who uses Curiomate and its rules</td></tr>
+      <tr><td data-l="File"><code>docs/plans/</code></td><td data-l="What">Each feature's plan and screenshots</td></tr>
+    </tbody></table></div>
+    <p style="margin-top:14px;font-size:15px">The single-stage skills still work on their own: <code>/curiomate-discover</code> for ideas, <code>/curiomate-planner</code>, <code>/curiomate-builder</code> and <code>/curiomate-security</code>.</p>
+  </div>
+</section>
+
+<script>
+{
+const stops=[["Research",0],["Plan",0],["You decide",1],["Build",0],["UI check",0],["Security",0],["Fix",0],["Test + PR",0],["Review · you decide",1],["Merge",0]];
+const s=document.getElementById('routeSvg');
+let pts=[];
+const draw=()=>{
+  const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const vert=W<640;pts=[];
+  if(vert){const x=40,t=24,b=H-24;stops.forEach((_,i)=>pts.push([x,t+i*(b-t)/(stops.length-1)]));}
+  else{const l=40,r=W-40,y=H*0.5;stops.forEach((_,i)=>pts.push([l+i*(r-l)/(stops.length-1),y]));}
+  const line=pts.map(p=>p.join(',')).join(' ');
+  let h=`<polyline points="${line}" fill="none" stroke="#0a6b4b" stroke-width="10" stroke-linecap="round"/>`;
+  h+=`<polyline points="${line}" fill="none" stroke="#3fb98a" stroke-width="2" stroke-dasharray="2 10"/>`;
+  stops.forEach(([n,g],i)=>{
+    const [x,y]=pts[i];const c=g?'#ffb020':'#e7ecea';
+    const lab=vert?`<text x="${x+30}" y="${y+5}" font-size="15" font-weight="${g?800:700}" fill="${g?'#ffb020':'#e7ecea'}">${i+1}. ${n}</text>`
+      :`<text x="${x}" y="${i%2?y+46:y-30}" text-anchor="middle" font-size="${W<900?13:15}" font-weight="${g?800:700}" fill="${g?'#ffb020':'#e7ecea'}">${n}</text><text x="${x}" y="${i%2?y+64:y-48}" text-anchor="middle" font-size="13" fill="#9fb3ab">${i+1}</text>`;
+    const mark=g?`<rect x="${x-13}" y="${y-13}" width="26" height="26" rx="4" transform="rotate(45 ${x} ${y})" fill="${c}" stroke="#121416" stroke-width="3"/>`
+      :`<circle cx="${x}" cy="${y}" r="12" fill="#121416" stroke="${c}" stroke-width="4"/>`;
+    h+=`<a href="#s${i+1}" aria-label="Stop ${i+1}: ${n}">${mark}${lab}</a>`;
+  });
+  h+=`<g id="bus"><rect x="-16" y="-11" width="32" height="22" rx="6" fill="#ffb020" stroke="#121416" stroke-width="2"/><rect x="-10" y="-6" width="8" height="6" rx="1" fill="#121416"/><rect x="2" y="-6" width="8" height="6" rx="1" fill="#121416"/></g>`;
+  s.innerHTML=h;place();
+};
+let k=0,tm=0,last=0;
+const place=()=>{const b=document.getElementById('bus');if(!b||!pts.length)return;const i=Math.floor(k),f=k-i,a=pts[i],c=pts[Math.min(i+1,pts.length-1)];b.setAttribute('transform',`translate(${a[0]+(c[0]-a[0])*f},${a[1]+(c[1]-a[1])*f})`);};
+const ro=new ResizeObserver(draw);ro.observe(s);
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const tick=t=>{const dt=Math.min(50,t-(last||t));last=t;
+  const N=stops.length;
+  if(tm>0){tm-=dt}else if(k>=N-1){k=0}else{const before=Math.floor(k);k+=dt/900;const now=Math.floor(k);
+    if(now!==before){k=now;tm=now===N-1?1800:(stops[now][1]?1600:350)}}
+  place();requestAnimationFrame(tick)};
+if(!still)requestAnimationFrame(tick);
+document.getElementById('copy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(document.getElementById('cmdtext').textContent);e.target.textContent='Copied'}catch(_){e.target.textContent='Select and copy'}setTimeout(()=>e.target.textContent='Copy',1800)});
+}
+</script>
+</body>
+</html>
