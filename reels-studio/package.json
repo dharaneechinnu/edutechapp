@@ -14,7 +14,8 @@
     "still": "tsx scripts/render.ts --still",
     "render": "tsx scripts/render.ts",
     "build:reel": "npm run audio:voice && npm run subtitles && npm run render",
-    "preview:sheet": "tsx scripts/contact-sheet.ts"
+    "preview:sheet": "tsx scripts/contact-sheet.ts",
+    "setup:voice": "bash scripts/setup-voice.sh"
   },
   "dependencies": {
     "@remotion/cli": "^4.0.549",

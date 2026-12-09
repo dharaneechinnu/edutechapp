@@ -17,7 +17,20 @@ export const ReelAudio: React.FC<{
   const { durationInFrames, fps } = useVideoConfig();
   const hasVoice = options.voiceover && Object.keys(voice.scenes).length > 0;
 
-  const isSpeaking = (f: number) => hasVoice && timeline.some((t) => f >= t.voiceFrom && f < t.voiceFrom + t.voiceFrames);
+  // 0..1 how much to duck the music: ramps down before each line and back up after,
+  // so the music never jumps in level.
+  const duck = (f: number) =>
+    hasVoice
+      ? Math.max(
+          0,
+          ...timeline.map((t) =>
+            interpolate(f, [t.voiceFrom - 8, t.voiceFrom, t.voiceFrom + t.voiceFrames, t.voiceFrom + t.voiceFrames + 15], [0, 1, 1, 0], {
+              extrapolateLeft: "clamp",
+              extrapolateRight: "clamp",
+            }),
+          ),
+        )
+      : 0;
 
   return (
     <>
@@ -30,8 +43,8 @@ export const ReelAudio: React.FC<{
               extrapolateLeft: "clamp",
               extrapolateRight: "clamp",
             });
-            const duck = isSpeaking(f) ? 0.55 : 1;
-            return reel.music.volume * fade * duck;
+            const level = interpolate(duck(f), [0, 1], [1, reel.music.duckTo]);
+            return reel.music.volume * fade * level;
           }}
         />
       ) : null}
@@ -55,7 +68,7 @@ export const ReelAudio: React.FC<{
                 durationInFrames={fps * 3}
                 name={`SFX: ${fx.sound}`}
               >
-                <Html5Audio src={sfxFile(fx.sound)} volume={fx.volume ?? 0.5} />
+                <Html5Audio src={sfxFile(fx.sound)} volume={(fx.volume ?? 0.5) * reel.sfxVolume} />
               </Sequence>
             )),
           )

@@ -9,13 +9,17 @@
   "transitionFrames": 15,
   "voice": {
     "engine": "auto",
+    "kokoroVoice": "af_heart",
+    "speed": 1.0,
     "espeakVoice": "en-us+m3",
     "wordsPerMinute": 172,
     "volume": 1
   },
+  "sfxVolume": 0.55,
   "music": {
     "file": "audio/music/neon-pulse.mp3",
-    "volume": 0.16
+    "volume": 0.09,
+    "duckTo": 0.35
   },
   "scenes": [
     {

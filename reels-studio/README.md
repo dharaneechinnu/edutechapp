@@ -8,11 +8,15 @@ Sample reel: **How ChatGPT Actually Works** (45 s, 7 scenes, robot guide "Tokki"
 
 ## Quick start
 
-Needs Node 20+ and FFmpeg (`ffmpeg`, `ffprobe`). For narration, install a local TTS engine: `espeak-ng` (`apt install espeak-ng` / `brew install espeak-ng`), [Piper](https://github.com/rhasspy/piper) (better voice), or macOS `say`.
+Needs Node 20+, Python 3.10+ and FFmpeg (`ffmpeg`, `ffprobe`).
 
 ```bash
 cd reels-studio
 npm install
+```
+
+```bash
+npm run setup:voice     # once: installs the Kokoro neural voice (~350 MB of model files)
 ```
 
 ```bash
@@ -39,6 +43,7 @@ Output goes to `out/`:
 | `npm run render` | Render the MP4 and subtitles. Flags: `--no-captions`, `--no-music`, `--no-voice`, `--no-sfx`, `--reel <id>` |
 | `npm run still` | One PNG per scene in `out/stills/` |
 | `npm run preview:sheet` | Contact sheet of frames (`-- --every 15 --from 0 --to 300`) in `out/<reel>-sheet.png` |
+| `npm run setup:voice` | Install the Kokoro voice model into `~/.cache/reels-studio/kokoro` (or `$KOKORO_DIR`) |
 | `npm run audio:voice` | Generate narration with local TTS and measure it. Warns if a line is too long for its scene |
 | `npm run audio:fx` | Re-synthesise background music and sound effects |
 | `npm run subtitles` | Write `.srt`, `.vtt` and the timestamped voiceover script |
@@ -50,7 +55,15 @@ You can also call Remotion directly:
 npx remotion render HowChatGPTWorks out/how-chatgpt-works.mp4
 ```
 
-TTS engine choice: `TTS_ENGINE=espeak-ng|piper|say npm run audio:voice`. For Piper set `PIPER_MODEL=/path/to/voice.onnx`. To use an installed Chrome instead of the one Remotion downloads, set `REMOTION_BROWSER_EXECUTABLE`.
+### Narration voice
+
+The narrator is **Kokoro** ([kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx), Apache-2.0): a free neural voice that runs offline on the CPU. The default is `af_heart`, a warm, professional American female voice. Change it in `reel.json` → `voice.kokoroVoice` and `voice.speed`, then run `npm run audio:voice`.
+
+Other female voices: `af_bella`, `af_sarah`, `af_nicole`, `af_aoede`, `af_kore` (US); `bf_emma`, `bf_isabella`, `bf_alice`, `bf_lily` (UK). Male: `am_michael`, `am_adam`, `bm_george`, `bm_lewis`.
+
+Clean-up after speech: silence trimmed, low rumble removed, then two-pass loudness normalisation to −16 LUFS, which keeps the natural dynamics. The music fades down smoothly under each line (`music.duckTo`), and `sfxVolume` sets the overall sound-effect level.
+
+Fallback engines: `TTS_ENGINE=piper|espeak-ng|say npm run audio:voice`. For Piper set `PIPER_MODEL=/path/to/voice.onnx`. To use an installed Chrome instead of the one Remotion downloads, set `REMOTION_BROWSER_EXECUTABLE`.
 
 ## How a reel is described
 
@@ -64,8 +77,9 @@ Each reel is a folder in `src/reels/<id>/` with a **`reel.json`** that holds the
   "language": "en",
   "visualStyle": "Modern animated technology explainer",
   "transitionFrames": 15,
-  "voice": { "engine": "auto", "espeakVoice": "en-us+m3", "wordsPerMinute": 172, "volume": 1 },
-  "music": { "file": "audio/music/neon-pulse.mp3", "volume": 0.16 },
+  "voice": { "engine": "auto", "kokoroVoice": "af_heart", "speed": 1.0, "espeakVoice": "en-us+m3", "wordsPerMinute": 172, "volume": 1 },
+  "sfxVolume": 0.55,
+  "music": { "file": "audio/music/neon-pulse.mp3", "volume": 0.09, "duckTo": 0.35 },
   "scenes": [
     {
       "id": "hook",                       // matches a scene component
@@ -141,5 +155,5 @@ Keep important content between y = 230 and y = 1560: Reels/Shorts UI covers the 
 ## Notes
 
 - Token IDs and probabilities in the ChatGPT reel are illustrative, not from a real tokenizer.
-- espeak-ng sounds robotic, which suits a robot guide. For a natural voice use Piper; nothing else changes.
+- Kokoro gives no word-level timestamps, so the karaoke word highlight is spread across each measured line rather than matched to each word exactly.
 - Remotion is free for individuals and small companies; larger companies need a [company licence](https://www.remotion.dev/license).

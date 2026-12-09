@@ -42,16 +42,25 @@ export type ReelConfig = {
   visualStyle: string;
   transitionFrames: number;
   voice: {
-    /** auto = piper if configured, else espeak-ng, else macOS say. */
-    engine: "auto" | "piper" | "espeak-ng" | "say" | "none";
+    /** auto = kokoro if installed, else piper, else espeak-ng, else macOS say. */
+    engine: "auto" | "kokoro" | "piper" | "espeak-ng" | "say" | "none";
+    /** Kokoro voice, e.g. af_heart (US female), af_bella, bf_emma (UK female). */
+    kokoroVoice: string;
+    /** Kokoro speaking speed, 1 = natural. */
+    speed: number;
     espeakVoice: string;
+    /** Speaking rate for espeak-ng/say, and for estimating timing before narration exists. */
     wordsPerMinute: number;
     volume: number;
   };
   music: {
     file: string;
     volume: number;
+    /** Music level while the narrator speaks, as a share of `volume`. */
+    duckTo: number;
   };
+  /** Overall level of sound effects (each cue's volume is multiplied by this). */
+  sfxVolume: number;
   scenes: SceneConfig[];
 };
 
