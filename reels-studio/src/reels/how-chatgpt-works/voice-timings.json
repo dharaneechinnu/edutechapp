@@ -1,0 +1,34 @@
+{
+  "engine": "espeak-ng",
+  "generatedAt": "2026-12-09T18:17:29.479Z",
+  "scenes": {
+    "hook": {
+      "file": "audio/how-chatgpt-works/voice/hook.wav",
+      "durationSec": 5.847
+    },
+    "prompt": {
+      "file": "audio/how-chatgpt-works/voice/prompt.wav",
+      "durationSec": 6.19
+    },
+    "tokens": {
+      "file": "audio/how-chatgpt-works/voice/tokens.wav",
+      "durationSec": 5.976
+    },
+    "processing": {
+      "file": "audio/how-chatgpt-works/voice/processing.wav",
+      "durationSec": 5.653
+    },
+    "predict": {
+      "file": "audio/how-chatgpt-works/voice/predict.wav",
+      "durationSec": 5.07
+    },
+    "generate": {
+      "file": "audio/how-chatgpt-works/voice/generate.wav",
+      "durationSec": 4.887
+    },
+    "answer": {
+      "file": "audio/how-chatgpt-works/voice/answer.wav",
+      "durationSec": 5.369
+    }
+  }
+}

@@ -25,6 +25,7 @@ Team guides are in [`docs/`](docs/README.md).
 | API | `backend/` | Django 5.2 + Django REST Framework, JWT |
 | CMS | `cms/` | React + Vite + TypeScript |
 | Certificate verify portal | `portal/` | React + Vite, static site (public) |
+| Reels studio | `reels-studio/` | React + Remotion. Animated explainer reels rendered to MP4. See [reels-studio/README.md](reels-studio/README.md) |
 | Server setup | `deploy/` | Docker Compose + Caddy. See [docs/test-server.md](docs/test-server.md) |
 | Team guides | `docs/` | Markdown. Start at [docs/README.md](docs/README.md) |
 

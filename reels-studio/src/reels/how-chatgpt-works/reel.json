@@ -1,0 +1,129 @@
+{
+  "id": "how-chatgpt-works",
+  "compositionId": "HowChatGPTWorks",
+  "topic": "How ChatGPT Actually Works",
+  "audience": "Beginners",
+  "targetSeconds": 45,
+  "language": "en",
+  "visualStyle": "Modern animated technology explainer",
+  "transitionFrames": 15,
+  "voice": {
+    "engine": "auto",
+    "espeakVoice": "en-us+m3",
+    "wordsPerMinute": 172,
+    "volume": 1
+  },
+  "music": {
+    "file": "audio/music/neon-pulse.mp3",
+    "volume": 0.16
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "beat": "Attention-grabbing question",
+      "label": "The question",
+      "seconds": 6.4,
+      "voiceover": "You ask ChatGPT a question, and it answers in seconds. But how does it actually work?",
+      "transitionOut": "zoom",
+      "sfx": [
+        { "at": 0.1, "sound": "whoosh", "volume": 0.45 },
+        { "at": 0.7, "sound": "pop", "volume": 0.4 },
+        { "at": 1.0, "sound": "pop", "volume": 0.35 },
+        { "at": 1.7, "sound": "rise", "volume": 0.35 },
+        { "at": 3.6, "sound": "pop", "volume": 0.45 }
+      ]
+    },
+    {
+      "id": "prompt",
+      "beat": "Introduce the problem: the user's question, and computers only read numbers",
+      "label": "Your prompt",
+      "seconds": 7,
+      "voiceover": "It starts with your prompt. But a computer can't read words. It only understands numbers.",
+      "transitionOut": "slide-left",
+      "sfx": [
+        { "at": 0.7, "sound": "typing", "volume": 0.5 },
+        { "at": 2.25, "sound": "send", "volume": 0.5 },
+        { "at": 3.4, "sound": "whoosh", "volume": 0.45 },
+        { "at": 4.4, "sound": "blip", "volume": 0.45 }
+      ]
+    },
+    {
+      "id": "tokens",
+      "beat": "Explain the concept: text becomes tokens",
+      "label": "Tokenization",
+      "seconds": 7,
+      "voiceover": "So your text is split into tokens, small pieces of words, and each one becomes a number.",
+      "transitionOut": "wipe",
+      "sfx": [
+        { "at": 1.3, "sound": "whoosh", "volume": 0.5 },
+        { "at": 1.55, "sound": "pop", "volume": 0.35 },
+        { "at": 1.9, "sound": "pop", "volume": 0.35 },
+        { "at": 3.2, "sound": "blip", "volume": 0.35 },
+        { "at": 3.6, "sound": "blip", "volume": 0.35 },
+        { "at": 4.8, "sound": "click", "volume": 0.5 }
+      ]
+    },
+    {
+      "id": "processing",
+      "beat": "How it works internally: the neural network and attention",
+      "label": "Processing",
+      "seconds": 7.5,
+      "voiceover": "These numbers flow through a giant neural network. Attention lets every token look at the others.",
+      "transitionOut": "zoom",
+      "sfx": [
+        { "at": 0.6, "sound": "rise", "volume": 0.4 },
+        { "at": 3.9, "sound": "whoosh", "volume": 0.4 },
+        { "at": 4.4, "sound": "blip", "volume": 0.35 }
+      ]
+    },
+    {
+      "id": "predict",
+      "beat": "Practical example: next-token prediction",
+      "label": "Prediction",
+      "seconds": 6.6,
+      "voiceover": "Then the model does one simple thing. It predicts the most likely next token.",
+      "transitionOut": "slide-up",
+      "sfx": [
+        { "at": 0.5, "sound": "rise", "volume": 0.35 },
+        { "at": 1.4, "sound": "blip", "volume": 0.3 },
+        { "at": 1.6, "sound": "blip", "volume": 0.3 },
+        { "at": 1.8, "sound": "blip", "volume": 0.3 },
+        { "at": 2.0, "sound": "blip", "volume": 0.3 },
+        { "at": 4.0, "sound": "ding", "volume": 0.5 },
+        { "at": 4.4, "sound": "pop", "volume": 0.4 }
+      ]
+    },
+    {
+      "id": "generate",
+      "beat": "Response generation: the token loop",
+      "label": "Generation",
+      "seconds": 7,
+      "voiceover": "That token is added to the text, and the loop repeats, one token at a time.",
+      "transitionOut": "iris",
+      "sfx": [
+        { "at": 0.4, "sound": "typing", "volume": 0.4 },
+        { "at": 2.2, "sound": "blip", "volume": 0.25 },
+        { "at": 2.8, "sound": "blip", "volume": 0.25 },
+        { "at": 3.4, "sound": "blip", "volume": 0.25 },
+        { "at": 4.0, "sound": "blip", "volume": 0.25 },
+        { "at": 4.6, "sound": "blip", "volume": 0.25 },
+        { "at": 5.2, "sound": "blip", "volume": 0.25 }
+      ]
+    },
+    {
+      "id": "answer",
+      "beat": "Final answer and summary",
+      "label": "The answer",
+      "seconds": 6.5,
+      "voiceover": "Tokens in, prediction out, repeat. That's how ChatGPT writes every answer.",
+      "sfx": [
+        { "at": 0.6, "sound": "pop", "volume": 0.45 },
+        { "at": 2.7, "sound": "whoosh", "volume": 0.45 },
+        { "at": 3.1, "sound": "pop", "volume": 0.35 },
+        { "at": 3.35, "sound": "pop", "volume": 0.35 },
+        { "at": 3.6, "sound": "pop", "volume": 0.35 },
+        { "at": 4.6, "sound": "ding", "volume": 0.5 }
+      ]
+    }
+  ]
+}

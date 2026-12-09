@@ -1,0 +1,39 @@
+{
+  "name": "curiomate-reels-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Programmatic animated tech explainer reels (9:16, 1080x1920, 30fps) built with React + Remotion. No paid video APIs.",
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit",
+    "audio:voice": "tsx scripts/tts.ts",
+    "audio:fx": "tsx scripts/generate-audio.ts",
+    "subtitles": "tsx scripts/subtitles.ts",
+    "still": "tsx scripts/render.ts --still",
+    "render": "tsx scripts/render.ts",
+    "build:reel": "npm run audio:voice && npm run subtitles && npm run render",
+    "preview:sheet": "tsx scripts/contact-sheet.ts"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.549",
+    "@remotion/fonts": "^4.0.549",
+    "@remotion/noise": "^4.0.549",
+    "@remotion/paths": "^4.0.549",
+    "@remotion/transitions": "^4.0.549",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.549"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@remotion/bundler": "^4.0.549",
+    "@remotion/renderer": "^4.0.549",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

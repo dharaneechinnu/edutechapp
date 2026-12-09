@@ -1,0 +1,145 @@
+# Reels Studio
+
+Animated tech explainer reels made in code with **React + TypeScript + Remotion**. No paid video or voice APIs: every frame is SVG/CSS animation, the music and sound effects are synthesised by a script, and the narration uses a local text-to-speech engine.
+
+Every reel is **9:16, 1080 × 1920, 30 fps, MP4 (H.264 + AAC)**, with burned-in captions and `.srt`/`.vtt` sidecar files.
+
+Sample reel: **How ChatGPT Actually Works** (45 s, 7 scenes, robot guide "Tokki").
+
+## Quick start
+
+Needs Node 20+ and FFmpeg (`ffmpeg`, `ffprobe`). For narration, install a local TTS engine: `espeak-ng` (`apt install espeak-ng` / `brew install espeak-ng`), [Piper](https://github.com/rhasspy/piper) (better voice), or macOS `say`.
+
+```bash
+cd reels-studio
+npm install
+```
+
+```bash
+npm run studio          # live preview at http://localhost:3000, scrub the timeline, toggle props
+```
+
+```bash
+npm run build:reel      # narration → subtitles → MP4
+```
+
+Output goes to `out/`:
+
+| File | What it is |
+| --- | --- |
+| `how-chatgpt-works.mp4` | The final reel |
+| `how-chatgpt-works.srt` / `.vtt` | Subtitles for upload or players |
+| `how-chatgpt-works.voiceover.md` | Voiceover script with scene and voice timestamps |
+
+## Commands
+
+| Command | Does |
+| --- | --- |
+| `npm run studio` | Remotion Studio preview |
+| `npm run render` | Render the MP4 and subtitles. Flags: `--no-captions`, `--no-music`, `--no-voice`, `--no-sfx`, `--reel <id>` |
+| `npm run still` | One PNG per scene in `out/stills/` |
+| `npm run preview:sheet` | Contact sheet of frames (`-- --every 15 --from 0 --to 300`) in `out/<reel>-sheet.png` |
+| `npm run audio:voice` | Generate narration with local TTS and measure it. Warns if a line is too long for its scene |
+| `npm run audio:fx` | Re-synthesise background music and sound effects |
+| `npm run subtitles` | Write `.srt`, `.vtt` and the timestamped voiceover script |
+| `npm run typecheck` | TypeScript check |
+
+You can also call Remotion directly:
+
+```bash
+npx remotion render HowChatGPTWorks out/how-chatgpt-works.mp4
+```
+
+TTS engine choice: `TTS_ENGINE=espeak-ng|piper|say npm run audio:voice`. For Piper set `PIPER_MODEL=/path/to/voice.onnx`. To use an installed Chrome instead of the one Remotion downloads, set `REMOTION_BROWSER_EXECUTABLE`.
+
+## How a reel is described
+
+Each reel is a folder in `src/reels/<id>/` with a **`reel.json`** that holds the content, so the script can change without touching animation code:
+
+```jsonc
+{
+  "topic": "How ChatGPT Actually Works",
+  "audience": "Beginners",
+  "targetSeconds": 45,
+  "language": "en",
+  "visualStyle": "Modern animated technology explainer",
+  "transitionFrames": 15,
+  "voice": { "engine": "auto", "espeakVoice": "en-us+m3", "wordsPerMinute": 172, "volume": 1 },
+  "music": { "file": "audio/music/neon-pulse.mp3", "volume": 0.16 },
+  "scenes": [
+    {
+      "id": "hook",                       // matches a scene component
+      "beat": "Attention-grabbing question",
+      "label": "The question",            // shown in the progress bar
+      "seconds": 6.4,
+      "voiceover": "You ask ChatGPT a question, …",
+      "transitionOut": "zoom",            // fade | slide-left | slide-up | wipe | zoom | iris
+      "sfx": [{ "at": 0.1, "sound": "whoosh", "volume": 0.45 }]
+    }
+  ]
+}
+```
+
+`src/config/timeline.ts` turns this into frame timings. Scene, narration, sound-effect and caption timing all come from that one place. After `npm run audio:voice`, the measured narration lengths in `voice-timings.json` drive caption timing and music ducking.
+
+## Project layout
+
+```
+reels-studio/
+├── public/
+│   ├── audio/music/        synthesised background music
+│   ├── audio/sfx/          synthesised sound effects (whoosh, pop, typing, ding, …)
+│   ├── audio/<reel>/voice/ narration per scene (generated)
+│   └── fonts/              Inter + JetBrains Mono (SIL OFL), loaded offline
+├── scripts/                tts, audio synthesis, subtitles, render, contact sheet
+└── src/
+    ├── config/             video format, theme, fonts, types, timeline
+    ├── animations/         spring/interpolate helpers, motion paths, transitions
+    ├── components/         reusable animated building blocks (below)
+    ├── audio/              music, narration and sound-effect layer
+    ├── subtitles/          caption chunking/timing, SRT/VTT export
+    └── reels/
+        ├── ReelComposition.tsx     shared shell: scenes + transitions + progress + captions + audio
+        └── how-chatgpt-works/
+            ├── reel.json           script and timing
+            ├── voice-timings.json  measured narration lengths (generated)
+            ├── data.ts             on-screen example content
+            ├── HowChatGPTWorks.tsx scene registry
+            └── scenes/             one component per scene, each with its own timeline
+```
+
+### Components
+
+| Component | Use |
+| --- | --- |
+| `Robot` | SVG robot character: expressions (neutral, happy, excited, surprised, thinking), blinking, talking mouth, waving, arms up, eye direction, hover |
+| `SpeechBubble` | Spring pop-in bubble with a tail |
+| `Phone`, `ChatBubble`, `ChatInputBar` | Chat app mock-up with typing and a send button |
+| `CodeEditor` | Editor window that types code with syntax colours and an active line |
+| `TokenChip` | Token text with its ID |
+| `NeuralNetwork` | Layers that light up as an activation wave passes |
+| `AIBrain` | Glowing AI core with rotating rings |
+| `Database` | Database stack with scanning lights |
+| `DataPacket` | Glowing packet moving along a motion path (API request/response) |
+| `AnimatedArrow` | Self-drawing arrow on any SVG path, with flowing dashes |
+| `ProbabilityBars` | Next-token probability bars with a picked winner |
+| `Particles`, `FloatingCode`, `Background` | Animated neon backdrop, grid floor, drifting code |
+| `KineticTitle`, `StepBadge`, `GlassPanel` | Typography and panels |
+| `Camera` | Keyframed zoom/pan/tilt around a scene |
+| `ProgressIndicator` | Story-style segment bar with the scene label |
+| `Captions` | Burned-in subtitles with a karaoke word highlight |
+
+## Making a new reel
+
+1. Copy `src/reels/how-chatgpt-works/` to `src/reels/<new-id>/` and edit `reel.json` (topic, scenes, voiceover).
+2. Write one component per scene in `scenes/`, built from `src/components`. Use `useCurrentFrame()`: each scene's frame 0 is its own start.
+3. Register the scene components in the reel's main file, and add a `<Composition>` in `src/Root.tsx`.
+4. Run `npm run audio:voice -- --reel <new-id>`, preview in `npm run studio`, then `npm run render -- --reel <new-id>`.
+
+Keep important content between y = 230 and y = 1560: Reels/Shorts UI covers the top and bottom of the frame.
+
+## Notes
+
+- Token IDs and probabilities in the ChatGPT reel are illustrative, not from a real tokenizer.
+- espeak-ng sounds robotic, which suits a robot guide. For a natural voice use Piper; nothing else changes.
+- Remotion is free for individuals and small companies; larger companies need a [company licence](https://www.remotion.dev/license).
