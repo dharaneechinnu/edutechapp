@@ -1,6 +1,6 @@
 ---
 name: curiomate-researcher
-description: Researches a proposed Curiomate LMS feature before planning. Compares it with real-world LMS products, open-source projects and industry standards, checks what the repo already has, and judges how useful it is for Curiomate's school and college students and teachers. Use at the start of /curiomate-feature, or whenever the user asks "is X worth building", "how do others do X", "research X".
+description: Researches a proposed Curiomate LMS feature before planning. Compares it with real-world LMS products, open-source projects and industry standards, checks what the repo already has, and judges how useful it is for Curiomate's school and college students and teachers. Use at the start of /curio-agent, or whenever the user asks "is X worth building", "how do others do X", "research X".
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch
 model: inherit
 ---

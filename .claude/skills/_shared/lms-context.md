@@ -51,7 +51,7 @@ This was confirmed by the product owner on 2026-12-08. **It overrides older text
 
 | Run | What it does |
 |---|---|
-| `/curiomate-feature <feature>` | Full pipeline: research → plan → visual plan artifact → (you approve) → build → UI check → security review → tests → PR → PR review → (you approve) → merge |
+| `/curio-agent <feature>` | Full pipeline: research → plan → visual plan artifact → (you approve) → build → UI check → security review → tests → PR → PR review → (you approve) → merge |
 | `/curiomate-discover` | What features exist, what's missing, ideas |
 | `/curiomate-planner`, `/curiomate-builder`, `/curiomate-security` | Single stages on their own |
 

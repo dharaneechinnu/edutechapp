@@ -1,6 +1,6 @@
 ---
 name: curiomate-pr-reviewer
-description: Reviews a Curiomate pull request like a senior engineer (correctness, plan coverage, conventions, tests, docs, LMS fit) and posts the review on GitHub. Use in /curiomate-feature after the PR is opened, or when asked to review a Curiomate PR.
+description: Reviews a Curiomate pull request like a senior engineer (correctness, plan coverage, conventions, tests, docs, LMS fit) and posts the review on GitHub. Use in /curio-agent after the PR is opened, or when asked to review a Curiomate PR.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---

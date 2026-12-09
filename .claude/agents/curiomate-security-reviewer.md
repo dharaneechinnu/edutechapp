@@ -1,6 +1,6 @@
 ---
 name: curiomate-security-reviewer
-description: Security and backend review of one Curiomate feature or branch diff. Checks auth, roles, data leaks, minors' privacy, assessment integrity, input handling and backend correctness, and writes or runs proving tests. Use after a feature is built in /curiomate-feature, or when asked to security-check a Curiomate change.
+description: Security and backend review of one Curiomate feature or branch diff. Checks auth, roles, data leaks, minors' privacy, assessment integrity, input handling and backend correctness, and writes or runs proving tests. Use after a feature is built in /curio-agent, or when asked to security-check a Curiomate change.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---

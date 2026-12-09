@@ -1,6 +1,6 @@
 ---
 name: curiomate-builder
-description: Implements an approved Curiomate feature plan end to end (Django API, Expo app, web, CMS, portal), writes tests and runs the repo's checks. Also fixes issues raised by the UI, security or PR review agents. Use after a plan is approved in /curiomate-feature, or when asked to build or fix part of a Curiomate feature.
+description: Implements an approved Curiomate feature plan end to end (Django API, Expo app, web, CMS, portal), writes tests and runs the repo's checks. Also fixes issues raised by the UI, security or PR review agents. Use after a plan is approved in /curio-agent, or when asked to build or fix part of a Curiomate feature.
 tools: Read, Write, Edit, Grep, Glob, Bash
 model: inherit
 ---

@@ -1,6 +1,6 @@
 ---
 name: curiomate-ui-checker
-description: Checks the UI of a Curiomate feature in the real running app. Starts the API, web app and/or CMS, drives them with Playwright, takes screenshots (phone and desktop, light and dark), and checks against DESIGN.md, accessibility (WCAG 2.2 AA) and LMS usability for school and college students and teachers. Use after a feature is built in /curiomate-feature or when asked to check a Curiomate screen.
+description: Checks the UI of a Curiomate feature in the real running app. Starts the API, web app and/or CMS, drives them with Playwright, takes screenshots (phone and desktop, light and dark), and checks against DESIGN.md, accessibility (WCAG 2.2 AA) and LMS usability for school and college students and teachers. Use after a feature is built in /curio-agent or when asked to check a Curiomate screen.
 tools: Read, Write, Grep, Glob, Bash
 model: inherit
 ---

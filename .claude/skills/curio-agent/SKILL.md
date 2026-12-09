@@ -1,9 +1,9 @@
 ---
-name: curiomate-feature
-description: Full feature pipeline for the Curiomate LMS, from idea to merged PR. Research the feature (real-world products, open source, industry standards, usefulness for us) → plan → publish a simple visual plan with diagrams → build → check the UI → security and backend review → test → open a PR → PR review → merge. Use when the user names a feature to build end to end, e.g. "/curiomate-feature attendance", "take homework submission all the way to a PR", "research, plan and build X".
+name: curio-agent
+description: Full feature pipeline for the Curiomate LMS, from idea to merged PR. Research the feature (real-world products, open source, industry standards, usefulness for us) → plan → publish a simple visual plan with diagrams → build → check the UI → security and backend review → test → open a PR → PR review → merge. Use when the user names a feature to build end to end, e.g. "/curio-agent attendance", "take homework submission all the way to a PR", "research, plan and build X".
 ---
 
-# Curiomate feature pipeline
+# curio-agent: Curiomate feature pipeline
 
 Run the stages in order. Each stage hands off to a specialist agent in `.claude/agents/`. **Two gates need the user's explicit OK: before building (stage 3) and before merging (stage 9).** Track progress with the task list, one task per stage.
 
