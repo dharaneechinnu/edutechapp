@@ -134,7 +134,7 @@ export default function Reels() {
           })}
         </View>
         <View style={{ flex: 1 }} />
-        {current?.url ? (
+        {current?.url || current?.video ? (
           <Pressable onPress={() => setMuted((m) => !m)} accessibilityRole="button" accessibilityLabel={muted ? t.soundOn : t.soundOff} hitSlop={6} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name={muted ? 'volume-mute' : 'volume-high'} size={24} color="#FFFFFF" style={LIFT} />
           </Pressable>
@@ -158,8 +158,9 @@ export default function Reels() {
 const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n));
 
 /** The reel's video, laid over its course cover so there is never a black flash while it loads. */
-function ReelVideo({ url, playing, muted, progress }: { url?: string; playing: boolean; muted: boolean; progress: Animated.Value }) {
-  const player = useVideoPlayer(url ? { uri: url } : null, (p) => {
+function ReelVideo({ url, video, playing, muted, progress }: { url?: string; video?: number; playing: boolean; muted: boolean; progress: Animated.Value }) {
+  // A server url wins; otherwise play the video bundled with the app (offline demo reels).
+  const player = useVideoPlayer(url ? { uri: url } : (video ?? null), (p) => {
     p.loop = true;
     p.timeUpdateEventInterval = 0.25;
   });
@@ -211,7 +212,7 @@ function ReelItem({ reel, height, near, current, playing, muted, onQuiz, onComme
   const course = courseById(reel.course);
   const ticket = ticketFor(course.tag);
   const code = routeCode(course.tag);
-  const hasVideo = !!reel.url;
+  const hasVideo = !!(reel.url || reel.video);
   const [paused, setPaused] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const progress = useState(() => new Animated.Value(0))[0];
@@ -284,7 +285,7 @@ function ReelItem({ reel, height, near, current, playing, muted, onQuiz, onComme
     <View style={{ height, overflow: 'hidden', backgroundColor: '#000' }}>
       <Pressable onPress={onSurface} style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel={paused ? t.playReel : t.pauseReel}>
         <Image source={coverOf(reel.course)} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" />
-        {near && hasVideo ? <ReelVideo url={reel.url} playing={live} muted={muted} progress={progress} /> : null}
+        {near && hasVideo ? <ReelVideo url={reel.url} video={reel.video} playing={live} muted={muted} progress={progress} /> : null}
         {paused ? (
           <View pointerEvents="none" style={{ position: 'absolute', top: height / 2 - 40, alignSelf: 'center', width: 80, height: 80, borderRadius: 40, backgroundColor: 'rgba(0,0,0,0.38)', alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="play" size={40} color="#FFFFFF" style={{ marginLeft: 5 }} />

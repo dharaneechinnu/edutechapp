@@ -412,6 +412,186 @@
   ],
   "reels": [
     {
+      "id": "how-chatgpt-works",
+      "course": "ai",
+      "topic": "AI Engineering",
+      "duration": "0:45",
+      "title": "How ChatGPT actually works",
+      "description": "ChatGPT doesn't look answers up. Your prompt is cut into tokens, each token becomes a list of numbers, and attention lets every word look at every other word for context. Then the model scores every possible next token, picks one, adds it to the text and repeats — one token at a time.",
+      "quiz": {
+        "q": "What does ChatGPT do to produce each word of a reply?",
+        "options": [
+          "Looks it up in a database",
+          "Predicts the next token from the context",
+          "Copies the closest web page"
+        ],
+        "answer": 1,
+        "why": "It scores every possible next token, picks one and repeats until the reply is done."
+      }
+    },
+    {
+      "id": "n-plus-one",
+      "course": "fs",
+      "topic": "Backend",
+      "duration": "0:59",
+      "title": "Why is my page slow? The N+1 query",
+      "description": "Your page lists 100 orders and shows each customer's name. The code runs 1 query for the orders, then 1 more query per order to fetch its customer — 101 trips to the database. Fix it by fetching related rows together: a JOIN, or select_related / include / eager loading in your ORM. 101 queries become 1 or 2.",
+      "quiz": {
+        "q": "A page loads 50 posts, then runs a separate query for each post's author. How many queries is that?",
+        "options": [
+          "1",
+          "2",
+          "51"
+        ],
+        "answer": 2,
+        "why": "1 query for the posts plus 1 per post for its author: 1 + 50 = 51. That's the N+1 problem."
+      }
+    },
+    {
+      "id": "rag",
+      "course": "ai",
+      "topic": "AI Engineering",
+      "duration": "0:51",
+      "title": "RAG: give the AI your own documents",
+      "description": "An LLM has never seen your company's files, so it guesses. Retrieval-Augmented Generation fixes that: split your documents into chunks, turn each chunk into an embedding, and when a question comes in, find the closest chunks and paste them into the prompt. The model answers from your facts, not from memory.",
+      "quiz": {
+        "q": "In RAG, what gets added to the prompt before the model answers?",
+        "options": [
+          "The most relevant chunks of your documents",
+          "The whole internet",
+          "A bigger model"
+        ],
+        "answer": 0,
+        "why": "Retrieval finds the closest chunks by meaning, and they go into the prompt as context."
+      }
+    },
+    {
+      "id": "url",
+      "course": "fs",
+      "topic": "Web",
+      "duration": "0:52",
+      "title": "What happens when you type a URL?",
+      "description": "You press Enter. DNS turns the name into an IP address. Your browser opens a TCP connection, TLS sets up encryption, then it sends an HTTP request. The server replies with HTML, and the browser fetches the CSS, JavaScript and images it mentions, then paints the page — all in under a second.",
+      "quiz": {
+        "q": "What turns a website's name into an IP address?",
+        "options": [
+          "HTML",
+          "DNS",
+          "CSS"
+        ],
+        "answer": 1,
+        "why": "DNS is the internet's phone book: it maps names like example.com to IP addresses."
+      }
+    },
+    {
+      "id": "api",
+      "course": "fs",
+      "topic": "APIs",
+      "duration": "0:52",
+      "title": "What is an API? The restaurant waiter",
+      "description": "You don't walk into a restaurant kitchen — you give your order to a waiter, who brings back your food. An API is that waiter: your app sends a request to an endpoint (GET /menu, POST /orders), the server does the work and sends back a response, usually JSON, with a status code like 200 OK or 404 Not Found.",
+      "quiz": {
+        "q": "Which status code means the thing you asked for was not found?",
+        "options": [
+          "200",
+          "404",
+          "500"
+        ],
+        "answer": 1,
+        "why": "404 means not found. 200 is OK, and 500 means the server itself broke."
+      }
+    },
+    {
+      "id": "git",
+      "course": "fs",
+      "topic": "Git",
+      "duration": "0:45",
+      "title": "Git branches and merges, visually",
+      "description": "Every commit is a snapshot. A branch is a pointer that lets you build a feature without touching main. When you're done, merge brings the work back. If two branches changed the same line, Git stops and asks you to resolve the conflict — you pick what stays, then commit.",
+      "quiz": {
+        "q": "When does Git report a merge conflict?",
+        "options": [
+          "When two branches changed the same lines",
+          "Every time you merge",
+          "When you forget to push"
+        ],
+        "answer": 0,
+        "why": "Git merges different lines on its own; it only asks you when both sides edited the same part."
+      }
+    },
+    {
+      "id": "ai-images",
+      "course": "ai",
+      "topic": "AI Engineering",
+      "duration": "0:47",
+      "title": "How AI makes images from text",
+      "description": "Image models like Stable Diffusion learn by watching pictures get buried in noise, step by step, and practising how to undo it. To make a new image they start from pure noise and remove a little at a time, guided by your text prompt, until a cat astronaut appears.",
+      "quiz": {
+        "q": "What does a diffusion model start from when it makes a new image?",
+        "options": [
+          "A photo from the web",
+          "Random noise",
+          "A blank white canvas"
+        ],
+        "answer": 1,
+        "why": "It starts from pure noise and removes it step by step, guided by the prompt."
+      }
+    },
+    {
+      "id": "sql-nosql",
+      "course": "da",
+      "topic": "SQL",
+      "duration": "0:54",
+      "title": "SQL vs NoSQL: which one?",
+      "description": "SQL databases store data in tables with a fixed schema and join them together — great for orders, payments and anything that must stay consistent. NoSQL databases store flexible documents or key-values that scale out easily — great for feeds, logs and fast-changing data. Most real apps use both.",
+      "quiz": {
+        "q": "You're storing bank payments that must never go out of sync. Which fits best?",
+        "options": [
+          "SQL, with tables and transactions",
+          "NoSQL, because it's newer",
+          "A text file"
+        ],
+        "answer": 0,
+        "why": "Relational databases with transactions keep related data consistent."
+      }
+    },
+    {
+      "id": "big-o",
+      "course": "cpp",
+      "topic": "DSA",
+      "duration": "0:43",
+      "title": "Big-O notation in 45 seconds",
+      "description": "Big-O tells you how much slower code gets as the input grows. O(1) stays the same, O(log n) barely grows — like binary search — O(n) grows with the data, and O(n²) explodes because of a loop inside a loop. With a million items, that's the difference between instant and hours.",
+      "quiz": {
+        "q": "A loop inside a loop over the same list is usually…",
+        "options": [
+          "O(1)",
+          "O(n)",
+          "O(n²)"
+        ],
+        "answer": 2,
+        "why": "For each of n items you loop over n items again: n × n = n²."
+      }
+    },
+    {
+      "id": "password-hashing",
+      "course": "fs",
+      "topic": "Security",
+      "duration": "0:46",
+      "title": "How websites store your password",
+      "description": "Good sites never store your real password. They store a hash — a one-way fingerprint. At login they hash what you type and compare. A random salt per user means the same password gives different hashes, and slow algorithms like bcrypt or Argon2 make guessing millions of passwords painfully expensive.",
+      "quiz": {
+        "q": "Why add a random salt before hashing a password?",
+        "options": [
+          "So the same password gives different hashes",
+          "To make it easy to decrypt",
+          "To make the password shorter"
+        ],
+        "answer": 0,
+        "why": "Salts stop attackers using one precomputed table to crack everyone with the same password."
+      }
+    },
+    {
       "id": "r1",
       "course": "cpp",
       "topic": "DSA",

@@ -223,6 +223,20 @@ Every reel has its own look, picked with `"theme"` in `reel.json`. The presets a
 
 Keep important content between y = 230 and y = 1560: Reels/Shorts UI covers the top and bottom of the frame.
 
+## In the Curiomate app
+
+All 10 reels are in the app's Reels feed, as 720p copies (about 3–5 MB each):
+
+- **Server:** `backend/seed/content.json` lists them first under `reels`. Their videos are `backend/seed/reels/<id>-en.mp4`. `python manage.py seed_demo` adds them and copies the videos into media.
+- **Offline app** (no `EXPO_PUBLIC_API_URL`): `mobile-app/src/data/content.ts` lists them with `video: require('../../assets/reels/<id>.mp4')`, so they play with no server.
+
+After you re-render a reel, refresh both copies:
+
+```bash
+ffmpeg -y -i out/<id>.mp4 -vf scale=720:1280:flags=lanczos -c:v libx264 -profile:v main -preset slow -crf 27 -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart ../backend/seed/reels/<id>-en.mp4
+cp ../backend/seed/reels/<id>-en.mp4 ../mobile-app/assets/reels/<id>.mp4
+```
+
 ## Notes
 
 - Token IDs and probabilities in the ChatGPT reel are illustrative, not from a real tokenizer.
