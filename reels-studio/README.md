@@ -194,6 +194,25 @@ const { frame, line, isSpeaking } = useScene();
 
 Extra building blocks for this style: `Developer` (cartoon developer with 7 expressions, talking mouth, facepalm and thumbs-up poses), `Dialogue` (speech bubbles with name tags; words light up as they are spoken), `ScreenShake`, `SpeedLines`, `ImpactText`, `Flash`, `RollingCounter`, `Confetti`, `BrowserWindow`, `Spinner`, `ServerIcon`, and the `whip` and `glitch` transitions.
 
+## Themes
+
+Every reel has its own look, picked with `"theme"` in `reel.json`. The presets are in `src/config/reelTheme.tsx`:
+
+| Theme | Reel | Backdrop | Floor / overhead | Arjun's hoodie | Tokki |
+| --- | --- | --- | --- | --- | --- |
+| `neon` | How ChatGPT works | navy, purple, blue | grid / code | violet | lavender, cyan glow |
+| `ember` | N+1 queries | wine red | lines / bokeh | teal | peach, amber glow |
+| `forest` | RAG | deep green | dots / bokeh | mustard | mint, green glow |
+| `ocean` | Typing a URL | deep sea blue | lines / bokeh | coral | sky blue, cyan glow |
+| `diner` | APIs | plum, neon pink | grid / bokeh | teal | pink, pink glow |
+| `terminal` | Git | black-green | grid / glyph rain | git orange | graphite, lime glow |
+| `cosmos` | AI images | indigo space | none / stars | pink | lilac, magenta glow |
+| `steel` | SQL vs NoSQL | slate blue | hex / code | green | ice, sky glow |
+| `sunset` | Big O | dark amber | dots / code | blue | gold, amber glow |
+| `vault` | Password hashing | black-crimson | hex / glyph rain | charcoal | silver, red glow |
+
+`Background`, `Developer`, `Robot`, the speech-bubble name tags, cards and the recap outro all read the theme, so scenes never hard-code these colours. Add a preset to `THEMES` for a new look.
+
 ## Making a new reel
 
 1. Copy a reel folder (e.g. `src/reels/git/` for a conversation, `src/reels/how-chatgpt-works/` for narration) to `src/reels/<new-id>/` and edit `reel.json` (id, compositionId, topic, scenes and their lines).
