@@ -116,4 +116,10 @@ export type ReelRenderProps = {
   soundEffects: boolean;
   /** Story-style scene progress bar with "1/7" at the top. Off by default. */
   progressBar?: boolean;
+  /**
+   * Keep each scene's content inside the feed safe zone (see config/safeZone.tsx), clear of
+   * the side crop on tall phones and the caption and buttons that apps draw over the
+   * bottom. The background still fills the frame. On by default.
+   */
+  safeZone?: boolean;
 };

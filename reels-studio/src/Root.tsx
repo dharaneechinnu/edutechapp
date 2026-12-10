@@ -6,7 +6,7 @@ import { buildTimeline } from "./config/timeline";
 import type { ReelRenderProps } from "./config/types";
 import { REELS } from "./reels/registry";
 
-const defaults: ReelRenderProps = { voiceover: true, music: true, captions: true, soundEffects: true, progressBar: false };
+const defaults: ReelRenderProps = { voiceover: true, music: true, captions: true, soundEffects: true, progressBar: false, safeZone: true };
 
 /** Every reel in src/reels/registry.ts becomes a composition. */
 export const RemotionRoot: React.FC = () => (

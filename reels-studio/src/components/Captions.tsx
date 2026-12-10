@@ -7,7 +7,7 @@ import { colors, fonts } from "../config/theme";
  * Burned-in subtitles: short lines that pop in, with the word being
  * spoken highlighted (karaoke style). Placed above the Reels UI area.
  */
-export const Captions: React.FC<{ cues: CaptionCue[]; bottom?: number }> = ({ cues, bottom = 400 }) => {
+export const Captions: React.FC<{ cues: CaptionCue[]; bottom?: number; inset?: number; fontSize?: number }> = ({ cues, bottom = 400, inset = 70, fontSize = 54 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const cue = cues.find((c) => frame >= c.from && frame < c.to);
@@ -18,8 +18,8 @@ export const Captions: React.FC<{ cues: CaptionCue[]; bottom?: number }> = ({ cu
     <div
       style={{
         position: "absolute",
-        left: 70,
-        right: 70,
+        left: inset,
+        right: inset,
         bottom,
         display: "flex",
         justifyContent: "center",
@@ -39,7 +39,7 @@ export const Captions: React.FC<{ cues: CaptionCue[]; bottom?: number }> = ({ cu
           border: `2px solid ${colors.purple}55`,
           fontFamily: fonts.sans,
           fontWeight: 800,
-          fontSize: 54,
+          fontSize,
           lineHeight: 1.18,
           textAlign: "center",
         }}

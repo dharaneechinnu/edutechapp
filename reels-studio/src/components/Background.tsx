@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { random01 } from "../animations";
 import { useReelTheme, type ReelTheme } from "../config/reelTheme";
+import { FullBleed } from "../config/safeZone";
 import { fonts } from "../config/theme";
 import { FloatingCode } from "./FloatingCode";
 import { Particles } from "./Particles";
@@ -107,7 +108,7 @@ export const Background: React.FC<Props> = ({ hueA, hueB, showGrid = true, showC
   const by = 72 + Math.sin(frame / 110) * 10;
   const floor = floorImage(t);
   return (
-    <AbsoluteFill style={{ background: `linear-gradient(180deg, ${t.bg[0]} 0%, ${t.bg[1]} 45%, ${t.bg[2]} 100%)` }}>
+    <FullBleed style={{ background: `linear-gradient(180deg, ${t.bg[0]} 0%, ${t.bg[1]} 45%, ${t.bg[2]} 100%)` }}>
       <AbsoluteFill
         style={{
           background: `radial-gradient(circle at ${ax}% ${ay}%, ${a}3A 0%, transparent 45%), radial-gradient(circle at ${bx}% ${by}%, ${b}3A 0%, transparent 45%), radial-gradient(ellipse at 50% 105%, ${t.hueA}66 0%, transparent 60%), radial-gradient(ellipse at 100% 0%, ${t.hueB}40 0%, transparent 50%)`,
@@ -137,6 +138,6 @@ export const Background: React.FC<Props> = ({ hueA, hueB, showGrid = true, showC
       {showCode && t.sky === "rain" ? <Rain color={t.floorColor} /> : null}
       <Particles palette={t.particles} />
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.65) 100%)" }} />
-    </AbsoluteFill>
+    </FullBleed>
   );
 };

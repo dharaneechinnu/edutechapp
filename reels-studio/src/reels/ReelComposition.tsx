@@ -11,6 +11,7 @@ import { colors } from "../config/theme";
 import { ensureFonts } from "../config/fonts";
 import { buildCaptions } from "../subtitles/captions";
 import { SceneProvider } from "./SceneContext";
+import { FEED_SAFE_ZONE, SafeZoneFrame } from "../config/safeZone";
 
 ensureFonts();
 
@@ -27,6 +28,7 @@ export const ReelComposition: React.FC<{
 }> = ({ reel, voice, scenes, options }) => {
   const timeline = buildTimeline(reel, voice);
   const cues = buildCaptions(reel, voice);
+  const zone = options.safeZone === false ? { scale: 1, top: 0 } : FEED_SAFE_ZONE;
   const theme = THEMES[reel.theme ?? "neon"] ?? THEMES.neon;
   // Name tags and bubbles follow the theme's character colours.
   const speakers = Object.fromEntries(
@@ -47,7 +49,9 @@ export const ReelComposition: React.FC<{
                   speakers={speakers}
                   sfx={{ enabled: options.soundEffects, volume: reel.sfxVolume }}
                 >
-                  <Scene />
+                  <SafeZoneFrame zone={zone}>
+                    <Scene />
+                  </SafeZoneFrame>
                 </SceneProvider>
               </TransitionSeries.Sequence>,
             ];
@@ -65,7 +69,10 @@ export const ReelComposition: React.FC<{
         </TransitionSeries>
 
         {options.progressBar ? <ProgressIndicator scenes={timeline.scenes} labels={reel.scenes.map((s) => s.label)} /> : null}
-        {options.captions && reel.captions !== "off" ? <Captions cues={cues} /> : null}
+        {options.captions && reel.captions !== "off" ? (
+          // In the safe zone the band sits at about 60-65% of the height, clear of the app's caption and buttons.
+          zone.scale === 1 ? <Captions cues={cues} /> : <Captions cues={cues} bottom={680} inset={130} fontSize={46} />
+        ) : null}
         <ReelAudio reel={reel} timeline={timeline.scenes} voice={voice} options={options} />
       </AbsoluteFill>
     </ReelThemeProvider>

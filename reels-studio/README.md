@@ -223,6 +223,16 @@ Every reel has its own look, picked with `"theme"` in `reel.json`. The presets a
 
 Keep important content between y = 230 and y = 1560: Reels/Shorts UI covers the top and bottom of the frame.
 
+## Feed safe zone
+
+Reels, Shorts and the Curiomate app all crop the sides of a 9:16 video on tall phones and draw their caption, buttons and tab bar over the bottom of it. So every render keeps each scene's content inside a safe zone (`src/config/safeZone.tsx`):
+
+- Content is drawn at 80% size, in the top-centre: it spans about 6–86% of the height and keeps a 10% margin on each side.
+- The background (`Background`, wrapped in `FullBleed`) still fills the whole frame.
+- Captions, when a reel has them, sit at about 60–65% of the height, clear of the app's caption and buttons.
+
+Scenes are still written for the full 1080×1920 frame; the composition does the scaling. For a full-frame render, run `npm run render -- --no-safe-zone`.
+
 ## In the Curiomate app
 
 All 10 reels are in the app's Reels feed, as 720p copies (about 3–5 MB each):

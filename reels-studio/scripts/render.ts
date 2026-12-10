@@ -5,6 +5,7 @@
  *   npm run render                         # out/how-chatgpt-works.mp4
  *   npm run render -- --reel <id>
  *   npm run render -- --no-captions        # clean video, use the .srt instead
+ *   npm run render -- --no-safe-zone       # content fills the whole frame (no feed safe zone)
  *   npm run still                          # one PNG per scene in out/stills/
  *
  * Set REMOTION_BROWSER_EXECUTABLE to use an installed Chrome/Chromium
@@ -28,6 +29,7 @@ const props = JSON.stringify({
   captions: !args.includes("--no-captions"),
   soundEffects: !args.includes("--no-sfx"),
   progressBar: args.includes("--progress-bar"),
+  safeZone: !args.includes("--no-safe-zone"),
 });
 
 const remotion = (cmd: string[]) => {

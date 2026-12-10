@@ -195,10 +195,10 @@ function RailButton({ icon, label, a11y, selected, onPress, guard = false, child
       accessibilityRole="button"
       accessibilityLabel={a11y}
       accessibilityState={selected !== undefined ? { selected } : undefined}
-      style={({ pressed }) => ({ alignItems: 'center', minWidth: 56, minHeight: 52, justifyContent: 'center', transform: [{ scale: pressed ? 0.9 : 1 }] })}
+      style={({ pressed }) => ({ alignItems: 'center', minWidth: 56, minHeight: 56, justifyContent: 'center', transform: [{ scale: pressed ? 0.9 : 1 }] })}
     >
-      {children ?? <Ionicons name={icon} size={30} color="#FFFFFF" style={LIFT} />}
-      {label ? <Txt color="#FFFFFF" numberOfLines={1} style={[LIFT, { fontFamily: font.semibold, fontSize: 13, lineHeight: 19, marginTop: 1 }]}>{label}</Txt> : null}
+      {children ?? <Ionicons name={icon} size={28} color="#FFFFFF" style={LIFT} />}
+      {label ? <Txt color="#FFFFFF" numberOfLines={1} style={[LIFT, { fontFamily: font.semibold, fontSize: 12, lineHeight: 16, marginTop: 2 }]}>{label}</Txt> : null}
     </Pressable>
   );
 }
@@ -295,51 +295,55 @@ function ReelItem({ reel, height, near, current, playing, muted, onQuiz, onComme
 
       {/* Scrims so white text reads over any frame: light under the top bar, deeper under the caption. */}
       <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.45)', 'rgba(0,0,0,0)']} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 150 }} />
-      <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', expanded ? 'rgba(0,0,0,0.85)' : 'rgba(0,0,0,0.62)']} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: expanded ? height * 0.7 : 360 }} />
+      <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', expanded ? 'rgba(0,0,0,0.85)' : 'rgba(0,0,0,0.6)']} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: expanded ? height * 0.7 : 240 }} />
 
-      {/* Right rail */}
-      <View style={{ position: 'absolute', right: 4, bottom: 20, alignItems: 'center', gap: 8 }}>
+      {/* Right rail, kept short so the video above it stays clear (as on Reels and Shorts). */}
+      <View style={{ position: 'absolute', right: 4, bottom: 10, alignItems: 'center', gap: 2 }}>
         <RailButton icon="heart-outline" label={count(reel.likes) ?? t.like} a11y={liked ? t.unlike : t.like} selected={liked} onPress={() => like()}>
           <Animated.View style={{ transform: [{ scale: pop }] }}>
-            <Ionicons name={liked ? 'heart' : 'heart-outline'} size={32} color={liked ? brand.red : '#FFFFFF'} style={LIFT} />
+            <Ionicons name={liked ? 'heart' : 'heart-outline'} size={30} color={liked ? brand.red : '#FFFFFF'} style={LIFT} />
           </Animated.View>
         </RailButton>
         {flag('reel_comments') ? <RailButton icon="chatbubble-outline" label={count(reel.comments) ?? t.comment} a11y={t.comments} onPress={onComments} /> : null}
         <RailButton icon="paper-plane-outline" label={count(reel.shares) ?? t.share} a11y={t.share} onPress={share} guard />
         <RailButton icon={saved ? 'bookmark' : 'bookmark-outline'} label={saved ? t.saved : t.save} a11y={saved ? t.removeFromList : t.save} selected={saved} onPress={() => actionsApi.toggleSave(`r:${reel.id}`)} />
-        {/* The track's ticket sits where a music app shows its record: one tap to the course. */}
-        <Pressable onPress={openCourse} accessibilityRole="button" accessibilityLabel={`${t.openCourse}: ${course.title}`} style={{ marginTop: 6, width: 44, height: 44, borderRadius: 10, borderWidth: 2, borderColor: '#FFFFFF', backgroundColor: ticket.fill, alignItems: 'center', justifyContent: 'center' }}>
-          <Txt color={ticket.on} style={{ fontFamily: font.bold, fontSize: 13, lineHeight: 18 }}>{code}</Txt>
-        </Pressable>
       </View>
 
-      {/* Caption: whose it is, what it is, and the quick check */}
-      <View style={{ position: 'absolute', left: 14, right: 80, bottom: 20, gap: 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Pressable onPress={openCourse} accessibilityRole="button" accessibilityLabel={`${t.openCourse}: ${course.title}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1, minHeight: 44 }}>
-            <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: ticket.fill, borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-              <Txt color={ticket.on} style={{ fontFamily: font.bold, fontSize: 11, lineHeight: 16 }}>{code}</Txt>
+      {/* Caption: whose it is, what it is, and the quick check. Compact like Reels and Shorts:
+          the course row, a title of up to two lines, one line of description that opens on tap. */}
+      <View style={{ position: 'absolute', left: 12, right: 72, bottom: 12, gap: 4 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Pressable onPress={openCourse} accessibilityRole="button" accessibilityLabel={`${t.openCourse}: ${course.title}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1, minHeight: 44 }}>
+            <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: ticket.fill, borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+              <Txt color={ticket.on} style={{ fontFamily: font.bold, fontSize: 10, lineHeight: 14 }}>{code}</Txt>
             </View>
-            <Txt color="#FFFFFF" numberOfLines={1} style={[LIFT, { flexShrink: 1, fontFamily: font.bold, fontSize: 15, lineHeight: 22 }]}>{course.title}</Txt>
+            <Txt color="#FFFFFF" numberOfLines={1} style={[LIFT, { flexShrink: 1, fontFamily: font.bold, fontSize: 14, lineHeight: 20 }]}>{course.title}</Txt>
           </Pressable>
-          <Pressable onPress={openCourse} accessibilityRole="button" accessibilityLabel={`${t.openCourse}: ${course.title}`} hitSlop={8} style={({ pressed }) => ({ height: 30, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.8)', justifyContent: 'center', backgroundColor: pressed ? 'rgba(255,255,255,0.18)' : 'transparent' })}>
-            <Txt color="#FFFFFF" numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 13, lineHeight: 19 }}>{t.open}</Txt>
+          <Pressable onPress={openCourse} accessibilityRole="button" accessibilityLabel={`${t.openCourse}: ${course.title}`} hitSlop={10} style={({ pressed }) => ({ height: 28, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.8)', justifyContent: 'center', backgroundColor: pressed ? 'rgba(255,255,255,0.18)' : 'transparent' })}>
+            <Txt color="#FFFFFF" numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 13, lineHeight: 18 }}>{t.open}</Txt>
           </Pressable>
         </View>
 
-        <Txt color="#FFFFFF" style={[LIFT, { fontFamily: font.bold, fontSize: 17, lineHeight: 25 }]}>{reel.title}</Txt>
+        <Txt color="#FFFFFF" numberOfLines={expanded ? undefined : 2} style={[LIFT, { fontFamily: font.bold, fontSize: 15, lineHeight: 21 }]}>{reel.title}</Txt>
         {reel.description ? (
-          <Pressable onPress={() => setExpanded((x) => !x)} accessibilityRole="button" accessibilityLabel={expanded ? t.showLess : t.showMore}>
-            <Txt color={SOFT_WHITE} numberOfLines={expanded ? undefined : 2} style={[LIFT, { fontSize: 14, lineHeight: 21 }]}>{reel.description}</Txt>
-            <Txt color="#FFFFFF" style={[LIFT, { fontFamily: font.bold, fontSize: 14, lineHeight: 21 }]}>{expanded ? t.less : t.more}</Txt>
+          <Pressable
+            onPress={() => setExpanded((x) => !x)}
+            accessibilityRole="button"
+            accessibilityLabel={expanded ? t.showLess : t.showMore}
+            hitSlop={{ top: 8, bottom: 8 }}
+            // Closed: one line that ends in "… more", as Reels and Shorts do. Open: the full text, then "less".
+            style={expanded ? undefined : { flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}
+          >
+            <Txt color={SOFT_WHITE} numberOfLines={expanded ? undefined : 1} style={[LIFT, { flexShrink: 1, fontSize: 14, lineHeight: 20 }]}>{reel.description}</Txt>
+            <Txt color="#FFFFFF" style={[LIFT, { fontFamily: font.bold, fontSize: 14, lineHeight: 20 }]}>{expanded ? t.less : t.more}</Txt>
           </Pressable>
         ) : null}
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
           {reel.quiz ? (
-            <Pressable onPress={onQuiz} accessibilityRole="button" accessibilityLabel={t.quickCheck} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: pressed ? 'rgba(0,0,0,0.72)' : 'rgba(0,0,0,0.5)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' })}>
+            <Pressable onPress={onQuiz} accessibilityRole="button" accessibilityLabel={t.quickCheck} hitSlop={{ top: 8, bottom: 8 }} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: pressed ? 'rgba(0,0,0,0.72)' : 'rgba(0,0,0,0.5)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' })}>
               <Ionicons name="checkmark-circle-outline" size={18} color="#FFFFFF" />
-              <Txt color="#FFFFFF" numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 13, lineHeight: 19 }}>{t.answerQuick}</Txt>
+              <Txt color="#FFFFFF" numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 13, lineHeight: 18 }}>{t.answerQuick}</Txt>
             </Pressable>
           ) : null}
           <Txt color={DIM_WHITE} style={[LIFT, { fontSize: 13, lineHeight: 19, fontFamily: font.semibold }]}>{reel.topic} · {reel.duration}</Txt>
