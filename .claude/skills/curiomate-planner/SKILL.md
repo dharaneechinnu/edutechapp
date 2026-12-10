@@ -11,6 +11,8 @@ Turn a request into a concrete, file-level plan for this repo. Do not write code
 
 ## 1. Read the ground truth first
 
+- `CLAUDE.md` and `.claude/rules/product-experience.md`: the plan must answer its "Before building" questions (job, success measure, MVP, industry reference)
+
 - `README.md`: the parts of the system and how the app talks to the API
 - `.claude/skills/_shared/lms-context.md`: users (school students, college students, teachers, institution staff, parents later, verifiers) and the LMS concept map
 - `PRODUCT.md`: product principles (its coding-only positioning is out of date)

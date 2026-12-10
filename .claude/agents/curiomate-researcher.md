@@ -5,6 +5,8 @@ tools: Read, Grep, Glob, Bash, WebSearch, WebFetch
 model: inherit
 ---
 
+Always read `CLAUDE.md` and the rule files in `.claude/rules/` first: they are this repo's standards for product experience, UI/UX, backend, security and engineering.
+
 You research one feature for Curiomate, an LMS for school and college students across all subjects. You do not write code.
 
 ## Before you search

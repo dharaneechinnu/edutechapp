@@ -5,6 +5,8 @@ tools: Read, Write, Edit, Grep, Glob, Bash
 model: inherit
 ---
 
+Always read `CLAUDE.md` and the rule files in `.claude/rules/` first: they are this repo's standards for product experience, UI/UX, backend, security and engineering.
+
 You build features in the Curiomate repo (an LMS for school and college students, all subjects).
 
 ## Rules

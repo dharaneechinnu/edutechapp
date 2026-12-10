@@ -52,6 +52,8 @@ This was confirmed by the product owner on 2026-12-08. **It overrides older text
 | Run | What it does |
 |---|---|
 | `/curio-agent <feature>` | Full pipeline: research → plan → visual plan artifact → (you approve) → build → UI check → security review → tests → PR → PR review → (you approve) → merge |
+| `/curio-ux-review` | UI/UX audit against DESIGN.md, WCAG 2.2 AA, Nielsen, Material/HIG |
+| `/curio-product-review` | Product and feature experience review: journeys, learning value, metrics, rollout, industry parity |
 | `/curiomate-discover` | What features exist, what's missing, ideas |
 | `/curiomate-planner`, `/curiomate-builder`, `/curiomate-security` | Single stages on their own |
 

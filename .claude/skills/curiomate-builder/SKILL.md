@@ -9,6 +9,8 @@ Implement changes in the order data → API → client → docs, then verify. If
 
 **First read `.claude/skills/_shared/lms-context.md`.** Curiomate is an LMS for school and college students across all subjects, not only a coding app. That file overrides older "learn to code" wording in the repo.
 
+Follow the standards in `.claude/rules/` (`ui-ux.md`, `backend-api.md`, `security-privacy.md`, `engineering.md`, `product-experience.md`) and the definition of done in `CLAUDE.md`.
+
 ## Order of work
 
 ### 1. Backend (`backend/`, Django 5.2 + DRF)

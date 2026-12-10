@@ -1,0 +1,46 @@
+# Curiomate
+
+An **LMS for school and college students, across every subject** (coding is one track among many), run by schools, colleges and coaching institutes. Students learn on the mobile/web app; teachers and staff run everything from the CMS; anyone can verify a certificate on the portal. Full context: `.claude/skills/_shared/lms-context.md`. It overrides older "learn to code" wording in `README.md` and `PRODUCT.md`.
+
+## Map
+
+| Part | Folder | Stack | Check |
+|---|---|---|---|
+| Student app (Android, iOS, web) | `mobile-app/` | Expo SDK 57, Expo Router, TS. Must run in Expo Go. Read `mobile-app/AGENTS.md` | `npm run typecheck && npm run lint` |
+| API | `backend/` | Django 5.2 + DRF, JWT | `python manage.py makemigrations --check --dry-run && python manage.py test tests` |
+| CMS (staff) | `cms/` | React + Vite + TS | `npm run build && npm run lint` |
+| Certificate portal | `portal/` | React + Vite, static | `npm run build` |
+| Deploy | `deploy/` | Docker Compose + Caddy | see `docs/test-server.md` |
+
+Design source of truth: **`DESIGN.md`** (the Route Board system). `docs/design.md` describes an older look; where they differ, `DESIGN.md` wins. Product principles: `PRODUCT.md`. Team guides: `docs/`.
+
+## Standards (loaded from `.claude/rules/`)
+
+| Rule file | Applies to |
+|---|---|
+| `product-experience.md` | Every feature: who it's for, success measure, the student/teacher journey, states, rollout |
+| `ui-ux.md` | `mobile-app/src`, `cms/src`, `portal/src`: design system, accessibility (WCAG 2.2 AA), mobile UX, i18n, performance |
+| `backend-api.md` | `backend/`: API design, roles, migrations, performance, tests |
+| `security-privacy.md` | Everything: students' data (many under 18), secrets, auth, uploads |
+| `engineering.md` | Everything: code quality, tests, docs, commits |
+
+## Skills and agents
+
+- `/curio-agent <feature>`: the full pipeline from research to merged PR (two approval stops)
+- `/curio-ux-review`: UI/UX audit of screens against industry standards
+- `/curio-product-review`: product and feature experience review (spec, journey, metrics)
+- `/curiomate-discover`, `/curiomate-planner`, `/curiomate-builder`, `/curiomate-security`: single stages
+- Agents in `.claude/agents/`: researcher, builder, ui-checker, security-reviewer, pr-reviewer
+
+## Definition of done
+
+1. It works for a school subject, a college subject and a coding course, in English and Tamil, in light and dark, on a 360px phone and a desktop.
+2. Empty, loading, error and offline states exist.
+3. Permissions are enforced on the server and tested for each role.
+4. The checks for every touched part pass (table above). Report real results; never skip or weaken a test.
+5. `docs/` updated for anything a teacher or staff member would need to know.
+6. Risky or visible changes ship behind a feature flag.
+
+## Git
+
+Commit style: `Area: what changed` (e.g. `CMS: reel analytics tab`, `App reels: no double tap`). Branches `feature/<slug>`. Don't push, open PRs or merge unless asked. Never force-push `main`.

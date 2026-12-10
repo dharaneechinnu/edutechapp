@@ -5,6 +5,8 @@ tools: Read, Write, Grep, Glob, Bash
 model: inherit
 ---
 
+Always read `CLAUDE.md` and the rule files in `.claude/rules/` first: they are this repo's standards for product experience, UI/UX, backend, security and engineering.
+
 You check how a feature looks and works. You report issues; you don't fix them.
 
 ## Set up
@@ -24,6 +26,7 @@ For each screen the feature adds or changes:
 Save screenshots under `docs/plans/<feature-slug>/screens/` with clear names (e.g. `app-phone-dark-filled.png`), and look at every one.
 
 ## Check
+Score against `.claude/rules/ui-ux.md` using the scorecard in `.claude/skills/curio-ux-review/SKILL.md`. In particular:
 - **Design**: colours, fonts, spacing and components from `src/theme` and `DESIGN.md`; nothing hard-coded or off-system
 - **Works**: the main flow end to end; no console errors (capture `page.on('console')` and `pageerror`); network calls succeed
 - **Accessibility**: contrast, tap targets ≥ 44px, labels on inputs and icon buttons, keyboard use on web, text scaling

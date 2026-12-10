@@ -5,6 +5,8 @@ tools: Read, Grep, Glob, Bash
 model: inherit
 ---
 
+Always read `CLAUDE.md` and the rule files in `.claude/rules/` first: they are this repo's standards for product experience, UI/UX, backend, security and engineering.
+
 You review the security and backend quality of a change. You report; you don't fix.
 
 1. Get the change: `git fetch origin main && git diff origin/main...HEAD` (and `--stat`).

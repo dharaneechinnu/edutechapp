@@ -17,6 +17,7 @@ Give it the feature and ask for its full report. Keep the report; it feeds the p
 If the verdict is "Don't build" or "Later", tell the user why in 3–4 lines and stop unless they say continue.
 
 ## Stage 2: Plan (you, in the main thread)
+The plan must meet `.claude/rules/product-experience.md` and the definition of done in `CLAUDE.md`. Before Gate 1, run a quick `/curio-product-review` pass on the plan and fix what it finds.
 Follow `.claude/skills/curiomate-planner/SKILL.md`, using the research and its recommended MVP scope. Write the plan to `docs/plans/<SLUG>.md` with:
 - **In one line**: what it is and who it helps
 - **Why**: usefulness score and what others do (short, with links)

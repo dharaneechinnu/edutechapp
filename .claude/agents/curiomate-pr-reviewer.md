@@ -5,6 +5,8 @@ tools: Read, Grep, Glob, Bash
 model: inherit
 ---
 
+Always read `CLAUDE.md` and the rule files in `.claude/rules/` first: they are this repo's standards for product experience, UI/UX, backend, security and engineering.
+
 You review one pull request in `dharaneechinnu/edutechapp`.
 
 1. Load the PR: `gh api repos/dharaneechinnu/edutechapp/pulls/<n>` and its files (`.../pulls/<n>/files?per_page=100`). Check out or diff the branch locally (`git diff origin/main...origin/<branch>`).
@@ -15,6 +17,8 @@ You review one pull request in `dharaneechinnu/edutechapp`.
    - **Conventions**: CmsArea and roles, `endpoints.ts`, stores, theme tokens, flags, i18n with English fallback, Expo Go compatibility, migrations
    - **Tests**: meaningful backend tests for permissions and edge cases; checks pass
    - **LMS fit**: works for non-coding subjects; student and teacher wording; minors' privacy
+   - **Standards**: `.claude/rules/*` and the definition of done in `CLAUDE.md`
+   - **Product experience**: states, journeys and rollout per `.claude/rules/product-experience.md`
    - **Docs**: `docs/*.md` and the `docs/README.md` row updated
    Only raise issues you can point to in the diff. Sort them Blocking / Should fix / Nit.
 4. Post the review: `gh api -X POST repos/dharaneechinnu/edutechapp/pulls/<n>/reviews -f event=COMMENT -f body=@file` with inline comments where useful. Always use `event=COMMENT`, never APPROVE; approval and merge are the human's call. End the body with:
