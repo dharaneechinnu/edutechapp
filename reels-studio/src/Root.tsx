@@ -5,7 +5,7 @@ import { buildTimeline } from "./config/timeline";
 import type { ReelRenderProps } from "./config/types";
 import { HowChatGPTWorks, reel as chatgptReel, voice as chatgptVoice } from "./reels/how-chatgpt-works/HowChatGPTWorks";
 
-const defaults: ReelRenderProps = { voiceover: true, music: true, captions: true, soundEffects: true };
+const defaults: ReelRenderProps = { voiceover: true, music: true, captions: true, soundEffects: true, progressBar: false };
 
 /** Every reel is registered here. Add new reels as new <Composition>s. */
 export const RemotionRoot: React.FC = () => (

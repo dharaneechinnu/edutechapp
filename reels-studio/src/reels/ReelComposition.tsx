@@ -49,7 +49,7 @@ export const ReelComposition: React.FC<{
         })}
       </TransitionSeries>
 
-      <ProgressIndicator scenes={timeline.scenes} labels={reel.scenes.map((s) => s.label)} />
+      {options.progressBar ? <ProgressIndicator scenes={timeline.scenes} labels={reel.scenes.map((s) => s.label)} /> : null}
       {options.captions ? <Captions cues={cues} /> : null}
       <ReelAudio reel={reel} timeline={timeline.scenes} voice={voice} options={options} />
     </AbsoluteFill>

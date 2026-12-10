@@ -40,7 +40,7 @@ Output goes to `out/`:
 | Command | Does |
 | --- | --- |
 | `npm run studio` | Remotion Studio preview |
-| `npm run render` | Render the MP4 and subtitles. Flags: `--no-captions`, `--no-music`, `--no-voice`, `--no-sfx`, `--reel <id>` |
+| `npm run render` | Render the MP4 and subtitles. Flags: `--progress-bar` (adds the top scene bar, off by default), `--no-captions`, `--no-music`, `--no-voice`, `--no-sfx`, `--reel <id>` |
 | `npm run still` | One PNG per scene in `out/stills/` |
 | `npm run preview:sheet` | Contact sheet of frames (`-- --every 15 --from 0 --to 300`) in `out/<reel>-sheet.png` |
 | `npm run setup:voice` | Install the Kokoro voice model into `~/.cache/reels-studio/kokoro` (or `$KOKORO_DIR`) |

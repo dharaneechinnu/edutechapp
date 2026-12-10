@@ -76,4 +76,6 @@ export type ReelRenderProps = {
   music: boolean;
   captions: boolean;
   soundEffects: boolean;
+  /** Story-style scene progress bar with "1/7" at the top. Off by default. */
+  progressBar?: boolean;
 };

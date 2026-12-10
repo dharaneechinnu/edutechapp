@@ -27,6 +27,7 @@ const props = JSON.stringify({
   music: !args.includes("--no-music"),
   captions: !args.includes("--no-captions"),
   soundEffects: !args.includes("--no-sfx"),
+  progressBar: args.includes("--progress-bar"),
 });
 
 const remotion = (cmd: string[]) => {
