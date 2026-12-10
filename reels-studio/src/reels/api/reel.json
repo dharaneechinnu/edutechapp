@@ -6,6 +6,7 @@
   "targetSeconds": 55,
   "language": "en",
   "visualStyle": "Comic-style conversation between a developer and an AI assistant, neon tech look",
+  "theme": "diner",
   "transitionFrames": 12,
   "captions": "off",
   "speakers": {
@@ -17,7 +18,7 @@
       "espeakVoice": "en-us+m3"
     },
     "tokki": {
-      "name": "Tokki \u00b7 AI",
+      "name": "Tokki · AI",
       "kokoroVoice": "af_heart",
       "speed": 1.02,
       "color": "#22D3EE",

@@ -1,6 +1,7 @@
 import React from "react";
 import { interpolate, useCurrentFrame } from "remotion";
 import { float } from "../animations";
+import { useReelTheme } from "../config/reelTheme";
 import { colors } from "../config/theme";
 
 export type RobotExpression = "neutral" | "happy" | "surprised" | "thinking" | "excited";
@@ -41,11 +42,15 @@ export const Robot: React.FC<Props> = ({
   armsUp = 0,
   lookX = 0,
   lookY = 0,
-  glowColor = colors.cyan,
+  glowColor: glowProp,
   still = false,
   style,
 }) => {
   const frame = useCurrentFrame();
+  const theme = useReelTheme();
+  const look = theme.tokki;
+  const glowColor = glowProp ?? look.glow;
+  const id = (n: string) => `${n}-${theme.id}`;
   const hover = still ? 0 : float(frame, 12, 70);
   const tilt = still ? 0 : float(frame, 2.2, 110, 20);
 
@@ -64,7 +69,7 @@ export const Robot: React.FC<Props> = ({
   const eye = (cx: number, cy: number, side: "l" | "r") => {
     const x = cx + eyeDx;
     const y = cy + eyeDy;
-    const common = { fill: glowColor, filter: "url(#robotGlow)" };
+    const common = { fill: glowColor, filter: `url(#${id("robotGlow")})` };
     switch (expression) {
       case "happy":
       case "excited":
@@ -75,7 +80,7 @@ export const Robot: React.FC<Props> = ({
             strokeWidth={10}
             strokeLinecap="round"
             fill="none"
-            filter="url(#robotGlow)"
+            filter={`url(#${id("robotGlow")})`}
           />
         );
       case "surprised":
@@ -105,7 +110,7 @@ export const Robot: React.FC<Props> = ({
     const mx = 200 + eyeDx * 0.5;
     const my = 216 + eyeDy * 0.4;
     if (talking) {
-      return <rect x={mx - 20} y={my - 4 - mouthOpen * 9} width={40} height={8 + mouthOpen * 18} rx={10} fill={glowColor} filter="url(#robotGlow)" />;
+      return <rect x={mx - 20} y={my - 4 - mouthOpen * 9} width={40} height={8 + mouthOpen * 18} rx={10} fill={glowColor} filter={`url(#${id("robotGlow")})`} />;
     }
     switch (expression) {
       case "happy":
@@ -117,11 +122,11 @@ export const Robot: React.FC<Props> = ({
             strokeWidth={8}
             strokeLinecap="round"
             fill={expression === "excited" ? `${glowColor}55` : "none"}
-            filter="url(#robotGlow)"
+            filter={`url(#${id("robotGlow")})`}
           />
         );
       case "surprised":
-        return <ellipse cx={mx} cy={my + 2} rx={13} ry={16} fill={glowColor} filter="url(#robotGlow)" />;
+        return <ellipse cx={mx} cy={my + 2} rx={13} ry={16} fill={glowColor} filter={`url(#${id("robotGlow")})`} />;
       case "thinking":
         return <path d={`M ${mx - 18} ${my + 4} L ${mx + 18} ${my - 4}`} stroke={glowColor} strokeWidth={8} strokeLinecap="round" />;
       default:
@@ -137,23 +142,23 @@ export const Robot: React.FC<Props> = ({
       style={{ overflow: "visible", ...style }}
     >
       <defs>
-        <linearGradient id="robotShell" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#F4F2FF" />
-          <stop offset="100%" stopColor="#B7B1F2" />
+        <linearGradient id={id("robotShell")} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={look.shell[0]} />
+          <stop offset="100%" stopColor={look.shell[1]} />
         </linearGradient>
-        <linearGradient id="robotBody" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#E9E6FF" />
-          <stop offset="100%" stopColor="#9C93EC" />
+        <linearGradient id={id("robotBody")} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor={look.body[0]} />
+          <stop offset="100%" stopColor={look.body[1]} />
         </linearGradient>
-        <linearGradient id="robotAccent" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={colors.purple} />
-          <stop offset="100%" stopColor={colors.blue} />
+        <linearGradient id={id("robotAccent")} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor={look.accent[0]} />
+          <stop offset="100%" stopColor={look.accent[1]} />
         </linearGradient>
-        <radialGradient id="robotThruster" cx="50%" cy="50%" r="50%">
+        <radialGradient id={id("robotThruster")} cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor={glowColor} stopOpacity={0.9} />
           <stop offset="100%" stopColor={glowColor} stopOpacity={0} />
         </radialGradient>
-        <filter id="robotGlow" x="-50%" y="-50%" width="200%" height="200%">
+        <filter id={id("robotGlow")} x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation="4" result="blur" />
           <feMerge>
             <feMergeNode in="blur" />
@@ -167,38 +172,38 @@ export const Robot: React.FC<Props> = ({
 
       <g transform={`translate(0 ${hover}) rotate(${tilt} 200 300)`}>
         {/* thruster flame */}
-        <ellipse cx={200} cy={470} rx={46} ry={34 + Math.sin(frame / 2) * 6} fill="url(#robotThruster)" />
+        <ellipse cx={200} cy={470} rx={46} ry={34 + Math.sin(frame / 2) * 6} fill={`url(#${id("robotThruster")})`} />
 
         {/* arms (behind body) */}
         <g transform={`rotate(${leftArm} 118 318)`}>
-          <rect x={52} y={306} width={74} height={26} rx={13} fill="url(#robotAccent)" />
-          <circle cx={50} cy={319} r={22} fill="url(#robotShell)" stroke={colors.violet} strokeWidth={4} />
+          <rect x={52} y={306} width={74} height={26} rx={13} fill={`url(#${id("robotAccent")})`} />
+          <circle cx={50} cy={319} r={22} fill={`url(#${id("robotShell")})`} stroke={look.accent[0]} strokeWidth={4} />
         </g>
         <g transform={`rotate(${waveAngle} 282 318)`}>
-          <rect x={274} y={306} width={74} height={26} rx={13} fill="url(#robotAccent)" />
-          <circle cx={350} cy={319} r={22} fill="url(#robotShell)" stroke={colors.violet} strokeWidth={4} />
+          <rect x={274} y={306} width={74} height={26} rx={13} fill={`url(#${id("robotAccent")})`} />
+          <circle cx={350} cy={319} r={22} fill={`url(#${id("robotShell")})`} stroke={look.accent[0]} strokeWidth={4} />
         </g>
 
         {/* body */}
-        <rect x={112} y={286} width={176} height={176} rx={58} fill="url(#robotBody)" stroke="#fff" strokeOpacity={0.6} strokeWidth={3} />
-        <circle cx={200} cy={364} r={36} fill={colors.navy} stroke={colors.violet} strokeWidth={4} />
-        <circle cx={200} cy={364} r={20} fill={glowColor} opacity={chestPulse} filter="url(#robotGlow)" />
-        <rect x={168} y={418} width={64} height={10} rx={5} fill={colors.purple} opacity={0.5} />
+        <rect x={112} y={286} width={176} height={176} rx={58} fill={`url(#${id("robotBody")})`} stroke="#fff" strokeOpacity={0.6} strokeWidth={3} />
+        <circle cx={200} cy={364} r={36} fill={look.face} stroke={look.accent[0]} strokeWidth={4} />
+        <circle cx={200} cy={364} r={20} fill={glowColor} opacity={chestPulse} filter={`url(#${id("robotGlow")})`} />
+        <rect x={168} y={418} width={64} height={10} rx={5} fill={look.accent[0]} opacity={0.5} />
 
         {/* neck */}
-        <rect x={176} y={262} width={48} height={32} rx={10} fill="#8F86E6" />
+        <rect x={176} y={262} width={48} height={32} rx={10} fill={look.body[1]} />
 
         {/* antenna */}
-        <line x1={200} y1={76} x2={200} y2={34} stroke="#C9C4F7" strokeWidth={8} strokeLinecap="round" />
-        <circle cx={200} cy={26} r={14} fill={glowColor} opacity={antennaPulse} filter="url(#robotGlow)" />
+        <line x1={200} y1={76} x2={200} y2={34} stroke={look.shell[1]} strokeWidth={8} strokeLinecap="round" />
+        <circle cx={200} cy={26} r={14} fill={glowColor} opacity={antennaPulse} filter={`url(#${id("robotGlow")})`} />
 
         {/* ears */}
-        <rect x={42} y={140} width={34} height={70} rx={17} fill="url(#robotAccent)" />
-        <rect x={324} y={140} width={34} height={70} rx={17} fill="url(#robotAccent)" />
+        <rect x={42} y={140} width={34} height={70} rx={17} fill={`url(#${id("robotAccent")})`} />
+        <rect x={324} y={140} width={34} height={70} rx={17} fill={`url(#${id("robotAccent")})`} />
 
         {/* head */}
-        <rect x={64} y={70} width={272} height={206} rx={78} fill="url(#robotShell)" stroke="#fff" strokeOpacity={0.7} strokeWidth={3} />
-        <rect x={94} y={104} width={212} height={142} rx={58} fill={colors.bg} stroke={colors.purple} strokeWidth={4} />
+        <rect x={64} y={70} width={272} height={206} rx={78} fill={`url(#${id("robotShell")})`} stroke="#fff" strokeOpacity={0.7} strokeWidth={3} />
+        <rect x={94} y={104} width={212} height={142} rx={58} fill={look.face} stroke={look.accent[0]} strokeWidth={4} />
         <rect x={110} y={114} width={90} height={16} rx={8} fill="#fff" opacity={0.08} />
 
         {eye(EYE_L.x, EYE_L.y, "l")}

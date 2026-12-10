@@ -6,11 +6,24 @@
   "targetSeconds": 55,
   "language": "en",
   "visualStyle": "Comic-style conversation between a developer and an AI assistant, neon tech look",
+  "theme": "ember",
   "transitionFrames": 12,
   "captions": "off",
   "speakers": {
-    "arjun": { "name": "Arjun", "kokoroVoice": "am_michael", "speed": 1.05, "color": "#FBBF24", "espeakVoice": "en-us+m3" },
-    "tokki": { "name": "Tokki · AI", "kokoroVoice": "af_heart", "speed": 1.02, "color": "#22D3EE", "espeakVoice": "en-us+f3" }
+    "arjun": {
+      "name": "Arjun",
+      "kokoroVoice": "am_michael",
+      "speed": 1.05,
+      "color": "#FBBF24",
+      "espeakVoice": "en-us+m3"
+    },
+    "tokki": {
+      "name": "Tokki · AI",
+      "kokoroVoice": "af_heart",
+      "speed": 1.02,
+      "color": "#22D3EE",
+      "espeakVoice": "en-us+f3"
+    }
   },
   "voice": {
     "engine": "auto",
@@ -33,13 +46,27 @@
       "label": "Slow page",
       "seconds": 3,
       "lines": [
-        { "speaker": "arjun", "text": "Ugh! Why is this page so slow? It's only fifty blog posts!" },
-        { "speaker": "tokki", "text": "Hey, want me to look under the hood?" }
+        {
+          "speaker": "arjun",
+          "text": "Ugh! Why is this page so slow? It's only fifty blog posts!"
+        },
+        {
+          "speaker": "tokki",
+          "text": "Hey, want me to look under the hood?"
+        }
       ],
       "transitionOut": "whip",
       "sfx": [
-        { "at": 0.1, "sound": "rise", "volume": 0.35 },
-        { "at": 0.3, "sound": "pop", "volume": 0.5 }
+        {
+          "at": 0.1,
+          "sound": "rise",
+          "volume": 0.35
+        },
+        {
+          "at": 0.3,
+          "sound": "pop",
+          "volume": 0.5
+        }
       ]
     },
     {
@@ -48,13 +75,27 @@
       "label": "The code",
       "seconds": 3,
       "lines": [
-        { "speaker": "arjun", "text": "Sure. But the code is tiny. Look, three lines." },
-        { "speaker": "tokki", "text": "Three lines of code, and fifty-one database queries." },
-        { "speaker": "arjun", "text": "Wait. Fifty-one?!", "pauseBefore": 0.15 }
+        {
+          "speaker": "arjun",
+          "text": "Sure. But the code is tiny. Look, three lines."
+        },
+        {
+          "speaker": "tokki",
+          "text": "Three lines of code, and fifty-one database queries."
+        },
+        {
+          "speaker": "arjun",
+          "text": "Wait. Fifty-one?!",
+          "pauseBefore": 0.15
+        }
       ],
       "transitionOut": "glitch",
       "sfx": [
-        { "at": 0.4, "sound": "typing", "volume": 0.45 }
+        {
+          "at": 0.4,
+          "sound": "typing",
+          "volume": 0.45
+        }
       ]
     },
     {
@@ -63,9 +104,18 @@
       "label": "51 round trips",
       "seconds": 3,
       "lines": [
-        { "speaker": "tokki", "text": "The first query gets all the posts. Then, inside your loop, every post asks for its author. Separately." },
-        { "speaker": "arjun", "text": "So one query... plus fifty more." },
-        { "speaker": "tokki", "text": "Exactly. One, plus N. That's the N plus one problem." }
+        {
+          "speaker": "tokki",
+          "text": "The first query gets all the posts. Then, inside your loop, every post asks for its author. Separately."
+        },
+        {
+          "speaker": "arjun",
+          "text": "So one query... plus fifty more."
+        },
+        {
+          "speaker": "tokki",
+          "text": "Exactly. One, plus N. That's the N plus one problem."
+        }
       ],
       "transitionOut": "zoom"
     },
@@ -75,8 +125,14 @@
       "label": "Analogy",
       "seconds": 3,
       "lines": [
-        { "speaker": "tokki", "text": "It's like buying fifty eggs by walking to the shop fifty times." },
-        { "speaker": "arjun", "text": "Okay. That's painfully accurate." }
+        {
+          "speaker": "tokki",
+          "text": "It's like buying fifty eggs by walking to the shop fifty times."
+        },
+        {
+          "speaker": "arjun",
+          "text": "Okay. That's painfully accurate."
+        }
       ],
       "transitionOut": "whip"
     },
@@ -86,13 +142,26 @@
       "label": "The fix",
       "seconds": 3,
       "lines": [
-        { "speaker": "tokki", "text": "Instead, fetch the authors together. In Django, use select related." },
-        { "speaker": "arjun", "text": "One line? That's it?" },
-        { "speaker": "tokki", "text": "Yep. One query with a join. Posts and authors in a single trip." }
+        {
+          "speaker": "tokki",
+          "text": "Instead, fetch the authors together. In Django, use select related."
+        },
+        {
+          "speaker": "arjun",
+          "text": "One line? That's it?"
+        },
+        {
+          "speaker": "tokki",
+          "text": "Yep. One query with a join. Posts and authors in a single trip."
+        }
       ],
       "transitionOut": "iris",
       "sfx": [
-        { "at": 0.2, "sound": "rise", "volume": 0.3 }
+        {
+          "at": 0.2,
+          "sound": "rise",
+          "volume": 0.3
+        }
       ]
     },
     {
@@ -101,8 +170,14 @@
       "label": "Result",
       "seconds": 3,
       "lines": [
-        { "speaker": "arjun", "text": "Whoa! It loads instantly!" },
-        { "speaker": "tokki", "text": "Fifty-one queries down to one. Two seconds down to a tenth." }
+        {
+          "speaker": "arjun",
+          "text": "Whoa! It loads instantly!"
+        },
+        {
+          "speaker": "tokki",
+          "text": "Fifty-one queries down to one. Two seconds down to a tenth."
+        }
       ],
       "transitionOut": "slide-up"
     },
@@ -113,8 +188,14 @@
       "seconds": 3,
       "holdSeconds": 1.6,
       "lines": [
-        { "speaker": "tokki", "text": "Rule of thumb: never query inside a loop. Watch your query count." },
-        { "speaker": "arjun", "text": "Saving this one. Thanks, Tokki!" }
+        {
+          "speaker": "tokki",
+          "text": "Rule of thumb: never query inside a loop. Watch your query count."
+        },
+        {
+          "speaker": "arjun",
+          "text": "Saving this one. Thanks, Tokki!"
+        }
       ]
     }
   ]

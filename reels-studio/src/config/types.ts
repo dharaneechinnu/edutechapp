@@ -76,6 +76,8 @@ export type ReelConfig = {
    * and .vtt files are written either way.
    */
   captions?: "burned" | "off";
+  /** Look of the video: a preset from src/config/reelTheme.tsx (default "neon"). */
+  theme?: string;
   voice: {
     /** auto = kokoro if installed, else piper, else espeak-ng, else macOS say. */
     engine: "auto" | "kokoro" | "piper" | "espeak-ng" | "say" | "none";

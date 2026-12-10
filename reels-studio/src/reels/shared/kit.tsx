@@ -1,6 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Background, KineticTitle } from "../../components";
+import { useReelTheme } from "../../config/reelTheme";
 import { colors, fonts } from "../../config/theme";
 import { Sfx, useScene } from "../SceneContext";
 import { Stage } from "./Stage";
@@ -76,24 +77,27 @@ export const Card: React.FC<{
   color?: string;
   style?: React.CSSProperties;
   children?: React.ReactNode;
-}> = ({ title, color = colors.violet, style, children }) => (
-  <div
-    style={{
-      position: "absolute",
-      borderRadius: 30,
-      padding: "22px 26px",
-      background: `linear-gradient(160deg, ${colors.navyLight}F0, ${colors.bg}F0)`,
-      border: `3px solid ${color}AA`,
-      boxShadow: `0 0 40px ${color}44`,
-      color: colors.text,
-      fontFamily: fonts.sans,
-      ...style,
-    }}
-  >
-    {title ? <div style={{ fontFamily: fonts.mono, fontWeight: 800, fontSize: 24, color, letterSpacing: 2, textTransform: "uppercase", marginBottom: 10 }}>{title}</div> : null}
-    {children}
-  </div>
-);
+}> = ({ title, color = colors.violet, style, children }) => {
+  const t = useReelTheme();
+  return (
+    <div
+      style={{
+        position: "absolute",
+        borderRadius: 30,
+        padding: "22px 26px",
+        background: `linear-gradient(160deg, ${t.bg[2]}F0, ${t.bg[0]}F0)`,
+        border: `3px solid ${color}AA`,
+        boxShadow: `0 0 40px ${color}44`,
+        color: colors.text,
+        fontFamily: fonts.sans,
+        ...style,
+      }}
+    >
+      {title ? <div style={{ fontFamily: fonts.mono, fontWeight: 800, fontSize: 24, color, letterSpacing: 2, textTransform: "uppercase", marginBottom: 10 }}>{title}</div> : null}
+      {children}
+    </div>
+  );
+};
 
 /** Text typed in from `start` at `cps` characters per second, with a caret. */
 export const TypeText: React.FC<{ text: string; start: number; cps?: number; caret?: boolean; color?: string }> = ({ text, start, cps = 30, caret = true, color }) => {
@@ -187,6 +191,7 @@ export const Node: React.FC<{
   active?: boolean;
 }> = ({ label, sub, icon, color = colors.violet, x, y, w = 230, active = false }) => {
   const frame = useCurrentFrame();
+  const t = useReelTheme();
   const glow = active ? 30 + Math.sin(frame / 4) * 14 : 18;
   return (
     <div
@@ -198,7 +203,7 @@ export const Node: React.FC<{
         padding: "18px 12px",
         borderRadius: 26,
         textAlign: "center",
-        background: `linear-gradient(160deg, ${colors.navyLight}, ${colors.bg})`,
+        background: `linear-gradient(160deg, ${t.bg[2]}, ${t.bg[0]})`,
         border: `3px solid ${color}`,
         boxShadow: `0 0 ${glow}px ${color}${active ? "CC" : "55"}`,
         transform: `scale(${active ? 1.05 : 1})`,
@@ -240,8 +245,9 @@ export const RecapOutro: React.FC<{
   cta?: string;
   hueA?: string;
   hueB?: string;
-}> = ({ title, highlight, items, mode = "steps", cta = "Follow for more dev tips", hueA = colors.purple, hueB = colors.cyan }) => {
+}> = ({ title, highlight, items, mode = "steps", cta = "Follow for more dev tips", hueA, hueB }) => {
   const { frame, line, durationInFrames } = useScene();
+  const theme = useReelTheme();
   const { fps } = useVideoConfig();
   const thanks = line(1).from;
   const ctaAt = Math.max(thanks + line(1).frames + 14, durationInFrames - 40);
@@ -262,7 +268,7 @@ export const RecapOutro: React.FC<{
                 padding: "20px 10px",
                 borderRadius: 28,
                 textAlign: "center",
-                background: `linear-gradient(160deg, ${it.color}33, ${colors.navy}EE)`,
+                background: `linear-gradient(160deg, ${it.color}33, ${theme.bg[1]}EE)`,
                 border: `3px solid ${it.color}`,
                 boxShadow: `0 0 30px ${it.color}55`,
                 transform: `scale(${s})`,
@@ -287,12 +293,12 @@ export const RecapOutro: React.FC<{
             style={{
               padding: "16px 40px",
               borderRadius: 999,
-              background: `linear-gradient(90deg, ${colors.purple}, ${colors.blue})`,
+              background: `linear-gradient(90deg, ${theme.tokki.accent[0]}, ${theme.tokki.accent[1]})`,
               fontFamily: fonts.sans,
               fontWeight: 800,
               fontSize: 38,
               color: colors.text,
-              boxShadow: `0 0 ${30 + Math.sin(frame / 5) * 14}px ${colors.purple}`,
+              boxShadow: `0 0 ${30 + Math.sin(frame / 5) * 14}px ${theme.tokki.glow}`,
               transform: `scale(${spring({ frame: frame - ctaAt, fps, config: { damping: 9 } })})`,
             }}
           >

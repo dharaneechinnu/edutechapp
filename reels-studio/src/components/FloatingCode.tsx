@@ -19,7 +19,7 @@ const SNIPPETS = [
 ];
 
 /** Faint lines of code drifting through the background. */
-export const FloatingCode: React.FC<{ opacity?: number; seed?: number }> = ({ opacity = 0.16, seed = 7 }) => {
+export const FloatingCode: React.FC<{ opacity?: number; seed?: number; palette?: string[] }> = ({ opacity = 0.16, seed = 7, palette = [colors.cyan, colors.violet, colors.sky] }) => {
   const frame = useCurrentFrame();
   const { width, height } = useVideoConfig();
   return (
@@ -38,7 +38,7 @@ export const FloatingCode: React.FC<{ opacity?: number; seed?: number }> = ({ op
               top: y,
               fontFamily: fonts.mono,
               fontSize: 22 + depth * 14,
-              color: i % 3 === 0 ? colors.cyan : i % 3 === 1 ? colors.violet : colors.sky,
+              color: palette[i % palette.length],
               filter: `blur(${(1.3 - depth) * 2.5}px)`,
               whiteSpace: "nowrap",
             }}

@@ -1,6 +1,7 @@
 import React from "react";
 import { interpolate, useCurrentFrame } from "remotion";
 import { float } from "../animations";
+import { useReelTheme } from "../config/reelTheme";
 import { colors } from "../config/theme";
 
 export type DevExpression = "neutral" | "frustrated" | "confused" | "shocked" | "happy" | "excited" | "thinking";
@@ -41,6 +42,9 @@ export const Developer: React.FC<Props> = ({
   style,
 }) => {
   const frame = useCurrentFrame();
+  const theme = useReelTheme();
+  const look = theme.arjun;
+  const hoodieId = `devHoodie-${theme.id}`;
   const open = talking ? 0.2 + 0.8 * Math.abs(Math.sin(frame / 2.4) * Math.cos(frame / 4.7)) : 0;
   const bob = talking ? Math.sin(frame / 3.2) * 3 : float(frame, 3, 80);
   const tilt = expression === "confused" ? -7 : expression === "thinking" ? 5 : talking ? Math.sin(frame / 9) * 2 : 0;
@@ -118,13 +122,13 @@ export const Developer: React.FC<Props> = ({
   return (
     <svg viewBox="0 0 400 500" width={size} height={size * 1.25} style={{ overflow: "visible", ...style }}>
       <defs>
-        <linearGradient id="devHoodie" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#6A5AF0" />
-          <stop offset="100%" stopColor="#2E2690" />
+        <linearGradient id={hoodieId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={look.hoodie[0]} />
+          <stop offset="100%" stopColor={look.hoodie[1]} />
         </linearGradient>
-        <linearGradient id="devScreenLight" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0%" stopColor={colors.cyan} stopOpacity={0.16} />
-          <stop offset="60%" stopColor={colors.cyan} stopOpacity={0} />
+        <linearGradient id={`devScreenLight-${theme.id}`} x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" stopColor={theme.floorColor} stopOpacity={0.16} />
+          <stop offset="60%" stopColor={theme.floorColor} stopOpacity={0} />
         </linearGradient>
         <linearGradient id="devLaptop" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#3A4170" />
@@ -134,8 +138,8 @@ export const Developer: React.FC<Props> = ({
 
       <g transform={`translate(0 ${bob}) rotate(${tilt} 200 300)`}>
         {/* body */}
-        <path d="M 30 520 C 40 390, 110 335, 200 335 C 290 335, 360 390, 370 520 Z" fill="url(#devHoodie)" />
-        <path d="M 128 348 C 150 395, 250 395, 272 348" stroke="#241D78" strokeWidth={10} fill="none" />
+        <path d="M 30 520 C 40 390, 110 335, 200 335 C 290 335, 360 390, 370 520 Z" fill={`url(#${hoodieId})`} />
+        <path d="M 128 348 C 150 395, 250 395, 272 348" stroke={look.trim} strokeWidth={10} fill="none" />
         <line x1={178} y1={385} x2={172} y2={440} stroke="#E8E6FF" strokeWidth={5} strokeLinecap="round" />
         <line x1={222} y1={385} x2={228} y2={440} stroke="#E8E6FF" strokeWidth={5} strokeLinecap="round" />
         <rect x={172} y={262} width={56} height={84} rx={20} fill={SKIN_SHADE} />
@@ -144,7 +148,7 @@ export const Developer: React.FC<Props> = ({
         <ellipse cx={94} cy={205} rx={18} ry={27} fill={SKIN_SHADE} />
         <ellipse cx={306} cy={205} rx={18} ry={27} fill={SKIN_SHADE} />
         <ellipse cx={200} cy={188} rx={108} ry={124} fill={SKIN} />
-        {laptop ? <ellipse cx={200} cy={188} rx={108} ry={124} fill="url(#devScreenLight)" /> : null}
+        {laptop ? <ellipse cx={200} cy={188} rx={108} ry={124} fill={`url(#devScreenLight-${theme.id})`} /> : null}
         <path
           d="M 92 178 C 82 82, 150 42, 218 50 C 296 58, 328 112, 310 182 C 300 140, 268 112, 232 122 C 206 98, 150 104, 124 140 C 108 150, 98 166, 92 178 Z"
           fill={HAIR}
@@ -171,15 +175,15 @@ export const Developer: React.FC<Props> = ({
         {eye(246)}
 
         {/* glasses */}
-        <rect x={116} y={160} width={76} height={60} rx={24} fill="#ffffff10" stroke={INK} strokeWidth={6} />
-        <rect x={208} y={160} width={76} height={60} rx={24} fill="#ffffff10" stroke={INK} strokeWidth={6} />
-        <path d="M 192 186 Q 200 178 208 186" stroke={INK} strokeWidth={6} fill="none" />
-        <line x1={116} y1={180} x2={96} y2={174} stroke={INK} strokeWidth={6} />
-        <line x1={284} y1={180} x2={304} y2={174} stroke={INK} strokeWidth={6} />
+        <rect x={116} y={160} width={76} height={60} rx={24} fill="#ffffff10" stroke={look.frames} strokeWidth={6} />
+        <rect x={208} y={160} width={76} height={60} rx={24} fill="#ffffff10" stroke={look.frames} strokeWidth={6} />
+        <path d="M 192 186 Q 200 178 208 186" stroke={look.frames} strokeWidth={6} fill="none" />
+        <line x1={116} y1={180} x2={96} y2={174} stroke={look.frames} strokeWidth={6} />
+        <line x1={284} y1={180} x2={304} y2={174} stroke={look.frames} strokeWidth={6} />
         {laptop ? (
           <>
-            <rect x={124} y={194} width={60} height={10} rx={5} fill={colors.cyan} opacity={0.25} />
-            <rect x={216} y={194} width={60} height={10} rx={5} fill={colors.cyan} opacity={0.25} />
+            <rect x={124} y={194} width={60} height={10} rx={5} fill={theme.floorColor} opacity={0.25} />
+            <rect x={216} y={194} width={60} height={10} rx={5} fill={theme.floorColor} opacity={0.25} />
           </>
         ) : null}
 
@@ -199,7 +203,7 @@ export const Developer: React.FC<Props> = ({
             {[0, 1, 2].map((i) => (
               <line key={i} x1={150 + i * 36} y1={100} x2={150 + i * 36} y2={140} stroke={SKIN_SHADE} strokeWidth={4} strokeLinecap="round" />
             ))}
-            <path d="M 260 170 L 300 330" stroke="url(#devHoodie)" strokeWidth={60} strokeLinecap="round" />
+            <path d="M 260 170 L 300 330" stroke={`url(#${hoodieId})`} strokeWidth={60} strokeLinecap="round" />
           </g>
         ) : null}
       </g>
@@ -207,14 +211,14 @@ export const Developer: React.FC<Props> = ({
       {laptop ? (
         <g>
           <path d="M 70 400 L 330 400 L 350 520 L 50 520 Z" fill="url(#devLaptop)" stroke="#5966A8" strokeWidth={4} />
-          <circle cx={200} cy={460} r={18} fill={colors.cyan} opacity={0.85} />
-          <circle cx={200} cy={460} r={30} fill={colors.cyan} opacity={0.18} />
+          <circle cx={200} cy={460} r={18} fill={theme.floorColor} opacity={0.85} />
+          <circle cx={200} cy={460} r={30} fill={theme.floorColor} opacity={0.18} />
         </g>
       ) : null}
 
       {pose === "thumbsUp" ? (
         <g transform={`translate(${330} ${330 + Math.sin(frame / 5) * 6}) rotate(-8)`}>
-          <path d="M 40 150 L 10 40" stroke="url(#devHoodie)" strokeWidth={56} strokeLinecap="round" />
+          <path d="M 40 150 L 10 40" stroke={`url(#${hoodieId})`} strokeWidth={56} strokeLinecap="round" />
           <rect x={-22} y={-24} width={66} height={58} rx={18} fill={SKIN} stroke={SKIN_SHADE} strokeWidth={4} />
           <rect x={-14} y={-70} width={24} height={56} rx={12} fill={SKIN} stroke={SKIN_SHADE} strokeWidth={4} />
         </g>
