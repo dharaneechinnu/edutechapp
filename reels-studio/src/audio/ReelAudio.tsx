@@ -5,8 +5,8 @@ import type { SceneTiming } from "../config/timeline";
 import { sfxFile, voiceFile } from "./sounds";
 
 /**
- * Every sound in a reel: background music (ducked under the narration),
- * one narration clip per scene, and per-scene sound effects.
+ * Every sound in a reel: background music (ducked smoothly under speech),
+ * one voice clip per spoken line, and per-scene sound effects.
  */
 export const ReelAudio: React.FC<{
   reel: ReelConfig;
@@ -15,16 +15,17 @@ export const ReelAudio: React.FC<{
   options: ReelRenderProps;
 }> = ({ reel, timeline, voice, options }) => {
   const { durationInFrames, fps } = useVideoConfig();
-  const hasVoice = options.voiceover && Object.keys(voice.scenes).length > 0;
+  const lines = timeline.flatMap((s) => s.lines).filter((l) => voice.lines?.[l.key]);
+  const hasVoice = options.voiceover && lines.length > 0;
 
-  // 0..1 how much to duck the music: ramps down before each line and back up after,
-  // so the music never jumps in level.
+  // 0..1 how much to duck the music: ramps down before each line and back up
+  // after, so the music never jumps in level.
   const duck = (f: number) =>
     hasVoice
       ? Math.max(
           0,
-          ...timeline.map((t) =>
-            interpolate(f, [t.voiceFrom - 8, t.voiceFrom, t.voiceFrom + t.voiceFrames, t.voiceFrom + t.voiceFrames + 15], [0, 1, 1, 0], {
+          ...lines.map((l) =>
+            interpolate(f, [l.from - 8, l.from, l.from + l.frames, l.from + l.frames + 15], [0, 1, 1, 0], {
               extrapolateLeft: "clamp",
               extrapolateRight: "clamp",
             }),
@@ -50,13 +51,11 @@ export const ReelAudio: React.FC<{
       ) : null}
 
       {hasVoice
-        ? timeline.map((t) =>
-            voice.scenes[t.id] ? (
-              <Sequence key={`vo-${t.id}`} from={t.voiceFrom} durationInFrames={t.voiceFrames + fps} name={`Voice: ${t.id}`}>
-                <Html5Audio src={voiceFile(reel.id, t.id)} volume={reel.voice.volume} />
-              </Sequence>
-            ) : null,
-          )
+        ? lines.map((l) => (
+            <Sequence key={`vo-${l.key}`} from={l.from} durationInFrames={l.frames + fps} name={`Voice: ${l.key} (${l.speaker})`}>
+              <Html5Audio src={voiceFile(reel.id, l.key)} volume={reel.voice.volume} />
+            </Sequence>
+          ))
         : null}
 
       {options.soundEffects

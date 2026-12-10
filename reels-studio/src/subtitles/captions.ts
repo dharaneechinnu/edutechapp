@@ -5,6 +5,7 @@ import { VIDEO } from "../config/video";
 export type CaptionWord = { text: string; from: number; to: number };
 export type CaptionCue = {
   sceneId: string;
+  speaker: string;
   from: number;
   to: number;
   text: string;
@@ -50,36 +51,47 @@ export const chunkText = (text: string): string[][] => {
 const weight = (word: string) => word.replace(/[^\w']/g, "").length + 2 + (/[.!?]$/.test(word) ? 5 : /[,:;]$/.test(word) ? 3 : 0);
 
 /**
- * Captions are timed to the narration. With no word-level timestamps from
- * the TTS engine, each word gets a share of the measured narration length.
+ * Captions are timed to the voice. With no word-level timestamps from the
+ * TTS engine, each word gets a share of its line's measured length.
  */
 export const buildCaptions = (reel: ReelConfig, voice?: VoiceTimings): CaptionCue[] => {
   const { scenes } = buildTimeline(reel, voice);
   const cues: CaptionCue[] = [];
   scenes.forEach((timing, i) => {
     const scene = reel.scenes[i];
-    const text = scene.caption ?? scene.voiceover;
-    const chunks = chunkText(text);
-    const all = chunks.flat();
-    const total = all.reduce((sum, w) => sum + weight(w), 0);
-    const perUnit = timing.voiceFrames / total;
-    let cursor = timing.voiceFrom;
-    chunks.forEach((chunk, c) => {
-      const words: CaptionWord[] = chunk.map((w) => {
-        const from = Math.round(cursor);
-        cursor += weight(w) * perUnit;
-        return { text: w, from, to: Math.round(cursor) };
-      });
-      const isLast = c === chunks.length - 1;
-      const next = scenes[i + 1];
+    timing.lines.forEach((line, l) => {
+      const text = (!scene.lines && scene.caption) || line.text;
+      const chunks = chunkText(text);
+      const total = chunks.flat().reduce((sum, w) => sum + weight(w), 0);
+      const perUnit = line.frames / total;
+      let cursor = line.from;
+      const nextLine = timing.lines[l + 1] ?? scenes[i + 1]?.lines[0];
       const sceneEnd = timing.from + timing.durationInFrames;
-      const to = isLast
-        ? Math.min(words[words.length - 1].to + Math.round(VIDEO.fps * 0.5), next ? next.voiceFrom - 2 : sceneEnd)
-        : words[words.length - 1].to;
-      cues.push({ sceneId: scene.id, from: words[0].from, to, text: chunk.join(" "), words });
+      chunks.forEach((chunk, c) => {
+        const words: CaptionWord[] = chunk.map((w) => {
+          const from = Math.round(cursor);
+          cursor += weight(w) * perUnit;
+          return { text: w, from, to: Math.round(cursor) };
+        });
+        const last = words[words.length - 1].to;
+        const to = c === chunks.length - 1 ? Math.min(last + Math.round(VIDEO.fps * 0.5), nextLine ? nextLine.from - 2 : sceneEnd) : last;
+        cues.push({ sceneId: scene.id, speaker: line.speaker, from: words[0].from, to, text: chunk.join(" "), words });
+      });
     });
   });
   return cues;
+};
+
+/** Word timings for one line, for speech bubbles that reveal words as they are spoken. */
+export const lineWords = (text: string, from: number, frames: number): CaptionWord[] => {
+  const words = text.trim().split(/\s+/);
+  const total = words.reduce((sum, w) => sum + weight(w), 0);
+  let cursor = from;
+  return words.map((w) => {
+    const start = Math.round(cursor);
+    cursor += (weight(w) / total) * frames;
+    return { text: w, from: start, to: Math.round(cursor) };
+  });
 };
 
 const pad = (n: number, size = 2) => String(n).padStart(size, "0");
@@ -91,8 +103,15 @@ const timestamp = (frame: number, sep: "," | ".") => {
   return `${pad(h)}:${pad(m)}:${pad(s)}${sep}${pad(ms % 1000, 3)}`;
 };
 
-export const toSrt = (cues: CaptionCue[]) =>
-  cues.map((c, i) => `${i + 1}\n${timestamp(c.from, ",")} --> ${timestamp(c.to, ",")}\n${c.text}\n`).join("\n");
+/** Optional speaker label in front of each subtitle, e.g. "Arjun". */
+type Label = (speaker: string) => string | undefined;
+const withLabel = (c: CaptionCue, label?: Label) => {
+  const name = label?.(c.speaker);
+  return name ? `${name}: ${c.text}` : c.text;
+};
 
-export const toVtt = (cues: CaptionCue[]) =>
-  "WEBVTT\n\n" + cues.map((c) => `${timestamp(c.from, ".")} --> ${timestamp(c.to, ".")}\n${c.text}\n`).join("\n");
+export const toSrt = (cues: CaptionCue[], label?: Label) =>
+  cues.map((c, i) => `${i + 1}\n${timestamp(c.from, ",")} --> ${timestamp(c.to, ",")}\n${withLabel(c, label)}\n`).join("\n");
+
+export const toVtt = (cues: CaptionCue[], label?: Label) =>
+  "WEBVTT\n\n" + cues.map((c) => `${timestamp(c.from, ".")} --> ${timestamp(c.to, ".")}\n${withLabel(c, label)}\n`).join("\n");

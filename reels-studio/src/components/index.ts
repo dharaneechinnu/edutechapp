@@ -18,3 +18,7 @@ export * from "./Robot";
 export * from "./SpeechBubble";
 export * from "./StepBadge";
 export * from "./TokenChip";
+export * from "./Developer";
+export * from "./Dialogue";
+export * from "./Effects";
+export * from "./Icons";

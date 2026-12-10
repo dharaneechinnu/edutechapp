@@ -1,0 +1,121 @@
+{
+  "id": "n-plus-one",
+  "compositionId": "NPlusOneQuery",
+  "topic": "Why is my page slow? The N+1 query problem",
+  "audience": "Beginner to intermediate web developers",
+  "targetSeconds": 55,
+  "language": "en",
+  "visualStyle": "Comic-style conversation between a developer and an AI assistant, neon tech look",
+  "transitionFrames": 12,
+  "captions": "off",
+  "speakers": {
+    "arjun": { "name": "Arjun", "kokoroVoice": "am_michael", "speed": 1.05, "color": "#FBBF24", "espeakVoice": "en-us+m3" },
+    "tokki": { "name": "Tokki · AI", "kokoroVoice": "af_heart", "speed": 1.02, "color": "#22D3EE", "espeakVoice": "en-us+f3" }
+  },
+  "voice": {
+    "engine": "auto",
+    "kokoroVoice": "af_heart",
+    "speed": 1.0,
+    "espeakVoice": "en-us+f3",
+    "wordsPerMinute": 172,
+    "volume": 1
+  },
+  "sfxVolume": 0.55,
+  "music": {
+    "file": "audio/music/neon-pulse.mp3",
+    "volume": 0.08,
+    "duckTo": 0.35
+  },
+  "scenes": [
+    {
+      "id": "slow",
+      "beat": "Hook: a developer stuck on a slow page",
+      "label": "Slow page",
+      "seconds": 3,
+      "lines": [
+        { "speaker": "arjun", "text": "Ugh! Why is this page so slow? It's only fifty blog posts!" },
+        { "speaker": "tokki", "text": "Hey, want me to look under the hood?" }
+      ],
+      "transitionOut": "whip",
+      "sfx": [
+        { "at": 0.1, "sound": "rise", "volume": 0.35 },
+        { "at": 0.3, "sound": "pop", "volume": 0.5 }
+      ]
+    },
+    {
+      "id": "code",
+      "beat": "The problem: tiny code, huge query count",
+      "label": "The code",
+      "seconds": 3,
+      "lines": [
+        { "speaker": "arjun", "text": "Sure. But the code is tiny. Look, three lines." },
+        { "speaker": "tokki", "text": "Three lines of code, and fifty-one database queries." },
+        { "speaker": "arjun", "text": "Wait. Fifty-one?!", "pauseBefore": 0.15 }
+      ],
+      "transitionOut": "glitch",
+      "sfx": [
+        { "at": 0.4, "sound": "typing", "volume": 0.45 }
+      ]
+    },
+    {
+      "id": "trips",
+      "beat": "How it works internally: one query, then one per row",
+      "label": "51 round trips",
+      "seconds": 3,
+      "lines": [
+        { "speaker": "tokki", "text": "The first query gets all the posts. Then, inside your loop, every post asks for its author. Separately." },
+        { "speaker": "arjun", "text": "So one query... plus fifty more." },
+        { "speaker": "tokki", "text": "Exactly. One, plus N. That's the N plus one problem." }
+      ],
+      "transitionOut": "zoom"
+    },
+    {
+      "id": "eggs",
+      "beat": "Practical analogy",
+      "label": "Analogy",
+      "seconds": 3,
+      "lines": [
+        { "speaker": "tokki", "text": "It's like buying fifty eggs by walking to the shop fifty times." },
+        { "speaker": "arjun", "text": "Okay. That's painfully accurate." }
+      ],
+      "transitionOut": "whip"
+    },
+    {
+      "id": "fix",
+      "beat": "The fix: load related rows in one go",
+      "label": "The fix",
+      "seconds": 3,
+      "lines": [
+        { "speaker": "tokki", "text": "Instead, fetch the authors together. In Django, use select related." },
+        { "speaker": "arjun", "text": "One line? That's it?" },
+        { "speaker": "tokki", "text": "Yep. One query with a join. Posts and authors in a single trip." }
+      ],
+      "transitionOut": "iris",
+      "sfx": [
+        { "at": 0.2, "sound": "rise", "volume": 0.3 }
+      ]
+    },
+    {
+      "id": "result",
+      "beat": "Result: before and after",
+      "label": "Result",
+      "seconds": 3,
+      "lines": [
+        { "speaker": "arjun", "text": "Whoa! It loads instantly!" },
+        { "speaker": "tokki", "text": "Fifty-one queries down to one. Two seconds down to a tenth." }
+      ],
+      "transitionOut": "slide-up"
+    },
+    {
+      "id": "outro",
+      "beat": "Summary and rule of thumb",
+      "label": "Takeaway",
+      "seconds": 3,
+      "holdSeconds": 1.6,
+      "lines": [
+        { "speaker": "tokki", "text": "Rule of thumb: never query inside a loop. Watch your query count." },
+        { "speaker": "arjun", "text": "Saving this one. Thanks, Tokki!" }
+      ]
+    }
+  ]
+}

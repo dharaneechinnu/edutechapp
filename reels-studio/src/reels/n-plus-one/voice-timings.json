@@ -1,0 +1,91 @@
+{
+  "engine": "kokoro",
+  "generatedAt": "2026-12-10T04:08:02.608Z",
+  "lines": {
+    "slow-0": {
+      "file": "audio/n-plus-one/voice/slow-0.wav",
+      "durationSec": 3.752,
+      "speaker": "arjun"
+    },
+    "slow-1": {
+      "file": "audio/n-plus-one/voice/slow-1.wav",
+      "durationSec": 1.582,
+      "speaker": "tokki"
+    },
+    "code-0": {
+      "file": "audio/n-plus-one/voice/code-0.wav",
+      "durationSec": 2.809,
+      "speaker": "arjun"
+    },
+    "code-1": {
+      "file": "audio/n-plus-one/voice/code-1.wav",
+      "durationSec": 2.872,
+      "speaker": "tokki"
+    },
+    "code-2": {
+      "file": "audio/n-plus-one/voice/code-2.wav",
+      "durationSec": 1.046,
+      "speaker": "arjun"
+    },
+    "trips-0": {
+      "file": "audio/n-plus-one/voice/trips-0.wav",
+      "durationSec": 6.097,
+      "speaker": "tokki"
+    },
+    "trips-1": {
+      "file": "audio/n-plus-one/voice/trips-1.wav",
+      "durationSec": 2.123,
+      "speaker": "arjun"
+    },
+    "trips-2": {
+      "file": "audio/n-plus-one/voice/trips-2.wav",
+      "durationSec": 3.326,
+      "speaker": "tokki"
+    },
+    "eggs-0": {
+      "file": "audio/n-plus-one/voice/eggs-0.wav",
+      "durationSec": 3.5,
+      "speaker": "tokki"
+    },
+    "eggs-1": {
+      "file": "audio/n-plus-one/voice/eggs-1.wav",
+      "durationSec": 1.77,
+      "speaker": "arjun"
+    },
+    "fix-0": {
+      "file": "audio/n-plus-one/voice/fix-0.wav",
+      "durationSec": 4.008,
+      "speaker": "tokki"
+    },
+    "fix-1": {
+      "file": "audio/n-plus-one/voice/fix-1.wav",
+      "durationSec": 1.165,
+      "speaker": "arjun"
+    },
+    "fix-2": {
+      "file": "audio/n-plus-one/voice/fix-2.wav",
+      "durationSec": 3.951,
+      "speaker": "tokki"
+    },
+    "result-0": {
+      "file": "audio/n-plus-one/voice/result-0.wav",
+      "durationSec": 1.454,
+      "speaker": "arjun"
+    },
+    "result-1": {
+      "file": "audio/n-plus-one/voice/result-1.wav",
+      "durationSec": 3.442,
+      "speaker": "tokki"
+    },
+    "outro-0": {
+      "file": "audio/n-plus-one/voice/outro-0.wav",
+      "durationSec": 3.769,
+      "speaker": "tokki"
+    },
+    "outro-1": {
+      "file": "audio/n-plus-one/voice/outro-1.wav",
+      "durationSec": 2.066,
+      "speaker": "arjun"
+    }
+  }
+}

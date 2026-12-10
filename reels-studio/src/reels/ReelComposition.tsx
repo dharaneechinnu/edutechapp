@@ -9,6 +9,7 @@ import type { ReelConfig, ReelRenderProps, VoiceTimings } from "../config/types"
 import { colors } from "../config/theme";
 import { ensureFonts } from "../config/fonts";
 import { buildCaptions } from "../subtitles/captions";
+import { SceneProvider } from "./SceneContext";
 
 ensureFonts();
 
@@ -33,7 +34,14 @@ export const ReelComposition: React.FC<{
           if (!Scene) throw new Error(`No component registered for scene "${scene.id}"`);
           const items = [
             <TransitionSeries.Sequence key={scene.id} durationInFrames={timeline.scenes[i].durationInFrames} name={`${i + 1}. ${scene.label}`}>
-              <Scene />
+              <SceneProvider
+                lines={timeline.scenes[i].lines.map((l) => ({ ...l, from: l.from - timeline.scenes[i].from }))}
+                durationInFrames={timeline.scenes[i].durationInFrames}
+                speakers={reel.speakers ?? {}}
+                sfx={{ enabled: options.soundEffects, volume: reel.sfxVolume }}
+              >
+                <Scene />
+              </SceneProvider>
             </TransitionSeries.Sequence>,
           ];
           if (i < reel.scenes.length - 1) {
@@ -50,7 +58,7 @@ export const ReelComposition: React.FC<{
       </TransitionSeries>
 
       {options.progressBar ? <ProgressIndicator scenes={timeline.scenes} labels={reel.scenes.map((s) => s.label)} /> : null}
-      {options.captions ? <Captions cues={cues} /> : null}
+      {options.captions && reel.captions !== "off" ? <Captions cues={cues} /> : null}
       <ReelAudio reel={reel} timeline={timeline.scenes} voice={voice} options={options} />
     </AbsoluteFill>
   );

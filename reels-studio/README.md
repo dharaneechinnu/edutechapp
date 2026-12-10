@@ -4,7 +4,14 @@ Animated tech explainer reels made in code with **React + TypeScript + Remotion*
 
 Every reel is **9:16, 1080 × 1920, 30 fps, MP4 (H.264 + AAC)**, with burned-in captions and `.srt`/`.vtt` sidecar files.
 
-Sample reel: **How ChatGPT Actually Works** (45 s, 7 scenes, robot guide "Tokki").
+Reels:
+
+| Reel | Composition | Style |
+| --- | --- | --- |
+| How ChatGPT Actually Works | `HowChatGPTWorks` | Narrated explainer, 45 s |
+| Why is my page slow? The N+1 query problem | `NPlusOneQuery` | Conversation between Arjun (developer) and Tokki (AI), 59 s |
+
+`CharacterSheet` (in the Gallery folder of the Studio) shows every character expression.
 
 ## Quick start
 
@@ -142,6 +149,36 @@ reels-studio/
 | `Camera` | Keyframed zoom/pan/tilt around a scene |
 | `ProgressIndicator` | Story-style segment bar with the scene label |
 | `Captions` | Burned-in subtitles with a karaoke word highlight |
+
+## Conversation reels
+
+Instead of a single `voiceover`, a scene can have `lines` spoken by different `speakers`, each with their own Kokoro voice and colour:
+
+```jsonc
+"speakers": {
+  "arjun": { "name": "Arjun", "kokoroVoice": "am_michael", "speed": 1.05, "color": "#FBBF24" },
+  "tokki": { "name": "Tokki · AI", "kokoroVoice": "af_heart", "speed": 1.02, "color": "#22D3EE" }
+},
+"captions": "off",          // the speech bubbles show the words; .srt/.vtt still get "Arjun: …" labels
+"scenes": [{
+  "id": "code", "seconds": 3,
+  "lines": [
+    { "speaker": "arjun", "text": "Sure. But the code is tiny." },
+    { "speaker": "tokki", "text": "Three lines of code, and fifty-one database queries." },
+    { "speaker": "arjun", "text": "Wait. Fifty-one?!", "pauseBefore": 0.15 }
+  ]
+}]
+```
+
+Scenes grow to fit their lines, so `seconds` is only a minimum. Inside a scene, `useScene()` gives each line's timing so the animation follows the conversation:
+
+```tsx
+const { frame, line, isSpeaking } = useScene();
+<ImpactText text="51?!" at={line(2).from} />
+<Sfx at={line(2).from} sound="impact" />
+```
+
+Extra building blocks for this style: `Developer` (cartoon developer with 7 expressions, talking mouth, facepalm and thumbs-up poses), `Dialogue` (speech bubbles with name tags; words light up as they are spoken), `ScreenShake`, `SpeedLines`, `ImpactText`, `Flash`, `RollingCounter`, `Confetti`, `BrowserWindow`, `Spinner`, `ServerIcon`, and the `whip` and `glitch` transitions.
 
 ## Making a new reel
 

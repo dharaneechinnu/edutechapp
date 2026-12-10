@@ -6,4 +6,4 @@ import type { SoundName } from "../config/types";
  * scripts/generate-audio.ts (no downloads, no licences to track).
  */
 export const sfxFile = (name: SoundName) => staticFile(`audio/sfx/${name}.wav`);
-export const voiceFile = (reelId: string, sceneId: string) => staticFile(`audio/${reelId}/voice/${sceneId}.wav`);
+export const voiceFile = (reelId: string, lineKey: string) => staticFile(`audio/${reelId}/voice/${lineKey}.wav`);

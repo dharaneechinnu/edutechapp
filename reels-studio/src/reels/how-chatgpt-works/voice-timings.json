@@ -1,34 +1,41 @@
 {
-  "engine": "kokoro:af_heart",
-  "generatedAt": "2026-12-09T18:33:56.261Z",
-  "scenes": {
-    "hook": {
-      "file": "audio/how-chatgpt-works/voice/hook.wav",
-      "durationSec": 5.271
+  "engine": "kokoro",
+  "generatedAt": "2026-12-10T04:04:40.313Z",
+  "lines": {
+    "hook-0": {
+      "file": "audio/how-chatgpt-works/voice/hook-0.wav",
+      "durationSec": 5.271,
+      "speaker": "narrator"
     },
-    "prompt": {
-      "file": "audio/how-chatgpt-works/voice/prompt.wav",
-      "durationSec": 5.144
+    "prompt-0": {
+      "file": "audio/how-chatgpt-works/voice/prompt-0.wav",
+      "durationSec": 5.144,
+      "speaker": "narrator"
     },
-    "tokens": {
-      "file": "audio/how-chatgpt-works/voice/tokens.wav",
-      "durationSec": 5.039
+    "tokens-0": {
+      "file": "audio/how-chatgpt-works/voice/tokens-0.wav",
+      "durationSec": 5.039,
+      "speaker": "narrator"
     },
-    "processing": {
-      "file": "audio/how-chatgpt-works/voice/processing.wav",
-      "durationSec": 5.792
+    "processing-0": {
+      "file": "audio/how-chatgpt-works/voice/processing-0.wav",
+      "durationSec": 5.792,
+      "speaker": "narrator"
     },
-    "predict": {
-      "file": "audio/how-chatgpt-works/voice/predict.wav",
-      "durationSec": 4.368
+    "predict-0": {
+      "file": "audio/how-chatgpt-works/voice/predict-0.wav",
+      "durationSec": 4.368,
+      "speaker": "narrator"
     },
-    "generate": {
-      "file": "audio/how-chatgpt-works/voice/generate.wav",
-      "durationSec": 4.297
+    "generate-0": {
+      "file": "audio/how-chatgpt-works/voice/generate-0.wav",
+      "durationSec": 4.297,
+      "speaker": "narrator"
     },
-    "answer": {
-      "file": "audio/how-chatgpt-works/voice/answer.wav",
-      "durationSec": 4.993
+    "answer-0": {
+      "file": "audio/how-chatgpt-works/voice/answer-0.wav",
+      "durationSec": 4.993,
+      "speaker": "narrator"
     }
   }
 }

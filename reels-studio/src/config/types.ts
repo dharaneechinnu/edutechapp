@@ -3,13 +3,33 @@
  * (src/reels/<id>/reel.json) so writers can change the script, timing,
  * audio and captions without touching animation code.
  */
-export type SoundName = "whoosh" | "pop" | "click" | "typing" | "ding" | "rise" | "blip" | "send";
+export type SoundName = "whoosh" | "pop" | "click" | "typing" | "ding" | "rise" | "blip" | "send" | "impact" | "glitch";
 
 export type SceneSfx = {
   /** Seconds from the start of the scene. */
   at: number;
   sound: SoundName;
   volume?: number;
+};
+
+/** A voice in the reel: the narrator, or a character in a conversation. */
+export type Speaker = {
+  name: string;
+  /** Kokoro voice id, e.g. af_heart (US female), am_michael (US male). */
+  kokoroVoice: string;
+  speed?: number;
+  /** Accent colour of the speaker's name tag and bubble. */
+  color: string;
+  espeakVoice?: string;
+};
+
+/** One spoken line in a scene. */
+export type DialogueLine = {
+  /** Key in `ReelConfig.speakers`; "narrator" uses `ReelConfig.voice`. */
+  speaker: string;
+  text: string;
+  /** Extra silence before this line, in seconds (for a dramatic beat). */
+  pauseBefore?: number;
 };
 
 export type SceneConfig = {
@@ -19,15 +39,22 @@ export type SceneConfig = {
   beat: string;
   /** Short label shown in the progress indicator. */
   label: string;
-  /** Length of the scene in seconds, including the transition into it. */
+  /**
+   * Minimum length of the scene in seconds, including the transition into
+   * it. A scene grows automatically to fit its spoken lines.
+   */
   seconds: number;
-  /** Narration for this scene; also the source of the captions. */
-  voiceover: string;
+  /** Single-narrator scenes: the narration (also the caption source). */
+  voiceover?: string;
+  /** Conversation scenes: lines spoken in order by different speakers. */
+  lines?: DialogueLine[];
+  /** Seconds to hold after the last line before the next scene. Default 0.4. */
+  holdSeconds?: number;
   /** Optional caption text when it should differ from the narration. */
   caption?: string;
   sfx?: SceneSfx[];
   /** Transition into the NEXT scene. */
-  transitionOut?: "fade" | "slide-left" | "slide-up" | "wipe" | "zoom" | "iris";
+  transitionOut?: "fade" | "slide-left" | "slide-up" | "wipe" | "zoom" | "iris" | "whip" | "glitch";
 };
 
 export type ReelConfig = {
@@ -41,6 +68,14 @@ export type ReelConfig = {
   language: string;
   visualStyle: string;
   transitionFrames: number;
+  /** Conversation reels: the characters who speak. */
+  speakers?: Record<string, Speaker>;
+  /**
+   * "burned" draws captions at the bottom of the video. Conversation reels
+   * use "off" because the speech bubbles already show the words. The .srt
+   * and .vtt files are written either way.
+   */
+  captions?: "burned" | "off";
   voice: {
     /** auto = kokoro if installed, else piper, else espeak-ng, else macOS say. */
     engine: "auto" | "kokoro" | "piper" | "espeak-ng" | "say" | "none";
@@ -68,7 +103,8 @@ export type ReelConfig = {
 export type VoiceTimings = {
   engine: string;
   generatedAt: string | null;
-  scenes: Record<string, { file: string; durationSec: number }>;
+  /** Keyed by `<sceneId>-<lineIndex>`, e.g. "hook-0". */
+  lines: Record<string, { file: string; durationSec: number; speaker: string }>;
 };
 
 export type ReelRenderProps = {

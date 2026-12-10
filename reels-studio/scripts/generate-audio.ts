@@ -114,6 +114,29 @@ const sfx: Record<string, () => Float32Array> = {
     }
     return x;
   },
+  impact: () => {
+    const noise = makeNoise(41);
+    const d = 0.9;
+    const x = buf(d);
+    let phase = 0;
+    for (let i = 0; i < x.length; i++) {
+      const t = i / SR;
+      phase += (TAU * (40 + 110 * Math.exp(-t * 14))) / SR;
+      x[i] = Math.tanh(Math.sin(phase) * 1.6) * Math.exp(-t * 4.5) + noise() * 0.5 * Math.exp(-t * 30);
+    }
+    return lowpass(x, () => 2500);
+  },
+  glitch: () => {
+    const noise = makeNoise(51);
+    const x = buf(0.45);
+    for (let i = 0; i < x.length; i++) {
+      const t = i / SR;
+      const gate = Math.floor(t * 40) % 3 !== 1 ? 1 : 0;
+      const crush = Math.round(Math.sin(TAU * (300 + Math.floor(t * 20) * 140) * t) * 4) / 4;
+      x[i] = (crush * 0.6 + noise() * 0.35) * gate * Math.exp(-t * 3);
+    }
+    return x;
+  },
   send: () => {
     const d = 0.22;
     const x = buf(d);
