@@ -10,6 +10,14 @@ Reels:
 | --- | --- | --- |
 | How ChatGPT Actually Works | `HowChatGPTWorks` | Narrated explainer, 45 s |
 | Why is my page slow? The N+1 query problem | `NPlusOneQuery` | Conversation between Arjun (developer) and Tokki (AI), 59 s |
+| RAG: how AI answers from your own documents | `RagExplained` | Conversation, 51 s |
+| What happens when you type a URL | `WhatHappensUrl` | Conversation, 52 s |
+| What is an API? (restaurant analogy) | `HowApisWork` | Conversation, 52 s |
+| Git: commits, branches, merges | `GitBasics` | Conversation, 45 s |
+| How AI image generators work (diffusion) | `AiImageDiffusion` | Conversation, 47 s |
+| SQL vs NoSQL | `SqlVsNoSql` | Conversation, 54 s |
+| Big O notation | `BigONotation` | Conversation, 43 s |
+| How websites store passwords | `PasswordHashing` | Conversation, 46 s |
 
 `CharacterSheet` (in the Gallery folder of the Studio) shows every character expression.
 
@@ -120,7 +128,11 @@ reels-studio/
     ├── audio/              music, narration and sound-effect layer
     ├── subtitles/          caption chunking/timing, SRT/VTT export
     └── reels/
+        ├── registry.ts             every reel; Root.tsx makes a composition for each
+        ├── defineReel.tsx          ties reel.json + voice timings + scene components together
         ├── ReelComposition.tsx     shared shell: scenes + transitions + progress + captions + audio
+        ├── shared/                 Stage (Arjun + Tokki + bubbles) and kit (cards, flyers, stamps, recap outro…)
+        ├── rag/, url/, api/, …     conversation reels: reel.json, index.tsx, scenes.tsx, data.ts
         └── how-chatgpt-works/
             ├── reel.json           script and timing
             ├── voice-timings.json  measured narration lengths (generated)
@@ -178,14 +190,17 @@ const { frame, line, isSpeaking } = useScene();
 <Sfx at={line(2).from} sound="impact" />
 ```
 
+`src/reels/shared/` holds what every conversation reel reuses: `Stage` (both characters with their speech bubbles), and in `kit.tsx` `useBeats()` (`at(i, 0.5)` = halfway through line i), `Appear`, `Flyer`, `Card`, `TypeText`, `Stamp`, `Heading`, `Node`, `Wire` and `RecapOutro` (the closing recap with the follow button).
+
 Extra building blocks for this style: `Developer` (cartoon developer with 7 expressions, talking mouth, facepalm and thumbs-up poses), `Dialogue` (speech bubbles with name tags; words light up as they are spoken), `ScreenShake`, `SpeedLines`, `ImpactText`, `Flash`, `RollingCounter`, `Confetti`, `BrowserWindow`, `Spinner`, `ServerIcon`, and the `whip` and `glitch` transitions.
 
 ## Making a new reel
 
-1. Copy `src/reels/how-chatgpt-works/` to `src/reels/<new-id>/` and edit `reel.json` (topic, scenes, voiceover).
-2. Write one component per scene in `scenes/`, built from `src/components`. Use `useCurrentFrame()`: each scene's frame 0 is its own start.
-3. Register the scene components in the reel's main file, and add a `<Composition>` in `src/Root.tsx`.
-4. Run `npm run audio:voice -- --reel <new-id>`, preview in `npm run studio`, then `npm run render -- --reel <new-id>`.
+1. Copy a reel folder (e.g. `src/reels/git/` for a conversation, `src/reels/how-chatgpt-works/` for narration) to `src/reels/<new-id>/` and edit `reel.json` (id, compositionId, topic, scenes and their lines).
+2. Run `npm run audio:voice -- --reel <new-id>` to generate the voices; it prints each scene's length and warns past 60 s.
+3. Write one component per scene (in `scenes.tsx` or a `scenes/` folder), built from `src/components` and `src/reels/shared`. Each scene's frame 0 is its own start; time things to the dialogue with `useBeats()`.
+4. Map scene ids to components in the reel's `index.tsx` with `defineReel(...)`, and add it to `src/reels/registry.ts`.
+5. Check it with `npm run preview:sheet -- --reel <new-id>`, preview in `npm run studio`, then `npm run render -- --reel <new-id>`.
 
 Keep important content between y = 230 and y = 1560: Reels/Shorts UI covers the top and bottom of the frame.
 

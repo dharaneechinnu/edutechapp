@@ -1,0 +1,145 @@
+{
+  "id": "password-hashing",
+  "compositionId": "PasswordHashing",
+  "topic": "How websites store passwords: hashing and salt",
+  "audience": "Beginner to intermediate web developers",
+  "targetSeconds": 55,
+  "language": "en",
+  "visualStyle": "Comic-style conversation between a developer and an AI assistant, neon tech look",
+  "transitionFrames": 12,
+  "captions": "off",
+  "speakers": {
+    "arjun": {
+      "name": "Arjun",
+      "kokoroVoice": "am_michael",
+      "speed": 1.05,
+      "color": "#FBBF24",
+      "espeakVoice": "en-us+m3"
+    },
+    "tokki": {
+      "name": "Tokki \u00b7 AI",
+      "kokoroVoice": "af_heart",
+      "speed": 1.02,
+      "color": "#22D3EE",
+      "espeakVoice": "en-us+f3"
+    }
+  },
+  "voice": {
+    "engine": "auto",
+    "kokoroVoice": "af_heart",
+    "speed": 1.0,
+    "espeakVoice": "en-us+f3",
+    "wordsPerMinute": 172,
+    "volume": 1
+  },
+  "sfxVolume": 0.55,
+  "music": {
+    "file": "audio/music/neon-pulse.mp3",
+    "volume": 0.08,
+    "duckTo": 0.35
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "beat": "Hook: leaked database",
+      "label": "Leaked!",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "arjun",
+          "text": "Our database got leaked! Wait. Are the passwords readable?"
+        },
+        {
+          "speaker": "tokki",
+          "text": "If they're plain text, yes. All of them."
+        }
+      ],
+      "transitionOut": "glitch"
+    },
+    {
+      "id": "hash",
+      "beat": "One-way hash",
+      "label": "Hashing",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "Never store passwords. Store a hash: a one-way function that scrambles it into a fingerprint."
+        },
+        {
+          "speaker": "arjun",
+          "text": "And you can't reverse it?"
+        }
+      ],
+      "transitionOut": "zoom"
+    },
+    {
+      "id": "login",
+      "beat": "Compare hashes at login",
+      "label": "Login",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "Nope. At login, hash what they typed and compare. Match? You're in."
+        },
+        {
+          "speaker": "arjun",
+          "text": "So the server never needs the real password!"
+        }
+      ],
+      "transitionOut": "slide-left"
+    },
+    {
+      "id": "salt",
+      "beat": "Salt makes equal passwords differ",
+      "label": "Salt",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "arjun",
+          "text": "But two users with one two three get the same hash!"
+        },
+        {
+          "speaker": "tokki",
+          "text": "So we add a salt: random characters per user. Same password, different hash."
+        }
+      ],
+      "transitionOut": "whip"
+    },
+    {
+      "id": "slow",
+      "beat": "Slow hashes beat brute force",
+      "label": "Slow on purpose",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "Then use a slow hash like bcrypt. Instant for one login, painfully slow for billions of guesses."
+        },
+        {
+          "speaker": "arjun",
+          "text": "Slow on purpose. Clever."
+        }
+      ],
+      "transitionOut": "iris"
+    },
+    {
+      "id": "outro",
+      "beat": "Recap",
+      "label": "Recap",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "Hash it, salt it, make it slow."
+        },
+        {
+          "speaker": "arjun",
+          "text": "And never, ever store plain text."
+        }
+      ],
+      "holdSeconds": 1.6
+    }
+  ]
+}

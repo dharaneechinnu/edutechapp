@@ -5,7 +5,7 @@ import { Background, KineticTitle } from "../../../components";
 import { colors, fonts } from "../../../config/theme";
 import { Sfx, useScene } from "../../SceneContext";
 import { FIXES } from "../data";
-import { Stage } from "../Stage";
+import { Stage } from "../../shared/Stage";
 
 /** Scene 7: the rule of thumb, the fix in each framework, and a thumbs up. */
 export const OutroScene: React.FC = () => {

@@ -1,0 +1,76 @@
+{
+  "engine": "kokoro",
+  "generatedAt": "2026-12-10T04:29:14.539Z",
+  "lines": {
+    "hook-0": {
+      "file": "audio/rag/voice/hook-0.wav",
+      "durationSec": 4.729,
+      "speaker": "arjun"
+    },
+    "hook-1": {
+      "file": "audio/rag/voice/hook-1.wav",
+      "durationSec": 1.772,
+      "speaker": "tokki"
+    },
+    "memory-0": {
+      "file": "audio/rag/voice/memory-0.wav",
+      "durationSec": 5.103,
+      "speaker": "tokki"
+    },
+    "memory-1": {
+      "file": "audio/rag/voice/memory-1.wav",
+      "durationSec": 1.892,
+      "speaker": "arjun"
+    },
+    "chunks-0": {
+      "file": "audio/rag/voice/chunks-0.wav",
+      "durationSec": 5.156,
+      "speaker": "tokki"
+    },
+    "chunks-1": {
+      "file": "audio/rag/voice/chunks-1.wav",
+      "durationSec": 0.924,
+      "speaker": "arjun"
+    },
+    "chunks-2": {
+      "file": "audio/rag/voice/chunks-2.wav",
+      "durationSec": 3.491,
+      "speaker": "tokki"
+    },
+    "search-0": {
+      "file": "audio/rag/voice/search-0.wav",
+      "durationSec": 3.539,
+      "speaker": "tokki"
+    },
+    "search-1": {
+      "file": "audio/rag/voice/search-1.wav",
+      "durationSec": 1.649,
+      "speaker": "arjun"
+    },
+    "augment-0": {
+      "file": "audio/rag/voice/augment-0.wav",
+      "durationSec": 4.124,
+      "speaker": "tokki"
+    },
+    "augment-1": {
+      "file": "audio/rag/voice/augment-1.wav",
+      "durationSec": 1.704,
+      "speaker": "arjun"
+    },
+    "augment-2": {
+      "file": "audio/rag/voice/augment-2.wav",
+      "durationSec": 3.167,
+      "speaker": "tokki"
+    },
+    "outro-0": {
+      "file": "audio/rag/voice/outro-0.wav",
+      "durationSec": 2.992,
+      "speaker": "tokki"
+    },
+    "outro-1": {
+      "file": "audio/rag/voice/outro-1.wav",
+      "durationSec": 2.233,
+      "speaker": "arjun"
+    }
+  }
+}

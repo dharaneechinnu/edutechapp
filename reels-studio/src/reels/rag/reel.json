@@ -1,0 +1,153 @@
+{
+  "id": "rag",
+  "compositionId": "RagExplained",
+  "topic": "RAG: how AI answers from your own documents",
+  "audience": "Beginner to intermediate web developers",
+  "targetSeconds": 55,
+  "language": "en",
+  "visualStyle": "Comic-style conversation between a developer and an AI assistant, neon tech look",
+  "transitionFrames": 12,
+  "captions": "off",
+  "speakers": {
+    "arjun": {
+      "name": "Arjun",
+      "kokoroVoice": "am_michael",
+      "speed": 1.05,
+      "color": "#FBBF24",
+      "espeakVoice": "en-us+m3"
+    },
+    "tokki": {
+      "name": "Tokki \u00b7 AI",
+      "kokoroVoice": "af_heart",
+      "speed": 1.02,
+      "color": "#22D3EE",
+      "espeakVoice": "en-us+f3"
+    }
+  },
+  "voice": {
+    "engine": "auto",
+    "kokoroVoice": "af_heart",
+    "speed": 1.0,
+    "espeakVoice": "en-us+f3",
+    "wordsPerMinute": 172,
+    "volume": 1
+  },
+  "sfxVolume": 0.55,
+  "music": {
+    "file": "audio/music/neon-pulse.mp3",
+    "volume": 0.08,
+    "duckTo": 0.35
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "beat": "Hook: support bot invents a refund policy",
+      "label": "Made-up answer",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "arjun",
+          "text": "I asked our support bot about refunds. It invented a thirty-day policy!"
+        },
+        {
+          "speaker": "tokki",
+          "text": "Classic. It didn't know, so it guessed."
+        }
+      ],
+      "transitionOut": "glitch"
+    },
+    {
+      "id": "memory",
+      "beat": "Why: model only knows its training data",
+      "label": "Training only",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "A language model only knows what it saw in training. Your company docs? Never seen them."
+        },
+        {
+          "speaker": "arjun",
+          "text": "So it's confidently making things up."
+        }
+      ],
+      "transitionOut": "whip"
+    },
+    {
+      "id": "chunks",
+      "beat": "Index: split docs into chunks, embed as vectors",
+      "label": "Chunks to vectors",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "So first, we cut your docs into small chunks, and turn each one into numbers called vectors."
+        },
+        {
+          "speaker": "arjun",
+          "text": "Numbers? Why?"
+        },
+        {
+          "speaker": "tokki",
+          "text": "Similar meanings get similar numbers. That makes them searchable."
+        }
+      ],
+      "transitionOut": "zoom"
+    },
+    {
+      "id": "search",
+      "beat": "Retrieve: nearest chunks to the question",
+      "label": "Search by meaning",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "Now when someone asks about refunds, we grab the closest chunks."
+        },
+        {
+          "speaker": "arjun",
+          "text": "Like a search engine for meaning!"
+        }
+      ],
+      "transitionOut": "slide-left"
+    },
+    {
+      "id": "augment",
+      "beat": "Augment + generate: chunks go into the prompt",
+      "label": "Open-book exam",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "Then we paste those chunks into the prompt, and say: answer using only this."
+        },
+        {
+          "speaker": "arjun",
+          "text": "So it's an open-book exam!"
+        },
+        {
+          "speaker": "tokki",
+          "text": "Exactly. Now it says fourteen days, and shows the source."
+        }
+      ],
+      "transitionOut": "iris"
+    },
+    {
+      "id": "outro",
+      "beat": "Recap",
+      "label": "Recap",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "Retrieve. Augment. Generate. That's RAG."
+        },
+        {
+          "speaker": "arjun",
+          "text": "No more made-up policies. Love it!"
+        }
+      ],
+      "holdSeconds": 1.6
+    }
+  ]
+}

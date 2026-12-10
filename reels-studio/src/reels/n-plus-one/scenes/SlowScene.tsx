@@ -4,7 +4,7 @@ import { keyframes } from "../../../animations";
 import { Background, BrowserWindow, Camera, ScreenShake, Spinner } from "../../../components";
 import { colors, fonts } from "../../../config/theme";
 import { Sfx, useScene } from "../../SceneContext";
-import { Stage } from "../Stage";
+import { Stage } from "../../shared/Stage";
 
 /** Scene 1: Arjun stares at a page that will not load. Tokki flies in to help. */
 export const SlowScene: React.FC = () => {

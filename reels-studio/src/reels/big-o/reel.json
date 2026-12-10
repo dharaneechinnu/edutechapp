@@ -1,0 +1,145 @@
+{
+  "id": "big-o",
+  "compositionId": "BigONotation",
+  "topic": "Big O notation: why your code gets slow at scale",
+  "audience": "Beginner to intermediate web developers",
+  "targetSeconds": 55,
+  "language": "en",
+  "visualStyle": "Comic-style conversation between a developer and an AI assistant, neon tech look",
+  "transitionFrames": 12,
+  "captions": "off",
+  "speakers": {
+    "arjun": {
+      "name": "Arjun",
+      "kokoroVoice": "am_michael",
+      "speed": 1.05,
+      "color": "#FBBF24",
+      "espeakVoice": "en-us+m3"
+    },
+    "tokki": {
+      "name": "Tokki \u00b7 AI",
+      "kokoroVoice": "af_heart",
+      "speed": 1.02,
+      "color": "#22D3EE",
+      "espeakVoice": "en-us+f3"
+    }
+  },
+  "voice": {
+    "engine": "auto",
+    "kokoroVoice": "af_heart",
+    "speed": 1.0,
+    "espeakVoice": "en-us+f3",
+    "wordsPerMinute": 172,
+    "volume": 1
+  },
+  "sfxVolume": 0.55,
+  "music": {
+    "file": "audio/music/neon-pulse.mp3",
+    "volume": 0.08,
+    "duckTo": 0.35
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "beat": "Hook: fast for 10 users, slow for 10k",
+      "label": "It crawls",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "arjun",
+          "text": "My code was instant with ten users. With ten thousand, it crawls!"
+        },
+        {
+          "speaker": "tokki",
+          "text": "Then let's talk about Big O."
+        }
+      ],
+      "transitionOut": "whip"
+    },
+    {
+      "id": "growth",
+      "beat": "Big O = how work grows",
+      "label": "Growth",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "Big O tells you how the work grows when the input grows. Not seconds. Growth."
+        },
+        {
+          "speaker": "arjun",
+          "text": "Growth. Got it."
+        }
+      ],
+      "transitionOut": "zoom"
+    },
+    {
+      "id": "linear",
+      "beat": "One loop is linear",
+      "label": "O(n)",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "Looping through a list once is O of n. Ten times the users, ten times the work."
+        },
+        {
+          "speaker": "arjun",
+          "text": "That's fair."
+        }
+      ],
+      "transitionOut": "slide-left"
+    },
+    {
+      "id": "nested",
+      "beat": "Nested loop explodes",
+      "label": "O(n\u00b2)",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "But a loop inside a loop is O of n squared. Ten thousand users means a hundred million steps."
+        },
+        {
+          "speaker": "arjun",
+          "text": "A hundred million?!"
+        }
+      ],
+      "transitionOut": "glitch"
+    },
+    {
+      "id": "fix",
+      "beat": "Hash set lookup",
+      "label": "The fix",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "Swap the inner loop for a hash set lookup. Now it's O of n again."
+        },
+        {
+          "speaker": "arjun",
+          "text": "From a hundred million to ten thousand. Insane."
+        }
+      ],
+      "transitionOut": "iris"
+    },
+    {
+      "id": "outro",
+      "beat": "Recap",
+      "label": "Recap",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "Don't just ask how fast it is. Ask how it grows."
+        },
+        {
+          "speaker": "arjun",
+          "text": "Big O. Not so scary after all."
+        }
+      ],
+      "holdSeconds": 1.6
+    }
+  ]
+}

@@ -1,0 +1,149 @@
+{
+  "id": "sql-nosql",
+  "compositionId": "SqlVsNoSql",
+  "topic": "SQL vs NoSQL: which database should you pick?",
+  "audience": "Beginner to intermediate web developers",
+  "targetSeconds": 55,
+  "language": "en",
+  "visualStyle": "Comic-style conversation between a developer and an AI assistant, neon tech look",
+  "transitionFrames": 12,
+  "captions": "off",
+  "speakers": {
+    "arjun": {
+      "name": "Arjun",
+      "kokoroVoice": "am_michael",
+      "speed": 1.05,
+      "color": "#FBBF24",
+      "espeakVoice": "en-us+m3"
+    },
+    "tokki": {
+      "name": "Tokki \u00b7 AI",
+      "kokoroVoice": "af_heart",
+      "speed": 1.02,
+      "color": "#22D3EE",
+      "espeakVoice": "en-us+f3"
+    }
+  },
+  "voice": {
+    "engine": "auto",
+    "kokoroVoice": "af_heart",
+    "speed": 1.0,
+    "espeakVoice": "en-us+f3",
+    "wordsPerMinute": 172,
+    "volume": 1
+  },
+  "sfxVolume": 0.55,
+  "music": {
+    "file": "audio/music/neon-pulse.mp3",
+    "volume": 0.08,
+    "duckTo": 0.35
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "beat": "Hook: SQL or NoSQL",
+      "label": "The debate",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "arjun",
+          "text": "Starting a new app. SQL or NoSQL? The internet is fighting about it."
+        },
+        {
+          "speaker": "tokki",
+          "text": "Let's settle it, without the drama."
+        }
+      ],
+      "transitionOut": "whip"
+    },
+    {
+      "id": "sql",
+      "beat": "Tables, rows, columns, keys",
+      "label": "SQL tables",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "SQL databases store data in tables, with rows and fixed columns. Tables link together with keys."
+        },
+        {
+          "speaker": "arjun",
+          "text": "Like super-organised spreadsheets."
+        }
+      ],
+      "transitionOut": "slide-left"
+    },
+    {
+      "id": "nosql",
+      "beat": "Flexible JSON documents",
+      "label": "NoSQL documents",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "NoSQL, like MongoDB, stores flexible documents. Each one can have different fields."
+        },
+        {
+          "speaker": "arjun",
+          "text": "So no strict structure?"
+        },
+        {
+          "speaker": "tokki",
+          "text": "Exactly. Great for data that keeps changing."
+        }
+      ],
+      "transitionOut": "zoom"
+    },
+    {
+      "id": "compare",
+      "beat": "Strengths compared",
+      "label": "Head to head",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "SQL shines at relationships and transactions, like payments. NoSQL shines at flexible data and massive scale."
+        },
+        {
+          "speaker": "arjun",
+          "text": "So it depends on the data, not the hype."
+        }
+      ],
+      "transitionOut": "glitch"
+    },
+    {
+      "id": "verdict",
+      "beat": "Pick for a learning app",
+      "label": "Verdict",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "arjun",
+          "text": "So, for my learning app?"
+        },
+        {
+          "speaker": "tokki",
+          "text": "Users, courses, progress. That's related data. Start with Postgres."
+        }
+      ],
+      "transitionOut": "iris"
+    },
+    {
+      "id": "outro",
+      "beat": "Recap",
+      "label": "Recap",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "Structured and related? SQL. Flexible and huge? NoSQL."
+        },
+        {
+          "speaker": "arjun",
+          "text": "Postgres it is!"
+        }
+      ],
+      "holdSeconds": 1.6
+    }
+  ]
+}

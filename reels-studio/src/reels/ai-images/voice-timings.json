@@ -1,0 +1,66 @@
+{
+  "engine": "kokoro",
+  "generatedAt": "2026-12-10T04:30:14.621Z",
+  "lines": {
+    "hook-0": {
+      "file": "audio/ai-images/voice/hook-0.wav",
+      "durationSec": 3.704,
+      "speaker": "arjun"
+    },
+    "hook-1": {
+      "file": "audio/ai-images/voice/hook-1.wav",
+      "durationSec": 2.267,
+      "speaker": "tokki"
+    },
+    "noise-0": {
+      "file": "audio/ai-images/voice/noise-0.wav",
+      "durationSec": 6.408,
+      "speaker": "tokki"
+    },
+    "noise-1": {
+      "file": "audio/ai-images/voice/noise-1.wav",
+      "durationSec": 2.021,
+      "speaker": "arjun"
+    },
+    "denoise-0": {
+      "file": "audio/ai-images/voice/denoise-0.wav",
+      "durationSec": 3.745,
+      "speaker": "tokki"
+    },
+    "denoise-1": {
+      "file": "audio/ai-images/voice/denoise-1.wav",
+      "durationSec": 1.696,
+      "speaker": "arjun"
+    },
+    "prompt-0": {
+      "file": "audio/ai-images/voice/prompt-0.wav",
+      "durationSec": 5.557,
+      "speaker": "tokki"
+    },
+    "prompt-1": {
+      "file": "audio/ai-images/voice/prompt-1.wav",
+      "durationSec": 1.805,
+      "speaker": "arjun"
+    },
+    "seeds-0": {
+      "file": "audio/ai-images/voice/seeds-0.wav",
+      "durationSec": 3.19,
+      "speaker": "tokki"
+    },
+    "seeds-1": {
+      "file": "audio/ai-images/voice/seeds-1.wav",
+      "durationSec": 2.528,
+      "speaker": "arjun"
+    },
+    "outro-0": {
+      "file": "audio/ai-images/voice/outro-0.wav",
+      "durationSec": 3.183,
+      "speaker": "tokki"
+    },
+    "outro-1": {
+      "file": "audio/ai-images/voice/outro-1.wav",
+      "durationSec": 2.217,
+      "speaker": "arjun"
+    }
+  }
+}

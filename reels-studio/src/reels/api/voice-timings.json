@@ -1,0 +1,66 @@
+{
+  "engine": "kokoro",
+  "generatedAt": "2026-12-10T04:29:45.862Z",
+  "lines": {
+    "hook-0": {
+      "file": "audio/api/voice/hook-0.wav",
+      "durationSec": 4.364,
+      "speaker": "arjun"
+    },
+    "hook-1": {
+      "file": "audio/api/voice/hook-1.wav",
+      "durationSec": 1.042,
+      "speaker": "tokki"
+    },
+    "waiter-0": {
+      "file": "audio/api/voice/waiter-0.wav",
+      "durationSec": 4.749,
+      "speaker": "tokki"
+    },
+    "waiter-1": {
+      "file": "audio/api/voice/waiter-1.wav",
+      "durationSec": 4.585,
+      "speaker": "arjun"
+    },
+    "request-0": {
+      "file": "audio/api/voice/request-0.wav",
+      "durationSec": 5.686,
+      "speaker": "tokki"
+    },
+    "request-1": {
+      "file": "audio/api/voice/request-1.wav",
+      "durationSec": 0.951,
+      "speaker": "arjun"
+    },
+    "response-0": {
+      "file": "audio/api/voice/response-0.wav",
+      "durationSec": 8.61,
+      "speaker": "tokki"
+    },
+    "response-1": {
+      "file": "audio/api/voice/response-1.wav",
+      "durationSec": 2.27,
+      "speaker": "arjun"
+    },
+    "many-0": {
+      "file": "audio/api/voice/many-0.wav",
+      "durationSec": 5.213,
+      "speaker": "tokki"
+    },
+    "many-1": {
+      "file": "audio/api/voice/many-1.wav",
+      "durationSec": 1.74,
+      "speaker": "arjun"
+    },
+    "outro-0": {
+      "file": "audio/api/voice/outro-0.wav",
+      "durationSec": 2.627,
+      "speaker": "tokki"
+    },
+    "outro-1": {
+      "file": "audio/api/voice/outro-1.wav",
+      "durationSec": 1.402,
+      "speaker": "arjun"
+    }
+  }
+}

@@ -4,7 +4,7 @@ import { Background } from "../../../components";
 import { colors, fonts } from "../../../config/theme";
 import { Sfx, useScene } from "../../SceneContext";
 import { POSTS } from "../data";
-import { Stage } from "../Stage";
+import { Stage } from "../../shared/Stage";
 
 const HOME_X = 190;
 const SHOP_X = 890;

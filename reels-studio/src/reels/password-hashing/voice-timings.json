@@ -1,0 +1,66 @@
+{
+  "engine": "kokoro",
+  "generatedAt": "2026-12-10T04:31:11.062Z",
+  "lines": {
+    "hook-0": {
+      "file": "audio/password-hashing/voice/hook-0.wav",
+      "durationSec": 3.625,
+      "speaker": "arjun"
+    },
+    "hook-1": {
+      "file": "audio/password-hashing/voice/hook-1.wav",
+      "durationSec": 2.027,
+      "speaker": "tokki"
+    },
+    "hash-0": {
+      "file": "audio/password-hashing/voice/hash-0.wav",
+      "durationSec": 5.537,
+      "speaker": "tokki"
+    },
+    "hash-1": {
+      "file": "audio/password-hashing/voice/hash-1.wav",
+      "durationSec": 1.181,
+      "speaker": "arjun"
+    },
+    "login-0": {
+      "file": "audio/password-hashing/voice/login-0.wav",
+      "durationSec": 3.645,
+      "speaker": "tokki"
+    },
+    "login-1": {
+      "file": "audio/password-hashing/voice/login-1.wav",
+      "durationSec": 2.73,
+      "speaker": "arjun"
+    },
+    "salt-0": {
+      "file": "audio/password-hashing/voice/salt-0.wav",
+      "durationSec": 3.011,
+      "speaker": "arjun"
+    },
+    "salt-1": {
+      "file": "audio/password-hashing/voice/salt-1.wav",
+      "durationSec": 4.658,
+      "speaker": "tokki"
+    },
+    "slow-0": {
+      "file": "audio/password-hashing/voice/slow-0.wav",
+      "durationSec": 6.192,
+      "speaker": "tokki"
+    },
+    "slow-1": {
+      "file": "audio/password-hashing/voice/slow-1.wav",
+      "durationSec": 1.623,
+      "speaker": "arjun"
+    },
+    "outro-0": {
+      "file": "audio/password-hashing/voice/outro-0.wav",
+      "durationSec": 1.588,
+      "speaker": "tokki"
+    },
+    "outro-1": {
+      "file": "audio/password-hashing/voice/outro-1.wav",
+      "durationSec": 1.976,
+      "speaker": "arjun"
+    }
+  }
+}

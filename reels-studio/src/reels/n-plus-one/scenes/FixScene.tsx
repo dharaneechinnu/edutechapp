@@ -5,7 +5,7 @@ import { Background, Database, RollingCounter, ServerIcon } from "../../../compo
 import { colors, fonts } from "../../../config/theme";
 import { Sfx, useScene } from "../../SceneContext";
 import { LOOP_LINES, NEW_LINE, OLD_LINE } from "../data";
-import { Stage } from "../Stage";
+import { Stage } from "../../shared/Stage";
 
 const APP_X = 250;
 const DB_X = 830;

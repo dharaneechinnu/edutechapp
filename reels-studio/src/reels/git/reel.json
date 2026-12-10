@@ -1,0 +1,145 @@
+{
+  "id": "git",
+  "compositionId": "GitBasics",
+  "topic": "Git explained: commits, branches and merges",
+  "audience": "Beginner to intermediate web developers",
+  "targetSeconds": 55,
+  "language": "en",
+  "visualStyle": "Comic-style conversation between a developer and an AI assistant, neon tech look",
+  "transitionFrames": 12,
+  "captions": "off",
+  "speakers": {
+    "arjun": {
+      "name": "Arjun",
+      "kokoroVoice": "am_michael",
+      "speed": 1.05,
+      "color": "#FBBF24",
+      "espeakVoice": "en-us+m3"
+    },
+    "tokki": {
+      "name": "Tokki \u00b7 AI",
+      "kokoroVoice": "af_heart",
+      "speed": 1.02,
+      "color": "#22D3EE",
+      "espeakVoice": "en-us+f3"
+    }
+  },
+  "voice": {
+    "engine": "auto",
+    "kokoroVoice": "af_heart",
+    "speed": 1.0,
+    "espeakVoice": "en-us+f3",
+    "wordsPerMinute": 172,
+    "volume": 1
+  },
+  "sfxVolume": 0.55,
+  "music": {
+    "file": "audio/music/neon-pulse.mp3",
+    "volume": 0.08,
+    "duckTo": 0.35
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "beat": "Hook: one change broke everything",
+      "label": "Broken app",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "arjun",
+          "text": "I changed one file, and now the whole app is broken. I can't even undo it!"
+        },
+        {
+          "speaker": "tokki",
+          "text": "Deep breath. Are you using Git?"
+        }
+      ],
+      "transitionOut": "glitch"
+    },
+    {
+      "id": "commits",
+      "beat": "Commits are snapshots",
+      "label": "Save points",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "Git saves snapshots of your project, called commits. Each one is a save point, like in a game."
+        },
+        {
+          "speaker": "arjun",
+          "text": "So I can go back in time?"
+        }
+      ],
+      "transitionOut": "zoom"
+    },
+    {
+      "id": "branch",
+      "beat": "Branch to experiment safely",
+      "label": "Branches",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "Even better. Make a branch, and try your crazy idea there. Main stays safe."
+        },
+        {
+          "speaker": "arjun",
+          "text": "A parallel universe for my code!"
+        }
+      ],
+      "transitionOut": "slide-left"
+    },
+    {
+      "id": "merge",
+      "beat": "Merge back, resolve conflicts",
+      "label": "Merge",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "When it works, merge it back. If two people changed the same line, Git asks you to choose."
+        },
+        {
+          "speaker": "arjun",
+          "text": "A merge conflict. I've seen those."
+        }
+      ],
+      "transitionOut": "whip"
+    },
+    {
+      "id": "restore",
+      "beat": "Restore the last good commit",
+      "label": "Time travel",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "And today's disaster? Just restore the last good commit."
+        },
+        {
+          "speaker": "arjun",
+          "text": "It's back! It's working!"
+        }
+      ],
+      "transitionOut": "iris"
+    },
+    {
+      "id": "outro",
+      "beat": "Recap",
+      "label": "Recap",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "Commit often, branch for experiments, merge when ready."
+        },
+        {
+          "speaker": "arjun",
+          "text": "Okay. Committing everything. Right now."
+        }
+      ],
+      "holdSeconds": 1.6
+    }
+  ]
+}

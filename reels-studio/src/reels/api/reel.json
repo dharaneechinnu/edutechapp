@@ -1,0 +1,145 @@
+{
+  "id": "api",
+  "compositionId": "HowApisWork",
+  "topic": "What is an API? Explained with a restaurant",
+  "audience": "Beginner to intermediate web developers",
+  "targetSeconds": 55,
+  "language": "en",
+  "visualStyle": "Comic-style conversation between a developer and an AI assistant, neon tech look",
+  "transitionFrames": 12,
+  "captions": "off",
+  "speakers": {
+    "arjun": {
+      "name": "Arjun",
+      "kokoroVoice": "am_michael",
+      "speed": 1.05,
+      "color": "#FBBF24",
+      "espeakVoice": "en-us+m3"
+    },
+    "tokki": {
+      "name": "Tokki \u00b7 AI",
+      "kokoroVoice": "af_heart",
+      "speed": 1.02,
+      "color": "#22D3EE",
+      "espeakVoice": "en-us+f3"
+    }
+  },
+  "voice": {
+    "engine": "auto",
+    "kokoroVoice": "af_heart",
+    "speed": 1.0,
+    "espeakVoice": "en-us+f3",
+    "wordsPerMinute": 172,
+    "volume": 1
+  },
+  "sfxVolume": 0.55,
+  "music": {
+    "file": "audio/music/neon-pulse.mp3",
+    "volume": 0.08,
+    "duckTo": 0.35
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "beat": "Hook: what even is an API",
+      "label": "What is an API",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "arjun",
+          "text": "Everyone says, just call the API. But what even is an API?"
+        },
+        {
+          "speaker": "tokki",
+          "text": "Think of a restaurant."
+        }
+      ],
+      "transitionOut": "whip"
+    },
+    {
+      "id": "waiter",
+      "beat": "Analogy: app, waiter, kitchen",
+      "label": "The waiter",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "You don't walk into the kitchen. You tell the waiter what you want, and the waiter brings it back."
+        },
+        {
+          "speaker": "arjun",
+          "text": "So my app is me, the server is the kitchen, and the API is the waiter!"
+        }
+      ],
+      "transitionOut": "zoom"
+    },
+    {
+      "id": "request",
+      "beat": "Request anatomy: method, URL, headers, body",
+      "label": "The order",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "Exactly. Your app sends a request: a method like get, a URL, some headers, maybe a body."
+        },
+        {
+          "speaker": "arjun",
+          "text": "That's my order."
+        }
+      ],
+      "transitionOut": "slide-left"
+    },
+    {
+      "id": "response",
+      "beat": "Status codes and JSON",
+      "label": "The response",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "The server answers with a status code and JSON data. Two hundred, okay. Four oh four, not found. Five hundred, the kitchen's on fire."
+        },
+        {
+          "speaker": "arjun",
+          "text": "Four oh four. I know that one too well."
+        }
+      ],
+      "transitionOut": "glitch"
+    },
+    {
+      "id": "many",
+      "beat": "One API serves web, mobile and partners",
+      "label": "One API, many apps",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "And the best part? One API can serve your website, your mobile app, even other companies."
+        },
+        {
+          "speaker": "arjun",
+          "text": "One kitchen, feeding everyone!"
+        }
+      ],
+      "transitionOut": "iris"
+    },
+    {
+      "id": "outro",
+      "beat": "Recap",
+      "label": "Recap",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "Request in, response out. That's an API."
+        },
+        {
+          "speaker": "arjun",
+          "text": "Waiter mode, unlocked!"
+        }
+      ],
+      "holdSeconds": 1.6
+    }
+  ]
+}

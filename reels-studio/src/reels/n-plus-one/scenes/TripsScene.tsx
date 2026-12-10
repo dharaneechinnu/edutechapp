@@ -4,7 +4,7 @@ import { Background, Database, Flash, ImpactText, ScreenShake, ServerIcon, Speed
 import { colors, fonts } from "../../../config/theme";
 import { Sfx, useScene } from "../../SceneContext";
 import { POSTS, SLOW_SECONDS } from "../data";
-import { Stage } from "../Stage";
+import { Stage } from "../../shared/Stage";
 
 const APP_X = 250;
 const DB_X = 830;

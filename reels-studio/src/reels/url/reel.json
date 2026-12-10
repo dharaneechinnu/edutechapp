@@ -1,0 +1,149 @@
+{
+  "id": "url",
+  "compositionId": "WhatHappensUrl",
+  "topic": "What happens when you type a URL and press Enter",
+  "audience": "Beginner to intermediate web developers",
+  "targetSeconds": 55,
+  "language": "en",
+  "visualStyle": "Comic-style conversation between a developer and an AI assistant, neon tech look",
+  "transitionFrames": 12,
+  "captions": "off",
+  "speakers": {
+    "arjun": {
+      "name": "Arjun",
+      "kokoroVoice": "am_michael",
+      "speed": 1.05,
+      "color": "#FBBF24",
+      "espeakVoice": "en-us+m3"
+    },
+    "tokki": {
+      "name": "Tokki \u00b7 AI",
+      "kokoroVoice": "af_heart",
+      "speed": 1.02,
+      "color": "#22D3EE",
+      "espeakVoice": "en-us+f3"
+    }
+  },
+  "voice": {
+    "engine": "auto",
+    "kokoroVoice": "af_heart",
+    "speed": 1.0,
+    "espeakVoice": "en-us+f3",
+    "wordsPerMinute": 172,
+    "volume": 1
+  },
+  "sfxVolume": 0.55,
+  "music": {
+    "file": "audio/music/neon-pulse.mp3",
+    "volume": 0.08,
+    "duckTo": 0.35
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "beat": "Hook: what happens after Enter",
+      "label": "Press enter",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "arjun",
+          "text": "I type a URL, press enter, and boom, a page. What actually happens?"
+        },
+        {
+          "speaker": "tokki",
+          "text": "About a hundred things. Let's speed-run it."
+        }
+      ],
+      "transitionOut": "whip"
+    },
+    {
+      "id": "dns",
+      "beat": "DNS turns the name into an IP",
+      "label": "DNS lookup",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "First, your browser asks DNS: where does myblog dot dev live?"
+        },
+        {
+          "speaker": "arjun",
+          "text": "Like the phone book of the internet?"
+        },
+        {
+          "speaker": "tokki",
+          "text": "Exactly. It answers with an IP address."
+        }
+      ],
+      "transitionOut": "zoom"
+    },
+    {
+      "id": "connect",
+      "beat": "TCP handshake and TLS encryption",
+      "label": "Handshake + TLS",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "Next, it opens a connection. A quick handshake, then TLS locks it with encryption."
+        },
+        {
+          "speaker": "arjun",
+          "text": "That's the little padlock!"
+        }
+      ],
+      "transitionOut": "slide-left"
+    },
+    {
+      "id": "request",
+      "beat": "HTTP request and response",
+      "label": "GET / 200 OK",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "Now the browser sends a request: get the home page. The server replies: two hundred, OK, here's the HTML."
+        },
+        {
+          "speaker": "arjun",
+          "text": "Two hundred means success, right?"
+        }
+      ],
+      "transitionOut": "glitch"
+    },
+    {
+      "id": "render",
+      "beat": "Parse HTML, build DOM, layout, paint",
+      "label": "Render",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "Yep. Then the browser reads the HTML, builds the page structure, works out the layout, and paints the pixels."
+        },
+        {
+          "speaker": "arjun",
+          "text": "All that in under a second?!"
+        }
+      ],
+      "transitionOut": "iris"
+    },
+    {
+      "id": "outro",
+      "beat": "Recap",
+      "label": "Recap",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "DNS, connect, request, render. Every single click."
+        },
+        {
+          "speaker": "arjun",
+          "text": "I'll never look at a URL the same way."
+        }
+      ],
+      "holdSeconds": 1.6
+    }
+  ]
+}

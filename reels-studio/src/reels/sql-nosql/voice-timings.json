@@ -1,0 +1,71 @@
+{
+  "engine": "kokoro",
+  "generatedAt": "2026-12-10T04:30:32.696Z",
+  "lines": {
+    "hook-0": {
+      "file": "audio/sql-nosql/voice/hook-0.wav",
+      "durationSec": 5.08,
+      "speaker": "arjun"
+    },
+    "hook-1": {
+      "file": "audio/sql-nosql/voice/hook-1.wav",
+      "durationSec": 1.689,
+      "speaker": "tokki"
+    },
+    "sql-0": {
+      "file": "audio/sql-nosql/voice/sql-0.wav",
+      "durationSec": 6.527,
+      "speaker": "tokki"
+    },
+    "sql-1": {
+      "file": "audio/sql-nosql/voice/sql-1.wav",
+      "durationSec": 1.783,
+      "speaker": "arjun"
+    },
+    "nosql-0": {
+      "file": "audio/sql-nosql/voice/nosql-0.wav",
+      "durationSec": 5.862,
+      "speaker": "tokki"
+    },
+    "nosql-1": {
+      "file": "audio/sql-nosql/voice/nosql-1.wav",
+      "durationSec": 1.316,
+      "speaker": "arjun"
+    },
+    "nosql-2": {
+      "file": "audio/sql-nosql/voice/nosql-2.wav",
+      "durationSec": 2.629,
+      "speaker": "tokki"
+    },
+    "compare-0": {
+      "file": "audio/sql-nosql/voice/compare-0.wav",
+      "durationSec": 7.771,
+      "speaker": "tokki"
+    },
+    "compare-1": {
+      "file": "audio/sql-nosql/voice/compare-1.wav",
+      "durationSec": 2.287,
+      "speaker": "arjun"
+    },
+    "verdict-0": {
+      "file": "audio/sql-nosql/voice/verdict-0.wav",
+      "durationSec": 1.275,
+      "speaker": "arjun"
+    },
+    "verdict-1": {
+      "file": "audio/sql-nosql/voice/verdict-1.wav",
+      "durationSec": 4.223,
+      "speaker": "tokki"
+    },
+    "outro-0": {
+      "file": "audio/sql-nosql/voice/outro-0.wav",
+      "durationSec": 4.341,
+      "speaker": "tokki"
+    },
+    "outro-1": {
+      "file": "audio/sql-nosql/voice/outro-1.wav",
+      "durationSec": 1.009,
+      "speaker": "arjun"
+    }
+  }
+}

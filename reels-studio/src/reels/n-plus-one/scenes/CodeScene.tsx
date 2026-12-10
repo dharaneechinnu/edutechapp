@@ -4,7 +4,7 @@ import { Background, CodeEditor, Flash, ImpactText, RollingCounter, ScreenShake,
 import { colors, fonts } from "../../../config/theme";
 import { Sfx, useScene } from "../../SceneContext";
 import { SLOW_CODE } from "../data";
-import { Stage } from "../Stage";
+import { Stage } from "../../shared/Stage";
 
 /** Scene 2: three tiny lines of code... and 51 queries. "Fifty-one?!" */
 export const CodeScene: React.FC = () => {

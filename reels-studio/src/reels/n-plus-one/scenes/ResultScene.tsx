@@ -5,7 +5,7 @@ import { Background, BrowserWindow, Confetti, Flash, ScreenShake } from "../../.
 import { colors, fonts } from "../../../config/theme";
 import { Sfx, useScene } from "../../SceneContext";
 import { FAST_SECONDS, POSTS, SLOW_SECONDS } from "../data";
-import { Stage } from "../Stage";
+import { Stage } from "../../shared/Stage";
 
 const TITLES = ["Why my page was slow", "N+1 queries, explained", "select_related 101", "Indexes vs joins"];
 

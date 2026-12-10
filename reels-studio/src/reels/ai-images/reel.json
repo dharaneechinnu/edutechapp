@@ -1,0 +1,145 @@
+{
+  "id": "ai-images",
+  "compositionId": "AiImageDiffusion",
+  "topic": "How AI image generators work: diffusion",
+  "audience": "Beginner to intermediate web developers",
+  "targetSeconds": 55,
+  "language": "en",
+  "visualStyle": "Comic-style conversation between a developer and an AI assistant, neon tech look",
+  "transitionFrames": 12,
+  "captions": "off",
+  "speakers": {
+    "arjun": {
+      "name": "Arjun",
+      "kokoroVoice": "am_michael",
+      "speed": 1.05,
+      "color": "#FBBF24",
+      "espeakVoice": "en-us+m3"
+    },
+    "tokki": {
+      "name": "Tokki \u00b7 AI",
+      "kokoroVoice": "af_heart",
+      "speed": 1.02,
+      "color": "#22D3EE",
+      "espeakVoice": "en-us+f3"
+    }
+  },
+  "voice": {
+    "engine": "auto",
+    "kokoroVoice": "af_heart",
+    "speed": 1.0,
+    "espeakVoice": "en-us+f3",
+    "wordsPerMinute": 172,
+    "volume": 1
+  },
+  "sfxVolume": 0.55,
+  "music": {
+    "file": "audio/music/neon-pulse.mp3",
+    "volume": 0.08,
+    "duckTo": 0.35
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "beat": "Hook: AI drew a cat astronaut",
+      "label": "Cat astronaut",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "arjun",
+          "text": "I typed cat astronaut, and AI drew this in seconds. How?!"
+        },
+        {
+          "speaker": "tokki",
+          "text": "It started from pure noise. Seriously."
+        }
+      ],
+      "transitionOut": "glitch"
+    },
+    {
+      "id": "noise",
+      "beat": "Training: add noise until static",
+      "label": "Adding noise",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "During training, the model takes millions of images and adds noise, step by step, until there's only static."
+        },
+        {
+          "speaker": "arjun",
+          "text": "Why would you destroy a perfect picture?"
+        }
+      ],
+      "transitionOut": "zoom"
+    },
+    {
+      "id": "denoise",
+      "beat": "Learn the reverse: denoise step by step",
+      "label": "Removing noise",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "Because then it learns the reverse: how to remove a little noise at a time."
+        },
+        {
+          "speaker": "arjun",
+          "text": "So it learns to un-blur things?"
+        }
+      ],
+      "transitionOut": "slide-left"
+    },
+    {
+      "id": "prompt",
+      "beat": "The prompt steers each step",
+      "label": "Steering",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "Your words guide every step. Cat pushes it towards fur and ears. Astronaut adds the helmet."
+        },
+        {
+          "speaker": "arjun",
+          "text": "So the prompt is the steering wheel!"
+        }
+      ],
+      "transitionOut": "whip"
+    },
+    {
+      "id": "seeds",
+      "beat": "Different starting noise, different image",
+      "label": "Seeds",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "And a different starting noise gives a different image every time."
+        },
+        {
+          "speaker": "arjun",
+          "text": "That's why I never get the same cat twice!"
+        }
+      ],
+      "transitionOut": "iris"
+    },
+    {
+      "id": "outro",
+      "beat": "Recap",
+      "label": "Recap",
+      "seconds": 3,
+      "lines": [
+        {
+          "speaker": "tokki",
+          "text": "Start with noise, remove it step by step, steer with words."
+        },
+        {
+          "speaker": "arjun",
+          "text": "Static to cat astronaut. Wild."
+        }
+      ],
+      "holdSeconds": 1.6
+    }
+  ]
+}

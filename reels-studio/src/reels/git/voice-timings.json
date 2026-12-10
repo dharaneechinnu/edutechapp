@@ -1,0 +1,66 @@
+{
+  "engine": "kokoro",
+  "generatedAt": "2026-12-10T04:30:00.628Z",
+  "lines": {
+    "hook-0": {
+      "file": "audio/git/voice/hook-0.wav",
+      "durationSec": 4.686,
+      "speaker": "arjun"
+    },
+    "hook-1": {
+      "file": "audio/git/voice/hook-1.wav",
+      "durationSec": 1.583,
+      "speaker": "tokki"
+    },
+    "commits-0": {
+      "file": "audio/git/voice/commits-0.wav",
+      "durationSec": 5.485,
+      "speaker": "tokki"
+    },
+    "commits-1": {
+      "file": "audio/git/voice/commits-1.wav",
+      "durationSec": 1.54,
+      "speaker": "arjun"
+    },
+    "branch-0": {
+      "file": "audio/git/voice/branch-0.wav",
+      "durationSec": 4.49,
+      "speaker": "tokki"
+    },
+    "branch-1": {
+      "file": "audio/git/voice/branch-1.wav",
+      "durationSec": 1.917,
+      "speaker": "arjun"
+    },
+    "merge-0": {
+      "file": "audio/git/voice/merge-0.wav",
+      "durationSec": 5.012,
+      "speaker": "tokki"
+    },
+    "merge-1": {
+      "file": "audio/git/voice/merge-1.wav",
+      "durationSec": 2.147,
+      "speaker": "arjun"
+    },
+    "restore-0": {
+      "file": "audio/git/voice/restore-0.wav",
+      "durationSec": 3.052,
+      "speaker": "tokki"
+    },
+    "restore-1": {
+      "file": "audio/git/voice/restore-1.wav",
+      "durationSec": 1.172,
+      "speaker": "arjun"
+    },
+    "outro-0": {
+      "file": "audio/git/voice/outro-0.wav",
+      "durationSec": 3.016,
+      "speaker": "tokki"
+    },
+    "outro-1": {
+      "file": "audio/git/voice/outro-1.wav",
+      "durationSec": 2.286,
+      "speaker": "arjun"
+    }
+  }
+}
