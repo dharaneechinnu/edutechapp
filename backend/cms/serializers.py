@@ -86,11 +86,13 @@ class LessonCms(serializers.ModelSerializer):
     video = SlugRef(Video, required=False, allow_null=True)
     note = SlugRef(Note, required=False, allow_null=True)
     exercise = SlugRef(ExerciseSet, required=False, allow_null=True)
+    # The lesson to finish first. Checked against the whole course once it is saved (see _save_modules).
+    required_lesson = serializers.PrimaryKeyRelatedField(queryset=Lesson.objects.all(), required=False, allow_null=True)
 
     class Meta:
         model = Lesson
-        fields = ["id", "title", "type", "meta", "video", "note", "exercise", "translations"]
-        extra_kwargs = {"title": {"error_messages": ENGLISH_REQUIRED}}
+        fields = ["id", "title", "type", "meta", "video", "note", "exercise", "available_from", "required_lesson", "required_min_score", "translations"]
+        extra_kwargs = {"title": {"error_messages": ENGLISH_REQUIRED}, "required_min_score": {"min_value": 0, "max_value": 100}}
 
     def to_representation(self, obj):
         return {**super().to_representation(obj), "translations": read_translations(obj, ["title", "meta"])}
@@ -103,7 +105,7 @@ class ModuleCms(serializers.ModelSerializer):
 
     class Meta:
         model = Module
-        fields = ["id", "title", "lessons", "translations"]
+        fields = ["id", "title", "available_from", "lessons", "translations"]
         extra_kwargs = {"title": {"error_messages": ENGLISH_REQUIRED}}
 
     def to_representation(self, obj):
@@ -121,7 +123,7 @@ class CourseCms(serializers.ModelSerializer):
         model = Course
         fields = [
             "id", "slug", "title", "tag", "level", "hours", "cover", "remove_cover", "outcomes", "ideas",
-            "code_file", "code_lines", "is_published", "order", "modules", "stats", "updated", "translations", "languages",
+            "code_file", "code_lines", "unlock_mode", "is_published", "order", "modules", "stats", "updated", "translations", "languages",
         ]
         read_only_fields = ["updated"]
         extra_kwargs = {"title": {"error_messages": ENGLISH_REQUIRED}, "tag": {"error_messages": ENGLISH_REQUIRED}}
@@ -188,16 +190,21 @@ class CourseCms(serializers.ModelSerializer):
 
     def _save_modules(self, course, modules):
         """Update modules/lessons in place (keeps learner progress), add new ones, drop missing ones."""
+        before = set(Lesson.objects.filter(module__course=course).values_list("id", flat=True))
         keep_modules = []
+        wants: dict[int, Lesson | None] = {}  # lesson id -> the lesson it needs first, applied once every lesson exists
+        scored: set[int] = set()  # lessons this save gave a minimum score
         for mi, m in enumerate(modules):
             lessons = m.pop("lessons", [])
             m_tr = m.pop("translations", None)
             mod = course.modules.filter(id=m.get("id")).first() if m.get("id") else None
             if mod:
                 mod.title, mod.order = m["title"], mi
+                if "available_from" in m:
+                    mod.available_from = m["available_from"]
                 mod.save()
             else:
-                mod = Module.objects.create(course=course, title=m["title"], order=mi)
+                mod = Module.objects.create(course=course, title=m["title"], order=mi, available_from=m.get("available_from"))
             keep_modules.append(mod.id)
             if m_tr is not None:
                 write_translations(ModuleTranslation, "module", mod, m_tr, ["title"])
@@ -205,6 +212,7 @@ class CourseCms(serializers.ModelSerializer):
             for li, l in enumerate(lessons):
                 lid = l.pop("id", None)
                 l_tr = l.pop("translations", None)
+                needs = l.pop("required_lesson", "keep")
                 les = Lesson.objects.filter(id=lid, module__course=course).first() if lid else None
                 if les:
                     for k, v in l.items():
@@ -214,10 +222,46 @@ class CourseCms(serializers.ModelSerializer):
                 else:
                     les = Lesson.objects.create(module=mod, order=li, **l)
                 keep_lessons.append(les.id)
+                if needs != "keep":
+                    wants[les.id] = needs
+                if les.required_min_score is not None and "required_min_score" in l:
+                    scored.add(les.id)
                 if l_tr is not None:
                     write_translations(LessonTranslation, "lesson", les, l_tr, ["title", "meta"])
             mod.lessons.exclude(id__in=keep_lessons).delete()
         course.modules.exclude(id__in=keep_modules).delete()
+        removed = before - set(Lesson.objects.filter(module__course=course).values_list("id", flat=True))
+        self._save_prerequisites(course, wants, scored, removed)
+
+    @staticmethod
+    def _save_prerequisites(course, wants, scored, removed):
+        """Apply "finish this lesson first" once every lesson is saved, then check the rules make sense."""
+        lessons = {l.id: l for l in Lesson.objects.filter(module__course=course)}
+        for lesson_id, needed in wants.items():
+            lesson = lessons.get(lesson_id)
+            if lesson is None:
+                continue
+            if needed is not None and needed.id in removed:
+                needed = None  # it was deleted in this same save, so the rule goes with it
+            if needed is not None and needed.id == lesson.id:
+                raise serializers.ValidationError({"modules": f"“{lesson.title}” can't need itself."})
+            if needed is not None and needed.id not in lessons:
+                raise serializers.ValidationError({"modules": f"“{lesson.title}” needs a lesson that isn't in this course. Pick one from this course."})
+            lesson.required_lesson = needed
+            lesson.save(update_fields=["required_lesson"])
+        for lesson in lessons.values():
+            if lesson.required_min_score is not None and lesson.required_lesson_id is None:
+                if lesson.id in scored:
+                    raise serializers.ValidationError({"modules": f"“{lesson.title}” has a minimum score but no lesson to score on. Pick the lesson it needs first."})
+                # Left over from a lesson that was deleted: the score no longer means anything.
+                lesson.required_min_score = None
+                lesson.save(update_fields=["required_min_score"])
+            seen, step = {lesson.id}, lesson.required_lesson_id
+            while step:
+                if step in seen:
+                    raise serializers.ValidationError({"modules": f"“{lesson.title}” is part of a loop: these lessons wait for each other, so none could open."})
+                seen.add(step)
+                step = lessons[step].required_lesson_id if step in lessons else None
 
 
 # ---------- reels ----------

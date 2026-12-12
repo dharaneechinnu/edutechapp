@@ -9,6 +9,7 @@ from rest_framework.views import APIView
 
 from content.models import Course, ExerciseSet, Lesson, Note, Notification, Reel, Video
 from content.serializers import ago
+from content.unlock import is_open
 
 from .models import Attempt, Comment, LessonDone, Like, NoteRead, NotificationRead, QuizAnswer, ReelView, Save, Share, VideoProgress
 
@@ -22,17 +23,11 @@ def live_reel(slug):
 
 
 # ---------- lesson order ----------
-# A lesson counts as done only when every lesson before it in the course is done (the app shows the rest as locked).
+# A lesson counts as done only when it is open: in order, past its dates, and with what it needs finished first.
 
 def unlocked(user, lesson: Lesson) -> bool:
-    ordered = Lesson.objects.filter(module__course_id=lesson.module.course_id).order_by("module__order", "module_id", "order", "id")
-    done = set(LessonDone.objects.filter(user=user, lesson__module__course_id=lesson.module.course_id).values_list("lesson_id", flat=True))
-    for item in ordered.values_list("id", flat=True):
-        if item == lesson.id:
-            return True
-        if item not in done:
-            return False
-    return False
+    """Whether the learner may open (and so finish) this lesson now. The rules are in content/unlock.py."""
+    return is_open(user, lesson)
 
 
 def complete(user, lesson: Lesson) -> bool:

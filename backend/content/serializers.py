@@ -8,6 +8,7 @@ from bundles.links import bundle_url
 from i18n.lang import DEFAULT, pick
 
 from .models import Course, ExerciseSet, Note, Notification, Question, Reel, Video
+from .unlock import course_gates
 
 
 def media_url(request, field):
@@ -45,6 +46,7 @@ class Ctx:
 
         self.lang = lang
         self.authed = bool(user and user.is_authenticated)
+        self.user = user if self.authed else None
         if not self.authed:
             self.done = self.liked = self.saved = self.read = self.notif_read = self.attempted = set()
             self.progress = {}
@@ -105,17 +107,15 @@ class CourseSerializer(Translated, serializers.ModelSerializer):
 
     def get_modules(self, c):
         ctx = self.context["ctx"]
-        current_set = False
+        modules = list(c.modules.all())
+        gates = course_gates(ctx.user, c, modules, ctx.done)
         out = []
-        for m in c.modules.all():
+        for m in modules:
             lessons = []
             for lesson in m.lessons.all():
-                if lesson.id in ctx.done:
-                    state = "done"
-                elif not current_set:
-                    state, current_set = "current", True
-                else:
-                    state = "locked"
+                gate = gates[lesson.id]
+                # Older apps know only done / current / locked, so an open lesson is "current".
+                state = "done" if lesson.id in ctx.done else "current" if gate.open else "locked"
                 text = self._tr(lesson, ["title", "meta"])
                 lessons.append({
                     "id": lesson.id,
@@ -126,8 +126,12 @@ class CourseSerializer(Translated, serializers.ModelSerializer):
                     "video": lesson.video.slug if lesson.video_id else None,
                     "note": lesson.note.slug if lesson.note_id else None,
                     "exercise": lesson.exercise.slug if lesson.exercise_id else None,
+                    # Why a lesson is closed, so every screen says the same thing (added; older apps ignore them).
+                    "locked_reason": None if gate.open else gate.reason,
+                    "unlock_message": None if gate.open else gate.message,
+                    "opens_on": gate.opens_on.isoformat() if gate.opens_on else None,
                 })
-            out.append({"title": self._tr(m, ["title"])["title"], "lessons": lessons})
+            out.append({"title": self._tr(m, ["title"])["title"], "lessons": lessons, "opens_on": m.available_from.isoformat() if m.available_from else None})
         return out
 
     def get_noteIds(self, c):

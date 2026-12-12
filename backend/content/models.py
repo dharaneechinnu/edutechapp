@@ -27,6 +27,7 @@ class Base(models.Model):
 
 class Course(Base):
     LEVELS = [("Beginner", "Beginner"), ("Beginner to pro", "Beginner to pro"), ("Intermediate", "Intermediate"), ("Advanced", "Advanced")]
+    UNLOCK_MODES = [("in_order", "In order: each lesson opens after the one before it"), ("open", "Open: every lesson is open unless a rule says otherwise")]
 
     title = models.CharField(max_length=80)
     tag = models.CharField(max_length=40, help_text="Track shown on cards, e.g. C++")
@@ -37,6 +38,7 @@ class Course(Base):
     ideas = models.JSONField(default=list, blank=True, help_text="Key ideas shown under the video")
     code_file = models.CharField(max_length=40, blank=True)
     code_lines = models.JSONField(default=list, blank=True)
+    unlock_mode = models.CharField(max_length=10, choices=UNLOCK_MODES, default="in_order", help_text="How lessons open. Rules on a section or lesson (dates, a lesson to finish first) apply in both modes")
 
     class Meta(Base.Meta):
         pass
@@ -46,6 +48,7 @@ class Module(models.Model):
     course = models.ForeignKey(Course, related_name="modules", on_delete=models.CASCADE)
     title = models.CharField(max_length=80)
     order = models.PositiveIntegerField(default=0)
+    available_from = models.DateTimeField(null=True, blank=True, help_text="The whole section stays closed until this date and time. Empty = open now")
 
     class Meta:
         ordering = ["order", "id"]
@@ -66,6 +69,10 @@ class Lesson(models.Model):
     video = models.ForeignKey("Video", null=True, blank=True, related_name="lessons", on_delete=models.SET_NULL)
     note = models.ForeignKey("Note", null=True, blank=True, related_name="lessons", on_delete=models.SET_NULL)
     exercise = models.ForeignKey("ExerciseSet", null=True, blank=True, related_name="lessons", on_delete=models.SET_NULL)
+    # Rules that keep this lesson closed (see content/unlock.py). All optional.
+    available_from = models.DateTimeField(null=True, blank=True, help_text="Closed until this date and time. Empty = open now")
+    required_lesson = models.ForeignKey("self", null=True, blank=True, related_name="unlocks", on_delete=models.SET_NULL, help_text="A lesson in the same course the learner must finish first")
+    required_min_score = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Percent (0-100) the learner must reach on that lesson's practice set. Empty = finishing is enough")
 
     class Meta:
         ordering = ["order", "id"]
