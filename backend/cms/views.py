@@ -66,7 +66,7 @@ class CourseViewSet(Staff, viewsets.ModelViewSet):
             n_learners=sub_count(LessonDone.objects.filter(lesson__module__course=ref), "lesson__module__course", "user"),
         )
         q = self.request.query_params.get("q")
-        return qs.filter(Q(title__icontains=q) | Q(tag__icontains=q)) if q else qs
+        return qs.filter(Q(title__icontains=q) | Q(tag__icontains=q) | Q(subject__icontains=q)) if q else qs
 
     @action(detail=False, methods=["post"])
     def reorder(self, request):

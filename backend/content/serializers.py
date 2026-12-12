@@ -68,10 +68,14 @@ class CourseSerializer(Translated, serializers.ModelSerializer):
     noteIds = serializers.SerializerMethodField()
     code = serializers.SerializerMethodField()
     certificate = serializers.SerializerMethodField()
+    classYear = serializers.CharField(source="class_year", read_only=True)
 
     class Meta:
         model = Course
-        fields = ["id", "title", "tag", "level", "hours", "cover", "lessons", "done", "mix", "modules", "outcomes", "noteIds", "ideas", "code", "certificate"]
+        fields = [
+            "id", "title", "tag", "level", "hours", "cover", "lessons", "done", "mix", "modules", "outcomes", "noteIds", "ideas", "code", "certificate",
+            "subject", "classYear", "board",
+        ]
 
     def get_certificate(self, c):
         """How this course's certificate is released, or None when it has none."""

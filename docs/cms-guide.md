@@ -43,6 +43,7 @@ Look and feel: neutral greys, ink buttons, and vermilion only to mark where you 
   - If you changed something, an **Unsaved** badge shows and the CMS asks **Discard your changes?** first.
   - Refreshing or closing the tab with unsaved changes also asks.
 - **IDs** (like `cpp` or `r1`) are made from the title when you create an item and can't change afterwards. The app links to them, and learners' saved items use them.
+- **Subject, Class / year, Board / university** (courses): where the course fits in a student's studies, like Science, Class 10, CBSE or Accountancy, B.Com year 2, Anna University. Type them the same way each time, because the app finds courses by them. Leave them empty for skill courses such as coding or aptitude.
 
 ## Roles
 

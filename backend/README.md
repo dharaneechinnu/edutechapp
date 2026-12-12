@@ -139,6 +139,7 @@ All under `/api/`.
 | GET | `bootstrap/?lang=ta` | Everything for the app, incl. `languages` and `flags` |
 | GET | `languages/` `flags/` | Language list, flags for this person |
 | GET | `courses/` `reels/` `videos/` `notes/` `exercises/` | Content (and `/<slug>/`) |
+| GET | `courses/?subject=&class_year=&board=` | Courses for one subject, class/year or board/university (any mix, case ignored) |
 | POST | `reels/<slug>/like/` `share/` `quiz/` | Reel actions |
 | GET / POST | `reels/<slug>/comments/` | Comments |
 | GET / POST | `saved/` | My List |

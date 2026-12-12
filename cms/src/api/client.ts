@@ -136,6 +136,10 @@ export type Course = {
   ideas: string[]
   code_file: string
   code_lines: string[]
+  /** Where the course fits in a student's studies. Empty for skill courses. */
+  subject: string
+  class_year: string
+  board: string
   is_published: boolean
   order: number
   modules: ModuleRow[]

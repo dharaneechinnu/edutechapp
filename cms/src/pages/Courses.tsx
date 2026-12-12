@@ -49,6 +49,9 @@ const blank: Partial<Course> = {
   ideas: [],
   code_file: '',
   code_lines: [],
+  subject: '',
+  class_year: '',
+  board: '',
   is_published: false,
   order: 0,
   modules: [{ title: 'Section 1', lessons: [] }],
@@ -64,7 +67,7 @@ export default function Courses() {
   const [depth, setDepth] = useUrlState<'courses' | 'sections' | 'lessons'>('show', 'courses')
   const [reordering, setReordering] = useState(false)
   const term = q.trim().toLowerCase()
-  const shown = byStatus(data ?? [], status).filter((c) => !term || `${c.title} ${c.tag} ${c.level}`.toLowerCase().includes(term))
+  const shown = byStatus(data ?? [], status).filter((c) => !term || `${c.title} ${c.tag} ${c.level} ${c.subject ?? ''} ${c.class_year ?? ''} ${c.board ?? ''}`.toLowerCase().includes(term))
 
   // Previous / next in the list as it is filtered and sorted now.
   const pagerFor = (e: Partial<Course>): Pager | undefined => {
@@ -139,7 +142,7 @@ export default function Courses() {
                           {c.cover ? <img src={c.cover} alt="" /> : <span className="thumb"><BookOpen size={16} /></span>}
                           <div style={{ minWidth: 0 }}>
                             <div style={{ fontWeight: 600 }} className="truncate">{c.title}</div>
-                            <div className="small muted truncate">{c.tag} · {c.level}{c.hours ? ` · ${c.hours}` : ''}</div>
+                            <div className="small muted truncate">{c.tag} · {c.level}{c.hours ? ` · ${c.hours}` : ''}{c.subject ? ` · ${c.subject}` : ''}{c.class_year ? ` · ${c.class_year}` : ''}</div>
                           </div>
                         </div>
                       </td>
@@ -379,6 +382,9 @@ function CourseForm({
       ideas: (c.ideas ?? []).filter((x) => x.trim()),
       code_file: c.code_file,
       code_lines: c.code_lines ?? [],
+      subject: (c.subject ?? '').trim(),
+      class_year: (c.class_year ?? '').trim(),
+      board: (c.board ?? '').trim(),
       is_published: c.is_published,
       order: c.order ?? 0,
       translations: c.translations ?? {},
@@ -520,6 +526,15 @@ function CourseForm({
             </Field>
             <Field label="Total time" hint="e.g. 3h 20m">
               <input className="input" value={c.hours} onChange={(e) => set({ hours: e.target.value })} />
+            </Field>
+            <Field label="Subject" hint="e.g. Maths, Physics · empty for skill courses">
+              <input className="input" value={c.subject ?? ''} maxLength={60} onChange={(e) => set({ subject: e.target.value })} />
+            </Field>
+            <Field label="Class / year" hint="e.g. Class 10, B.Com year 2">
+              <input className="input" value={c.class_year ?? ''} maxLength={40} onChange={(e) => set({ class_year: e.target.value })} />
+            </Field>
+            <Field label="Board / university" hint="e.g. CBSE, State Board, Anna University">
+              <input className="input" value={c.board ?? ''} maxLength={60} onChange={(e) => set({ board: e.target.value })} />
             </Field>
             <Field label="ID" hint={c.id ? 'Fixed once created · the app links to it' : 'Leave empty to make one from the title'}>
               <input className="input mono" value={c.slug} readOnly={!!c.id} placeholder={slugify(c.title ?? '') || 'auto'} onChange={(e) => set({ slug: slugify(e.target.value) })} />
