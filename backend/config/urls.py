@@ -1,10 +1,10 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.http import JsonResponse
 from django.urls import include, path
 
 from accounts.forms import AdminLoginForm
+from config.health import health
 from config.media import serve_media
 
 admin.site.site_header = "Curiomate admin"
@@ -13,10 +13,6 @@ admin.site.has_permission = lambda request: request.user.is_active and request.u
 admin.site.site_title = "Curiomate admin"
 # Sign in with a username (the Super admin's name) and password; see accounts/backends.py.
 admin.site.login_form = AdminLoginForm
-
-
-def health(_request):
-    return JsonResponse({"ok": True, "service": "curiomate-api"})
 
 
 urlpatterns = [

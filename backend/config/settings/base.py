@@ -81,6 +81,8 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "security.middleware.SecurityHeadersMiddleware",
+    # Last, so it sees view errors first: a missing table becomes a 503 that says "run migrate".
+    "config.schema_guard.SchemaGuardMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
