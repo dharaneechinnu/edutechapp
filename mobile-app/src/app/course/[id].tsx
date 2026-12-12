@@ -122,25 +122,37 @@ export default function CourseScreen() {
           {tab === 'lessons' && (
             <FadeIn key="lessons" style={{ gap: 18 }}>
               <CourseCertificateCard course={course} />
-              {course.modules.map((m, mi) => {
-                const stops: RouteStopData[] = m.lessons.map((l, li) => {
-                  const n = firstNumber[mi] + li;
-                  const st: RouteStopData['state'] = l.state === 'done' ? 'done' : l.state === 'current' ? 'now' : 'locked';
-                  return {
-                    key: `${mi}-${li}`,
-                    title: `${n}. ${l.title}`,
-                    meta: `${typeLabel[l.type]}${l.meta ? ` · ${l.meta}` : ''}`,
-                    state: st,
-                    onPress: st === 'locked' ? () => toast('Finish the stop before this one to unlock it', 'blocked') : () => openLesson(l),
-                  };
+              {(() => {
+                // The first open lesson is "now"; when a course lets several open at once, the rest are upcoming stops you can still tap.
+                let nowTaken = false;
+                return course.modules.map((m, mi) => {
+                  const stops: RouteStopData[] = m.lessons.map((l, li) => {
+                    const n = firstNumber[mi] + li;
+                    let st: RouteStopData['state'] = l.state === 'done' ? 'done' : l.state === 'current' ? 'now' : 'locked';
+                    if (st === 'now') {
+                      if (nowTaken) st = 'up';
+                      nowTaken = true;
+                    }
+                    const kind = `${typeLabel[l.type]}${l.meta ? ` · ${l.meta}` : ''}`;
+                    return {
+                      key: `${mi}-${li}`,
+                      title: `${n}. ${l.title}`,
+                      // A closed stop says why, e.g. when it opens, instead of a generic lock.
+                      meta: st === 'locked' && l.unlock_message ? l.unlock_message : kind,
+                      state: st,
+                      onPress: st === 'locked' ? () => toast(l.unlock_message || 'Finish the stop before this one to unlock it', 'blocked') : () => openLesson(l),
+                    };
+                  });
+                  const opens = m.opens_on && new Date(m.opens_on).getTime() > Date.now() ? new Date(m.opens_on).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : null;
+                  return (
+                    <View key={m.title}>
+                      <Txt variant="h3" style={{ marginLeft: 4, marginBottom: opens ? 0 : 4 }}>Module {mi + 1} · {m.title}</Txt>
+                      {opens ? <Txt variant="caption" muted style={{ marginLeft: 4, marginBottom: 4 }}>Opens {opens}</Txt> : null}
+                      <RouteLine stops={stops} />
+                    </View>
+                  );
                 });
-                return (
-                  <View key={m.title}>
-                    <Txt variant="h3" style={{ marginLeft: 4, marginBottom: 4 }}>Module {mi + 1} · {m.title}</Txt>
-                    <RouteLine stops={stops} />
-                  </View>
-                );
-              })}
+              })()}
             </FadeIn>
           )}
 

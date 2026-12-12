@@ -121,8 +121,22 @@ export type Stats = { lessons: number; reels: number; likes: number; shares: num
 /** Other-language text: { ta: { title: '…' } }. English stays in the main fields. */
 export type Tr<T> = Record<string, Partial<T>>
 
-export type LessonRow = { id?: number; title: string; type: 'video' | 'doc' | 'activity'; meta: string; video?: string | null; note?: string | null; exercise?: string | null; translations?: Tr<{ title: string; meta: string }> }
-export type ModuleRow = { id?: number; title: string; lessons: LessonRow[]; translations?: Tr<{ title: string }> }
+export type LessonRow = {
+  id?: number
+  title: string
+  type: 'video' | 'doc' | 'activity'
+  meta: string
+  video?: string | null
+  note?: string | null
+  exercise?: string | null
+  /** Closed until this date and time. */
+  available_from?: string | null
+  /** Id of a lesson in the same course to finish first, and the percent to reach on it. */
+  required_lesson?: number | null
+  required_min_score?: number | null
+  translations?: Tr<{ title: string; meta: string }>
+}
+export type ModuleRow = { id?: number; title: string; available_from?: string | null; lessons: LessonRow[]; translations?: Tr<{ title: string }> }
 
 export type Course = {
   id: number
@@ -136,6 +150,8 @@ export type Course = {
   ideas: string[]
   code_file: string
   code_lines: string[]
+  /** in_order: each lesson opens after the one before it. open: every lesson is open unless a rule says otherwise. */
+  unlock_mode?: 'in_order' | 'open'
   is_published: boolean
   order: number
   modules: ModuleRow[]

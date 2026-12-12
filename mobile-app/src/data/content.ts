@@ -15,8 +15,13 @@ export type Lesson = {
   video?: string | null;
   note?: string | null;
   exercise?: string | null;
+  /** Why a closed lesson is closed, from the API: order, date, prerequisite or score. */
+  locked_reason?: 'order' | 'date' | 'prerequisite' | 'score' | null;
+  /** A sentence to show the learner, e.g. "This lesson opens on 14 Dec 2026, 9:00 am." */
+  unlock_message?: string | null;
+  opens_on?: string | null;
 };
-export type Module = { title: string; lessons: Lesson[] };
+export type Module = { title: string; lessons: Lesson[]; /** When the whole section opens, if it has a date. */ opens_on?: string | null };
 export type Course = {
   id: CourseId;
   /** Cover image URL from the API; bundled covers are used when missing. */
