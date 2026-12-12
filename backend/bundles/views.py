@@ -53,8 +53,11 @@ def serve(request, key, path=""):
     else:
         if path not in {f["path"] for f in bundle.files}:
             raise Http404
-        with default_storage.open(bundle.storage_path(path)) as f:
-            data = f.read()
+        try:
+            with default_storage.open(bundle.storage_path(path)) as f:
+                data = f.read()
+        except (FileNotFoundError, OSError):
+            raise Http404 from None
         ext = path.rsplit(".", 1)[-1].lower()
         if ext in ("html", "htm"):
             data = add_sdk(data, path.count("/"))

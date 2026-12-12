@@ -21,6 +21,8 @@ from security.views import revoke_all
 from content.models import Course, ExerciseSet, Lesson, Note, Notification, Reel, Video
 from engagement.models import Attempt, Comment, LessonDone, Like, NoteRead, NotificationRead, QuizAnswer, ReelView, Save, Share, VideoProgress
 
+from config.parsers import ObjectJSONParser
+
 from . import serializers as s
 from .permissions import CmsArea
 
@@ -49,7 +51,7 @@ class Pages(PageNumberPagination):
 
 class CourseViewSet(Staff, viewsets.ModelViewSet):
     serializer_class = s.CourseCms
-    parser_classes = [parsers.JSONParser, parsers.MultiPartParser, parsers.FormParser]
+    parser_classes = [ObjectJSONParser, parsers.MultiPartParser, parsers.FormParser]
     search_fields = ["title", "tag"]
 
     def get_queryset(self):

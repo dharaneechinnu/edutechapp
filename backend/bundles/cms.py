@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from cms.views import Staff
+from config.parsers import ObjectJSONParser
 from content.models import ExerciseSet
 
 from . import builder
@@ -25,7 +26,7 @@ class BundleView(Staff, APIView):
     """
 
     cms_area = "content"
-    parser_classes = [parsers.MultiPartParser, parsers.FormParser, parsers.JSONParser]
+    parser_classes = [parsers.MultiPartParser, parsers.FormParser, ObjectJSONParser]
 
     def get(self, request, pk):
         ex = get_object_or_404(ExerciseSet, pk=pk)

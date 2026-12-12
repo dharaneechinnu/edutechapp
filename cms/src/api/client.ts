@@ -28,15 +28,16 @@ export class ApiError extends Error {
   status: number
   data: unknown
   constructor(status: number, data: unknown) {
-    super(friendly(status, errorText(data)))
+    super(friendly(status, errorText(data), (data as { error_id?: string } | null)?.error_id))
     this.status = status
     this.data = data
   }
 }
 
 /** What went wrong and what to do about it, for the error box. */
-function friendly(status: number, text: string): string {
-  if (status >= 500) return `The server hit an error (${status}). Try again in a moment; if it keeps happening, check the backend log.`
+function friendly(status: number, text: string, ref?: string): string {
+  if (status >= 500) return `The server hit an error (${status}${ref ? `, reference ${ref}` : ''}). Try again in a moment; if it keeps happening, ${ref ? `give the reference to the team: it finds the exact error in the backend log` : 'check the backend log'}.`
+  if (status === 409 && text) return text
   if (text) return text
   if (status === 401) return 'Your session ended. Sign in again.'
   if (status === 403) return 'Your role cannot do this. Ask a Super admin if you need it.'
