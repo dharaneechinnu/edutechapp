@@ -5,6 +5,7 @@ from django.http import JsonResponse
 from django.urls import include, path
 
 from accounts.forms import AdminLoginForm
+from config.media import serve_media
 
 admin.site.site_header = "Curiomate admin"
 # Django admin is for Super admins only; everyone else uses the CMS.
@@ -36,4 +37,5 @@ urlpatterns = [
 ]
 
 if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    # Range-aware, so reel videos play and seek on phones (see config/media.py).
+    urlpatterns += static(settings.MEDIA_URL, view=serve_media, document_root=settings.MEDIA_ROOT)

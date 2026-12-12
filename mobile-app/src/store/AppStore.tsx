@@ -35,6 +35,8 @@ export type AppState = {
   lastResult: { setId: string; score: number; total: number; seconds: number; answers?: number[]; web?: boolean } | null;
   /** In-app message id → when this phone last showed it (for "once" and "daily"). */
   msgSeen: Record<string, number>;
+  /** The "swipe up" hint on Reels shows until the learner has swiped once. */
+  reelHintSeen: boolean;
 };
 
 const initial: AppState = {
@@ -62,6 +64,7 @@ const initial: AppState = {
   streak: null,
   lastResult: null,
   msgSeen: {},
+  reelHintSeen: false,
 };
 
 const STORAGE_KEY = 'curiomate:state:v1';
@@ -69,6 +72,7 @@ const STORAGE_KEY = 'curiomate:state:v1';
 const PERSISTED: (keyof AppState)[] = [
   'signedIn', 'onboarded', 'phone', 'name', 'stage', 'interests', 'dailyMin', 'reminder', 'themePref', 'saved', 'liked',
   'notesRead', 'downloads', 'notifRead', 'notifOn', 'language', 'privacy', 'freezeOn', 'xp', 'streak', 'msgSeen',
+  'reelHintSeen',
 ];
 
 type Ctx = {

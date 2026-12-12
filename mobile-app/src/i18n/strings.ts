@@ -40,6 +40,12 @@ const en = {
   reels: 'Reels',
   open: 'Open',
   answerQuick: 'Quick check · tap to answer',
+  swipeHint: 'Swipe up for the next reel',
+  endQuizTitle: 'Quick check',
+  answer: 'Answer',
+  watchAgain: 'Watch again',
+  seekReel: 'Reel position',
+  likedReel: 'Liked',
   reelShare: (title: string, duration: string) => `${title}, a ${duration} reel on Curiomate`,
 } as const;
 

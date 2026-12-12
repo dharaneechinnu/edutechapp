@@ -60,6 +60,8 @@ Scan the QR code with **Expo Go** (Android) or the Camera app (iOS). Your phone 
 - **Real users:** enter a mobile number and get a code by SMS. In development the code is printed in the server log and **Paste code from SMS** fills it in. In production it comes from MSG91 or Message Central, switched in the CMS.
 - **Demo accounts:** created in Django admin and sent no SMS. `seed_demo` adds `9000000001` (code `1234`) and `9000000002` (any code).
 
+If you already have a local database, run `python manage.py seed_demo` again to add the new reels; nothing else changes.
+
 **No server?** Leave `EXPO_PUBLIC_API_URL` empty. The app then runs on its built-in sample data and any 4-digit code works.
 
 ## How the app uses the API

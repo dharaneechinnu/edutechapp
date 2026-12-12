@@ -16,6 +16,10 @@ python manage.py runserver 0.0.0.0:8000
 
 `seed_demo` prints the CMS login and the demo account logins. Set your own admin login with `CURIOMATE_ADMIN_EMAIL` / `CURIOMATE_ADMIN_PASSWORD` (10+ characters).
 
+`seed_demo` is safe to run again. On a database you already have, it adds only what is missing, such as the 10 tech reels, and puts new reels at the top of the feed.
+
+With `DEBUG` on, `/media/` answers byte-range requests, so reel videos play on iPhone and can be dragged to any point on Android.
+
 Tests: `python manage.py test tests`.
 
 ## Apps

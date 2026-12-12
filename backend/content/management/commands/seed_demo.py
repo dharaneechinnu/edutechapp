@@ -182,7 +182,12 @@ class Command(BaseCommand):
 
     def _reels(self, data, courses):
         out = {}
+        # New reels go above every reel already in the database (newest first), in the file's order,
+        # so re-running the seed on an older database puts the added reels at the top of the feed.
+        newest = Reel.objects.order_by("-created").values_list("created", flat=True).first()
         now = timezone.now()
+        if newest and newest + timedelta(minutes=len(data["reels"])) > now:
+            now = newest + timedelta(minutes=len(data["reels"]))
         for i, r in enumerate(data["reels"]):
             reel, created = Reel.objects.get_or_create(
                 slug=r["id"],
@@ -192,7 +197,7 @@ class Command(BaseCommand):
                     quiz_answer=r["quiz"]["answer"], quiz_why=r["quiz"]["why"],
                 ),
             )
-            if created:  # oldest first, so r1 shows at the top of "newest"
+            if created:  # the file's first reel shows at the top of "newest"
                 Reel.objects.filter(pk=reel.pk).update(created=now - timedelta(minutes=i))
             out[r["id"]] = reel
         return out
