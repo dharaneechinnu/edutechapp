@@ -14,6 +14,7 @@ Curiomate is a mobile and web app for people learning to code and starting tech 
 | [Web app](web-app.md) | The same app in the browser: desktop sidebar, wide layouts, keyboard shortcuts, install as an app (PWA), deploying | Web app PR |
 | [Design system](design.md) | The "field notebook for coders" look: colours, fonts, components and rules for new screens | Redesign PR |
 | [Certificates](certificates.md) | Course certificates: designs, auto or manual release, project review, verify page | PR #6 |
+| [Reels](reels.md) | How the animated reels are made, the feed gestures (double-tap like, drag to seek, end-of-reel quiz), testing them on your computer | Reels studio branch |
 | [Test server](test-server.md) | Put the backend, CMS and portal on your own server with one script, and build the Android app against it | Staging server PR |
 
 Setup and API reference: [`README.md`](../README.md), [`backend/README.md`](../backend/README.md), [`cms/README.md`](../cms/README.md).
