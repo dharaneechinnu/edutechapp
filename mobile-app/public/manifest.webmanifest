@@ -16,7 +16,7 @@
   ],
   "shortcuts": [
     { "name": "Continue learning", "url": "/home" },
-    { "name": "Library", "url": "/library" },
+    { "name": "Courses", "url": "/courses" },
     { "name": "Ask the AI mentor", "url": "/mentor" }
   ]
 }

@@ -16,7 +16,7 @@ import { brand, font } from '@/theme/tokens';
 export default function Settings() {
   const { colors: c, state, update, toast } = useApp();
   const account = useActions();
-  const { flag } = useContent();
+  const { flag, courses, videos, notes, reels } = useContent();
   const streak = useStreak();
   const [deleting, setDeleting] = useState(false);
   const [editName, setEditName] = useState(false);
@@ -25,8 +25,12 @@ export default function Settings() {
   const [del, setDel] = useState(false);
   const [understood, setUnderstood] = useState(false);
 
-  const savedCount = Object.values(state.saved).filter(Boolean).length;
+  // Count only what still exists, so this matches the Saved list (a deleted reel or course drops out).
+  const exists = new Set([...courses.map((x) => `c:${x.id}`), ...videos.map((v) => `v:${v.id}`), ...notes.map((n) => `n:${n.id}`), ...reels.map((r) => `r:${r.id}`)]);
+  const savedCount = Object.entries(state.saved).filter(([key, on]) => on && exists.has(key)).length;
   const dlCount = Object.values(state.downloads).filter((d) => d === 'done').length;
+  // Downloads are notes, so they follow the Notes flag too.
+  const showDownloads = flag('offline_downloads') && flag('notes', false);
   const stage = stages.find((s) => s.key === state.stage)?.title ?? 'Learner';
   const phone = state.phone ? `+91 ${state.phone.slice(0, 5)} ${state.phone.slice(5)}` : '+91 98765 43210';
 
@@ -57,8 +61,8 @@ export default function Settings() {
       <Row gap={8} style={{ marginTop: 10 }}>
         {[
           { v: String(streak), l: 'Day streak', go: () => router.push('/streak') },
-          { v: String(state.xp), l: 'XP', go: () => router.navigate('/library?tab=activity') },
-          { v: String(savedCount), l: 'Saved', go: () => router.navigate('/library?tab=mylist') },
+          { v: String(state.xp), l: 'XP', go: () => router.push('/streak') },
+          { v: String(savedCount), l: 'Saved', go: () => router.push('/saved') },
         ].map((s) => (
           <Pressable key={s.l} onPress={s.go} accessibilityRole="button" accessibilityLabel={`${s.v} ${s.l}`} style={{ flex: 1 }}>
             <Card style={{ height: 66, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }}>
@@ -80,12 +84,12 @@ export default function Settings() {
         <Item icon="target" tint={c.greenText} label="Daily goal" value={`${state.dailyMin} min`} onPress={cycleGoal} last />
       </Group>
 
-      {/* Library */}
-      <Group title="Library">
+      {/* Learning */}
+      <Group title="My learning">
         <Item icon="users" tint={c.greenText} label="Cohorts" onPress={() => router.push('/cohorts')} />
         <Item icon="award" tint={c.orangeText} label="Certificates" onPress={() => router.push('/certificates')} />
-        <Item icon="bookmark" tint={c.orangeText} label="My List" value={String(savedCount)} onPress={() => router.navigate('/library?tab=mylist')} last={!flag('offline_downloads')} />
-        {flag('offline_downloads') ? <Item icon="download" tint={c.primaryText} label="Downloads" value={String(dlCount)} onPress={() => router.navigate('/library?tab=notes')} last /> : null}
+        <Item icon="bookmark" tint={c.orangeText} label="Saved" value={String(savedCount)} onPress={() => router.push('/saved')} last={!showDownloads} />
+        {showDownloads ? <Item icon="download" tint={c.primaryText} label="Downloads" value={String(dlCount)} onPress={() => router.navigate('/courses?tab=notes')} last /> : null}
       </Group>
 
       {/* Account */}

@@ -12,7 +12,7 @@ import { brand, dark, font } from '@/theme/tokens';
 
 const TABS: { name: string; label: string; icon: IconName }[] = [
   { name: 'home', label: 'Route', icon: 'navigation' },
-  { name: 'library', label: 'Library', icon: 'book-open' },
+  { name: 'courses', label: 'Courses', icon: 'book-open' },
   { name: 'reels', label: 'Reels', icon: 'film' },
   { name: 'settings', label: 'Me', icon: 'user' },
 ];
@@ -54,7 +54,7 @@ function TabBar({ state, navigation }: BarProps) {
       {item(TABS[0])}
       {item(TABS[1])}
       <Pressable
-        onPress={() => (practice ? router.push(`/exercise/${practice.id}`) : router.navigate('/library'))}
+        onPress={() => (practice ? router.push(`/exercise/${practice.id}`) : router.navigate('/courses'))}
         accessibilityRole="button"
         accessibilityLabel={practice ? `Practise: ${practice.title}` : 'Practise'}
         style={{ flex: 1, alignItems: 'center', paddingTop: 4, gap: 2 }}
@@ -80,6 +80,8 @@ export default function TabsLayout() {
       {TABS.map((t) => (
         <Tabs.Screen key={t.name} name={t.name} options={{ title: t.label }} />
       ))}
+      {/* Old /library links redirect to Courses; the screen is not a tab of its own. */}
+      <Tabs.Screen name="library" options={{ href: null }} />
     </Tabs>
   );
 }

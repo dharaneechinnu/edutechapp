@@ -32,7 +32,7 @@ const BANNER_MS = 6000;
 const RANK: Record<MessageTrigger, number> = { course_done: 6, streak: 5, practice_done: 4, lesson_done: 3, screen: 2, app_open: 1 };
 // App routes → screen keys the CMS offers.
 const SCREEN_OF = (path: string) =>
-  path === '/home' ? 'home' : path === '/library' ? 'library' : path === '/reels' ? 'reels' : path === '/settings' ? 'settings' : path === '/notifications' ? 'notifications' : path.startsWith('/exercise') ? 'practice' : null;
+  path === '/home' ? 'home' : path === '/courses' || path === '/library' ? 'library' : path === '/reels' ? 'reels' : path === '/settings' ? 'settings' : path === '/notifications' ? 'notifications' : path.startsWith('/exercise') ? 'practice' : null;
 const MAIN = new Set(['home', 'library', 'reels', 'settings']);
 
 const tone = (m: InAppMessage, c: Palette) =>

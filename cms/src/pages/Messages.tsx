@@ -31,7 +31,7 @@ const STATUS: Record<InAppMessage['status'], [string, string]> = { live: ['Live'
 const PLATFORMS = ['android', 'ios', 'web']
 const PLATFORM_LABEL: Record<string, string> = { android: 'Android', ios: 'iOS', web: 'Web' }
 const EN = 'en'
-const APP_PAGES: [string, string][] = [['/home', 'Home'], ['/library', 'Library'], ['/reels', 'Reels'], ['/streak', 'Streak'], ['/notifications', 'Notifications'], ['/search', 'Search'], ['/settings', 'Settings']]
+const APP_PAGES: [string, string][] = [['/home', 'Home'], ['/library', 'Courses'], ['/reels', 'Reels'], ['/streak', 'Streak'], ['/notifications', 'Notifications'], ['/search', 'Search'], ['/settings', 'Settings']]
 const TEXT_KEYS: (keyof MessageText)[] = ['title', 'body', 'button_label', 'dismiss_label']
 
 const blank: Partial<InAppMessage> = {

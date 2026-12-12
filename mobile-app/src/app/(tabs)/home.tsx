@@ -21,7 +21,7 @@ function stopsOf(course: Course) {
 
 export default function Home() {
   const { colors: c, state } = useApp();
-  const { courses, notes, exercises, notifications, source, refreshing, refresh } = useContent();
+  const { courses, notes, exercises, notifications, source, refreshing, refresh, flag } = useContent();
   const insets = useSafeAreaInsets();
   const streak = useStreak();
   const { wide, cols } = useLayout();
@@ -68,7 +68,8 @@ export default function Home() {
 
   // Today's ticket: the lesson above, one practice set and one quick read.
   const practice = exercises.find((e) => e.status !== 'Done') ?? exercises[0];
-  const reading = notes.find((n) => !state.notesRead[n.id]) ?? notes[0];
+  // The "read a note" step only exists while the Notes flag is on; notes inside courses still open from their lessons.
+  const reading = flag('notes', false) ? (notes.find((n) => !state.notesRead[n.id]) ?? notes[0]) : undefined;
   const punches: { key: string; label: string; done: boolean }[] = [];
   if (focus && next && now?.number) punches.push({ key: 'lesson', label: `${lessonVerb[next.type]}: ${next.title}`, done: next.state === 'done' });
   if (practice) punches.push({ key: 'practise', label: `Practise: ${practice.title}`, done: !!state.practisedToday });
@@ -121,7 +122,7 @@ export default function Home() {
         ) : (
           <View style={{ marginTop: 18, gap: 12 }}>
             <Txt variant="body" muted>No route yet. Choose a course and today&apos;s first stop will light up here.</Txt>
-            <Button label="Browse courses" icon="book-open" onPress={() => router.navigate('/library')} />
+            <Button label="Browse courses" icon="book-open" onPress={() => router.navigate('/courses')} />
           </View>
         )}
 
@@ -154,7 +155,7 @@ export default function Home() {
         {/* This week: no chart until there is real activity to draw. */}
         <Row style={{ marginTop: 14, justifyContent: 'space-between' }}>
           <Txt variant="small" muted style={{ flex: 1 }}>Your week chart appears after your first lesson.</Txt>
-          <Pressable onPress={() => router.navigate('/library?tab=activity')} hitSlop={10} accessibilityRole="button" accessibilityLabel={`${state.xp} XP, open activity`} style={{ minHeight: 44, justifyContent: 'center' }}>
+          <Pressable onPress={() => router.push('/streak')} hitSlop={10} accessibilityRole="button" accessibilityLabel={`${state.xp} XP, open activity`} style={{ minHeight: 44, justifyContent: 'center' }}>
             <Txt variant="title" color={c.primaryText} style={{ fontSize: 14 }}>{state.xp} XP</Txt>
           </Pressable>
         </Row>
@@ -162,7 +163,7 @@ export default function Home() {
         {/* Other routes */}
         {others.length ? (
           <>
-            <SectionHeader title="Your other routes" action="All courses" onAction={() => router.navigate('/library')} />
+            <SectionHeader title="Your other routes" action="All courses" onAction={() => router.navigate('/courses')} />
             <View style={{ borderTopWidth: 1, borderTopColor: c.lineSoft }}>
               {others.map((course) => {
                 const t = ticketFor(course.tag);

@@ -10,8 +10,10 @@ import { useContent } from '@/store/ContentStore';
 export function screenOf(path: string): { key: string | null; context: MentorContext } {
   const [, first, id] = path.split('/');
   switch (first) {
+    case 'courses':
+      // The CMS still calls this screen "library" (its mentor screen list), so the key stays.
+      return { key: 'library', context: { screen: 'library' } };
     case 'home':
-    case 'library':
     case 'settings':
     case 'search':
     case 'streak':

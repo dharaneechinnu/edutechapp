@@ -14,7 +14,7 @@ CMS → **In-app messages** → **New message**. The phone preview on the right 
 | Setting | Choices |
 | --- | --- |
 | Style | **Popup** (card in the middle), **Banner** (slim card at the top, hides after 6 s), **Full page** (covers the screen, like a "course finished" page) |
-| When | App opens · a screen opens (Home, Library, Reels, Practise, Settings, Notifications) · a lesson is finished · a course is finished (one course or any) · a practice is finished · the streak reaches N days |
+| When | App opens · a screen opens (Home, Courses, Reels, Practise, Settings, Notifications) · a lesson is finished · a course is finished (one course or any) · a practice is finished · the streak reaches N days |
 | Text | Title, message, button, close button. English is required. Tamil is optional, and any empty field shows English |
 | Button goes to | An app page (`/reels`, `/course/cpp`, `/exercise/sql`, `/streak`…) picked from a list, or an `https://` link. App pages that don't exist are refused |
 | Look | Icon or picture, and colour (blue, green, orange, purple) |

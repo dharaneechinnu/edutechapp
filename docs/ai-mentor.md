@@ -4,7 +4,7 @@ A coding mentor learners can open from anywhere in the app. They ask about a les
 
 ## Product decisions
 
-- **Floating button, bottom-right, on these screens:** Home, Library, Settings, a course, notes, the video player, Search, Streak, Notifications and Certificates. The CMS can narrow this list.
+- **Floating button, bottom-right, on these screens:** Home, Courses, Settings, a course, notes, the video player, Search, Streak, Notifications and Certificates. The CMS can narrow this list.
   - It sits above the tab bar, and above the action bar on course and note screens.
 - **Hidden where it would get in the way or help cheat:**
   - Reels: it would cover the like/comment/share rail.
