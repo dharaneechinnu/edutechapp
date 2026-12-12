@@ -26,14 +26,15 @@ From **1024px** wide:
 
 | Area | Phone | Laptop and desktop |
 | --- | --- | --- |
-| Navigation | Bottom tab bar with the centre Practise button | **Sidebar** with Practise now, Learn (Home, Library, Reels, Cohorts, Certificates), Ask AI mentor, Notifications (with badge), Settings, and your streak and XP. From 1280px it shows labels; between 1024 and 1279px it is an icon rail with tooltips |
+| Navigation | Bottom tab bar with the centre Practise button | **Sidebar** with Practise now, Learn (Home, Courses, Reels, Cohorts, Certificates), Ask AI mentor, Notifications (with badge), Settings, and your streak and XP. From 1280px it shows labels; between 1024 and 1279px it is an icon rail with tooltips |
 | Page width | Full width | Centred reading column (1120px) |
 | Home | One column | Dashboard: plan and weekly chart on the left, courses in progress on the right, recommended courses in a 3–4 column grid |
 | Course | Bottom "Continue" bar, About tab | Lessons on the left, a sticky panel on the right with Up next, the Continue button and "You will learn" |
 | Video player | Full-width video | Centred video card, capped at 60% of the window height so lesson details stay visible |
 | Reels | Full screen | Phone-shaped 9:16 feed in the middle of a dark backdrop, like short-video sites on desktop |
 | Notes, search, AI mentor, practice | Full width | Centred column (820–960px) |
-| Library | Stacked lists | Videos, notes, saved items and activities in 2–3 column grids; reels in 5–6 columns |
+| Courses | Stacked list | Courses in 2–3 columns. Videos, documents, quizzes and activities are lessons inside each course. Notes get their own tab when the `notes` flag is on |
+| Saved | Stacked list (Settings › Saved) | Saved courses, videos, notes and reels |
 | Settings, notifications, privacy, streak, cohorts, a cohort, certificates | Full width | Narrow 760px column, the comfortable width for lists and forms |
 | Sign in, OTP, onboarding | Logo, code card and form | Split screen: an ink panel on the left (headline, a code card, the tracks), the form in a 440px column on the right. Type or paste the OTP on the keyboard; the on-screen keypad is for touch screens only |
 | Bottom sheets | Slide up from the bottom | Centred dialogs (max 520px) |
@@ -53,14 +54,14 @@ Sign-in, onboarding, practice and results have no sidebar, so learners can focus
 | --- | --- |
 | `/` or `Ctrl K` / `⌘ K` | Search |
 | `g` then `h` | Home |
-| `g` then `l` | Library |
+| `g` then `c` | Courses |
 | `g` then `r` | Reels |
 
 - Slim scrollbars, no grey tap flash on mobile browsers, and reduced motion when the OS asks for it.
 
 ### Install as an app (PWA)
 
-The site ships a web app manifest (`mobile-app/public/manifest.webmanifest`) and icons (`mobile-app/public/icons/`). Learners can choose **Install app** in Chrome or Edge on desktop, or **Add to Home Screen** on phones. It then opens in its own window with the Curiomate icon. The manifest also adds shortcuts to Continue learning, Library and Ask the AI mentor.
+The site ships a web app manifest (`mobile-app/public/manifest.webmanifest`) and icons (`mobile-app/public/icons/`). Learners can choose **Install app** in Chrome or Edge on desktop, or **Add to Home Screen** on phones. It then opens in its own window with the Curiomate icon. The manifest also adds shortcuts to Continue learning, Courses and Ask the AI mentor.
 
 There is no service worker yet, so the web app needs a connection. Offline downloads remain a mobile feature.
 

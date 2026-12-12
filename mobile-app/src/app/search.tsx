@@ -12,9 +12,13 @@ import { font } from '@/theme/tokens';
 type Hit = { key: string; kind: string; title: string; sub: string; image?: ImageSourcePropType; icon: IconName; go: () => void };
 const POPULAR = ['Pointers', 'SQL', 'pandas', 'React', 'Big-O', 'LLM'];
 
+// A stable empty list, so the search results aren't rebuilt on every render while the Notes flag is off.
+const NO_NOTES: typeof import('@/data/content').notes = [];
+
 export default function Search() {
   const { colors: c } = useApp();
-  const { courses, exercises, notes, reels, videos, coverOf } = useContent();
+  const { courses, exercises, notes: allNotes, reels, videos, coverOf, flag } = useContent();
+  const notes = flag('notes', false) ? allNotes : NO_NOTES;
   const insets = useSafeAreaInsets();
   const [q, setQ] = useState('');
 
@@ -42,7 +46,7 @@ export default function Search() {
             value={q}
             onChangeText={setQ}
             autoFocus
-            placeholder="Courses, videos, notes…"
+            placeholder={flag('notes', false) ? 'Courses, videos, notes…' : 'Courses, videos, reels…'}
             placeholderTextColor={c.dim}
             returnKeyType="search"
             accessibilityLabel="Search"

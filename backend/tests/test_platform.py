@@ -331,3 +331,28 @@ class LanguageTests(Base):
         self.assertEqual(self.course(APIClient().get("/api/bootstrap/?lang=hi").data)["title"], "C++ & DSA Foundations")
         en = self.c.get("/api/cms/languages/").data[0]
         self.assertEqual(self.c.patch(f"/api/cms/languages/{en['id']}/", {"is_active": False}, format="json").status_code, 400)
+
+
+class NotesFlagTests(Base):
+    """The standalone Notes list is behind the `notes` flag, which starts switched off."""
+
+    def test_notes_flag_exists_and_is_off_for_everyone(self):
+        flag = FeatureFlag.objects.get(key="notes")
+        self.assertFalse(flag.enabled)
+        self.assertFalse(self.c.get("/api/flags/?platform=web").data["flags"]["notes"])
+        self.assertFalse(self.c.get("/api/flags/?platform=android").data["flags"]["notes"])
+
+    def test_switching_it_on_reaches_the_app(self):
+        FeatureFlag.objects.filter(key="notes").update(enabled=True)
+        self.assertTrue(self.c.get("/api/flags/?platform=web").data["flags"]["notes"])
+
+    def test_the_migration_keeps_a_flag_staff_already_made(self):
+        import importlib
+
+        FeatureFlag.objects.filter(key="notes").update(enabled=True, name="My notes")
+        from django.apps import apps
+
+        importlib.import_module("flags.migrations.0002_notes_flag").add(apps, None)
+        kept = FeatureFlag.objects.get(key="notes")
+        self.assertTrue(kept.enabled)
+        self.assertEqual(kept.name, "My notes")

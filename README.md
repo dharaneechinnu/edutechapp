@@ -91,8 +91,9 @@ cd backend && python manage.py test tests            # API
 | --- | --- |
 | Sign in | Splash, mobile number, OTP (no registration) |
 | Onboarding | Name, stage, interests, daily goal and reminder, then plan ready |
-| Tabs | Home, Library, Practise (centre button), Reels, Settings |
-| Library | Video, Notes (offline download), Reels, My List, Activity (exercises, flashcard) |
+| Tabs | Home, Courses, Practise (centre button), Reels, Settings |
+| Courses | The list of courses. Each course holds its own videos, documents, quizzes and interactive activities. A Notes tab appears when the `notes` flag is on |
+| Settings | Profile, theme, cohorts, certificates, Saved (bookmarked courses, videos, notes and reels) |
 | Learning | Course, video player, note reader (code samples), exercise (MCQ, fill in the code, true/false), result |
 | More | Notifications, Streak, Privacy, Search |
 

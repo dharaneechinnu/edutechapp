@@ -15,8 +15,8 @@ const LINKS = [
   { value: '/reels', label: 'Reels' },
   { value: '/streak', label: 'Streak' },
   { value: '/exercise/cpp', label: 'Practice' },
-  { value: '/library?tab=video', label: 'Library · Videos' },
-  { value: '/library?tab=notes', label: 'Library · Notes' },
+  { value: '/library', label: 'Courses' },
+  { value: '/library?tab=notes', label: 'Courses · Notes (needs the Notes flag on)' },
 ]
 
 export default function Notifications() {

@@ -10,7 +10,7 @@ const typing = (t: EventTarget | null) => {
 /**
  * Keyboard shortcuts on the web, like most learning sites:
  *   /  or  Ctrl/⌘ K   search
- *   g h · g l · g r   go to Home, Library, Reels
+ *   g h · g c · g r   go to Home, Courses, Reels
  * Ignored while typing in a field, and never registered on native.
  */
 export function useWebShortcuts(enabled: boolean) {
@@ -30,7 +30,7 @@ export function useWebShortcuts(enabled: boolean) {
       } else if (e.key === 'g') {
         lastG = Date.now();
       } else if (Date.now() - lastG < 900) {
-        const to = { h: '/home', l: '/library', r: '/reels' }[e.key];
+        const to = { h: '/home', c: '/courses', r: '/reels' }[e.key];
         lastG = 0;
         if (to) router.navigate(to);
       }

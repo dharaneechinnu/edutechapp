@@ -51,6 +51,7 @@ FLAGS = [
     ("offline_downloads", "Offline downloads", "Download notes and videos", True, "everyone", 100, ["android", "ios"]),
     ("streak_freeze", "Streak freeze", "Protect one missed day", True, "learners", 100, []),
     ("new_practice_ui", "New practice screen", "Trial of a new practice layout", False, "everyone", 20, []),
+    ("notes", "Notes", "Notes list under Courses, the Notes step on Home and notes in Search", False, "everyone", 100, []),
 ]
 DEMO_ACCOUNTS = [
     ("9000000001", "Demo Learner", "demo@curiomate.app", "fixed", "Team demos"),
