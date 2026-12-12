@@ -3,7 +3,9 @@ from datetime import timedelta
 from django.db.models import Avg, Count, ExpressionWrapper, F, FloatField, IntegerField, OuterRef, Q, Subquery
 from django.db.models.functions import Coalesce, TruncDate
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from rest_framework import mixins, parsers, viewsets
+from rest_framework.exceptions import APIException
 from rest_framework.decorators import action
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
@@ -49,7 +51,38 @@ class Pages(PageNumberPagination):
 
 # ---------- content ----------
 
-class CourseViewSet(Staff, viewsets.ModelViewSet):
+class StaleCopy(APIException):
+    status_code = 409
+    default_detail = "Someone else saved this while you had it open. Reload to see their changes, then make your edit again."
+    default_code = "stale"
+
+
+class Audited:
+    """For content that staff create and edit: remember who made and last changed it, start new items as drafts,
+    and refuse a save made from an out-of-date copy.
+
+    The edit form sends back the `updated` time it was opened with. If the item was saved by someone else since,
+    the save is refused (409) instead of silently overwriting their work. A course save replaces its whole list of
+    sections and lessons, so a stale copy would delete lessons another editor just added, with learners' progress.
+    A caller that sends no `updated` is not checked, so scripts and older screens keep working.
+    """
+
+    def _check_fresh(self, instance):
+        sent = self.request.data.get("updated") if hasattr(self.request.data, "get") else None
+        opened = parse_datetime(str(sent)) if sent else None
+        if opened and instance.updated and abs((instance.updated - opened).total_seconds()) > 0.001:
+            raise StaleCopy()
+
+    def perform_create(self, serializer):
+        extra = {} if "is_published" in self.request.data else {"is_published": False}  # a new item is a draft until someone publishes it
+        serializer.save(created_by=self.request.user, updated_by=self.request.user, **extra)
+
+    def perform_update(self, serializer):
+        self._check_fresh(serializer.instance)
+        serializer.save(updated_by=self.request.user)
+
+
+class CourseViewSet(Audited, Staff, viewsets.ModelViewSet):
     serializer_class = s.CourseCms
     parser_classes = [ObjectJSONParser, parsers.MultiPartParser, parsers.FormParser]
     search_fields = ["title", "tag"]
@@ -86,7 +119,7 @@ class CourseViewSet(Staff, viewsets.ModelViewSet):
         return Response({"order": slugs})
 
 
-class ReelViewSet(Staff, viewsets.ModelViewSet):
+class ReelViewSet(Audited, Staff, viewsets.ModelViewSet):
     serializer_class = s.ReelCms
     filterset_fields = ["course__slug", "is_published"]
 
@@ -182,7 +215,7 @@ class ReelViewSet(Staff, viewsets.ModelViewSet):
         return resp
 
 
-class ExerciseViewSet(Staff, viewsets.ModelViewSet):
+class ExerciseViewSet(Audited, Staff, viewsets.ModelViewSet):
     serializer_class = s.ExerciseCms
 
     def get_queryset(self):
@@ -198,7 +231,7 @@ class ExerciseViewSet(Staff, viewsets.ModelViewSet):
         return qs.filter(title__icontains=q) if q else qs
 
 
-class VideoViewSet(Staff, viewsets.ModelViewSet):
+class VideoViewSet(Audited, Staff, viewsets.ModelViewSet):
     serializer_class = s.VideoCms
     filterset_fields = ["course__slug"]
 
@@ -210,7 +243,7 @@ class VideoViewSet(Staff, viewsets.ModelViewSet):
         )
 
 
-class NoteViewSet(Staff, viewsets.ModelViewSet):
+class NoteViewSet(Audited, Staff, viewsets.ModelViewSet):
     serializer_class = s.NoteCms
     filterset_fields = ["course__slug"]
 

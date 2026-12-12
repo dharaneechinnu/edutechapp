@@ -78,7 +78,8 @@ class Command(BaseCommand):
             raise CommandError("seed_demo adds demo logins with known codes. Don't run it on production (or pass --allow-production).")
         data = json.loads((SEED / "content.json").read_text(encoding="utf8"))
         if opts["reset"]:
-            for m in (Notification, Reel, ExerciseSet, Note, Video, Course):
+            # The course goes first: its lessons are what stop a video, note or practice set from being deleted.
+            for m in (Notification, Course, Reel, ExerciseSet, Note, Video):
                 m.objects.all().delete()
             User.objects.filter(is_staff=False, phone__startswith=SAMPLE_PREFIX).delete()
             User.objects.filter(is_demo=True).delete()

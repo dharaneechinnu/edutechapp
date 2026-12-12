@@ -80,6 +80,50 @@ def write_translations(model, owner_field, owner, data, fields):
             model.objects.update_or_create(**{owner_field: owner, "language": langs[code]}, defaults={f: values.get(f, [] if f in LIST_FIELDS else "") for f in fields})
 
 
+AUDIT_FIELDS = ["uid", "updated", "created_by_name", "updated_by_name"]
+
+_POINTER = {"video": "video", "doc": "note", "activity": "exercise"}
+
+
+def _problem(where: str, title: str, kind: str, target) -> str | None:
+    if target is None:
+        return f"{where} “{title or 'Untitled'}” doesn't open any {'video' if kind == 'video' else 'note' if kind == 'doc' else 'activity'} yet."
+    if not target.is_published:
+        return f"{where} “{title or 'Untitled'}” opens “{target.title}”, which is still a draft."
+    return None
+
+
+def publish_problems(modules) -> list[str]:
+    """What stops this list of sections (as sent by the editor) from going live."""
+    out = []
+    for mi, m in enumerate(modules):
+        for li, l in enumerate(m.get("lessons", [])):
+            found = _problem(f"Section {mi + 1}, lesson {li + 1}", l.get("title"), l.get("type", "video"), l.get(_POINTER.get(l.get("type", "video"), "video")))
+            if found:
+                out.append(found)
+    return out
+
+
+def publish_problems_saved(course) -> list[str]:
+    """The same check on a course already in the database (when only the Live switch was flipped)."""
+    out = []
+    if course is None:
+        return out
+    for mi, m in enumerate(course.modules.prefetch_related("lessons__video", "lessons__note", "lessons__exercise")):
+        for li, l in enumerate(m.lessons.all()):
+            found = _problem(f"Section {mi + 1}, lesson {li + 1}", l.title, l.type, getattr(l, _POINTER.get(l.type, "video")))
+            if found:
+                out.append(found)
+    return out
+
+
+class WhoChanged(serializers.Serializer):
+    """Read-only names of who created and last changed an item, for the editor's details panel."""
+
+    created_by_name = serializers.CharField(source="created_by.name", read_only=True, default=None)
+    updated_by_name = serializers.CharField(source="updated_by.name", read_only=True, default=None)
+
+
 class LessonCms(serializers.ModelSerializer):
     id = serializers.IntegerField(required=False)
     translations = Translations(["title", "meta"])
@@ -91,7 +135,8 @@ class LessonCms(serializers.ModelSerializer):
 
     class Meta:
         model = Lesson
-        fields = ["id", "title", "type", "meta", "video", "note", "exercise", "available_from", "required_lesson", "required_min_score", "translations"]
+        fields = ["id", "uid", "title", "type", "meta", "video", "note", "exercise", "available_from", "required_lesson", "required_min_score", "translations"]
+        read_only_fields = ["uid"]
         extra_kwargs = {"title": {"error_messages": ENGLISH_REQUIRED}, "required_min_score": {"min_value": 0, "max_value": 100}}
 
     def to_representation(self, obj):
@@ -105,14 +150,15 @@ class ModuleCms(serializers.ModelSerializer):
 
     class Meta:
         model = Module
-        fields = ["id", "title", "available_from", "lessons", "translations"]
+        fields = ["id", "uid", "title", "available_from", "lessons", "translations"]
+        read_only_fields = ["uid"]
         extra_kwargs = {"title": {"error_messages": ENGLISH_REQUIRED}}
 
     def to_representation(self, obj):
         return {**super().to_representation(obj), "translations": read_translations(obj, ["title"])}
 
 
-class CourseCms(serializers.ModelSerializer):
+class CourseCms(WhoChanged, serializers.ModelSerializer):
     modules = ModuleCms(many=True, required=False)
     stats = serializers.SerializerMethodField()
     remove_cover = serializers.BooleanField(write_only=True, required=False)
@@ -123,7 +169,7 @@ class CourseCms(serializers.ModelSerializer):
         model = Course
         fields = [
             "id", "slug", "title", "tag", "level", "hours", "cover", "remove_cover", "outcomes", "ideas",
-            "code_file", "code_lines", "unlock_mode", "is_published", "order", "modules", "stats", "updated", "translations", "languages",
+            "code_file", "code_lines", "unlock_mode", "is_published", "order", "modules", "stats", "translations", "languages", *AUDIT_FIELDS,
         ]
         read_only_fields = ["updated"]
         extra_kwargs = {"title": {"error_messages": ENGLISH_REQUIRED}, "tag": {"error_messages": ENGLISH_REQUIRED}}
@@ -149,6 +195,16 @@ class CourseCms(serializers.ModelSerializer):
             "comments": getattr(c, "n_comments", None),
             "learners": getattr(c, "n_learners", None),
         }
+
+    def validate(self, data):
+        """Going live needs every lesson to open something that learners can see."""
+        was_live = bool(self.instance and self.instance.is_published)
+        if data.get("is_published") and not was_live:
+            problems = publish_problems(data["modules"]) if "modules" in data else publish_problems_saved(self.instance)
+            if problems:
+                more = f" (and {len(problems) - 3} more)" if len(problems) > 3 else ""
+                raise serializers.ValidationError({"is_published": "This course can't go live yet. " + " ".join(problems[:3]) + more})
+        return data
 
     def to_internal_value(self, data):
         # Multipart forms send JSON fields as strings.
@@ -294,7 +350,7 @@ class TranslatedCms:
         return obj
 
 
-class ReelCms(TranslatedCms, serializers.ModelSerializer):
+class ReelCms(WhoChanged, TranslatedCms, serializers.ModelSerializer):
     tr_model, tr_owner, tr_fields = ReelTranslation, "reel", REEL_TEXT
     translations = Translations(REEL_TEXT)
     course = SlugRef(Course)
@@ -306,9 +362,9 @@ class ReelCms(TranslatedCms, serializers.ModelSerializer):
         model = Reel
         fields = [
             "id", "slug", "course", "course_title", "cover", "topic", "title", "description", "duration", "video_url",
-            "quiz_question", "quiz_options", "quiz_answer", "quiz_why", "is_published", "stats", "created", "translations",
+            "quiz_question", "quiz_options", "quiz_answer", "quiz_why", "is_published", "stats", "created", "translations", *AUDIT_FIELDS,
         ]
-        read_only_fields = ["created"]
+        read_only_fields = ["created", "updated"]
 
     def get_cover(self, r):
         req = self.context.get("request")
@@ -354,7 +410,7 @@ class QuestionCms(serializers.ModelSerializer):
         return q
 
 
-class ExerciseCms(serializers.ModelSerializer):
+class ExerciseCms(WhoChanged, serializers.ModelSerializer):
     course = SlugRef(Course, required=False, allow_null=True)
     questions = QuestionCms(many=True, required=False)
     stats = serializers.SerializerMethodField()
@@ -362,7 +418,7 @@ class ExerciseCms(serializers.ModelSerializer):
 
     class Meta:
         model = ExerciseSet
-        fields = ["id", "slug", "title", "type", "meta", "xp", "course", "is_published", "order", "questions", "stats", "bundle", "updated"]
+        fields = ["id", "slug", "title", "type", "meta", "xp", "course", "is_published", "order", "questions", "stats", "bundle", *AUDIT_FIELDS]
         read_only_fields = ["updated"]
 
     def get_bundle(self, e):
@@ -380,6 +436,10 @@ class ExerciseCms(serializers.ModelSerializer):
 
     def validate(self, data):
         kind = data.get("type", getattr(self.instance, "type", "quiz"))
+        inst = self.instance
+        # An existing interactive activity can't be shown to learners until its files are uploaded.
+        if kind == "web" and inst is not None and data.get("is_published", inst.is_published) and not hasattr(inst, "bundle"):
+            raise serializers.ValidationError({"is_published": "Add this activity's files before showing it to learners."})
         if kind == "web":
             data["questions"] = []  # an Interactive activity is its own files, no questions
         elif "questions" in data or not self.instance:
@@ -406,7 +466,7 @@ class ExerciseCms(serializers.ModelSerializer):
 
 # ---------- videos, notes, notifications ----------
 
-class VideoCms(TranslatedCms, serializers.ModelSerializer):
+class VideoCms(WhoChanged, TranslatedCms, serializers.ModelSerializer):
     tr_model, tr_owner, tr_fields = VideoTranslation, "video", VIDEO_TEXT
     translations = Translations(VIDEO_TEXT)
     course = SlugRef(Course)
@@ -416,16 +476,18 @@ class VideoCms(TranslatedCms, serializers.ModelSerializer):
 
     class Meta:
         model = Video
-        fields = ["id", "slug", "course", "course_title", "title", "duration", "video_url", "is_published", "order", "views", "completed", "translations"]
+        fields = ["id", "slug", "course", "course_title", "title", "duration", "video_url", "is_published", "order", "views", "completed", "translations", *AUDIT_FIELDS]
+        read_only_fields = ["updated"]
 
 
-class NoteCms(serializers.ModelSerializer):
+class NoteCms(WhoChanged, serializers.ModelSerializer):
     course = SlugRef(Course, required=False, allow_null=True)
     reads = serializers.IntegerField(source="n_reads", read_only=True, default=0)
 
     class Meta:
         model = Note
-        fields = ["id", "slug", "course", "title", "kind", "meta", "read_time", "tint", "sections", "takeaway", "ai", "is_published", "order", "reads"]
+        fields = ["id", "slug", "course", "title", "kind", "meta", "read_time", "tint", "sections", "takeaway", "ai", "is_published", "order", "reads", *AUDIT_FIELDS]
+        read_only_fields = ["updated"]
 
 
 class NotificationCms(serializers.ModelSerializer):

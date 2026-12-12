@@ -1,5 +1,13 @@
-"""Learning content managed in the CMS. Every item has a short `slug` the app uses as its id."""
+"""Learning content managed in the CMS.
 
+Every item has two names: a short `slug` the app uses in links, and a `uid` (a UUID) that is its permanent
+reference. The slug is for people and URLs; the uid never changes and means the same thing in every environment
+an item is copied to, so use it when one system needs to point at an item in another.
+"""
+
+import uuid
+
+from django.conf import settings
 from django.db import models
 
 
@@ -9,11 +17,14 @@ class Published(models.QuerySet):
 
 
 class Base(models.Model):
+    uid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, help_text="Permanent reference. Never changes")
     slug = models.SlugField(max_length=40, unique=True)
     is_published = models.BooleanField(default=True)
     order = models.PositiveIntegerField(default=0)
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+", editable=False)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+", editable=False)
 
     objects = Published.as_manager()
 
@@ -45,6 +56,7 @@ class Course(Base):
 
 
 class Module(models.Model):
+    uid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, help_text="Permanent reference. Never changes")
     course = models.ForeignKey(Course, related_name="modules", on_delete=models.CASCADE)
     title = models.CharField(max_length=80)
     order = models.PositiveIntegerField(default=0)
@@ -60,15 +72,18 @@ class Module(models.Model):
 class Lesson(models.Model):
     TYPES = [("video", "Video"), ("doc", "Notes"), ("activity", "Activity")]
 
+    uid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, help_text="Permanent reference. Never changes")
     module = models.ForeignKey(Module, related_name="lessons", on_delete=models.CASCADE)
     title = models.CharField(max_length=80)
     type = models.CharField(max_length=10, choices=TYPES, default="video")
     meta = models.CharField(max_length=40, blank=True, help_text="e.g. 6 min or 3 pages")
     order = models.PositiveIntegerField(default=0)
-    # What the lesson opens. Set the one that matches `type`.
-    video = models.ForeignKey("Video", null=True, blank=True, related_name="lessons", on_delete=models.SET_NULL)
-    note = models.ForeignKey("Note", null=True, blank=True, related_name="lessons", on_delete=models.SET_NULL)
-    exercise = models.ForeignKey("ExerciseSet", null=True, blank=True, related_name="lessons", on_delete=models.SET_NULL)
+    # What the lesson opens. Set the one that matches `type`. RESTRICT, not SET_NULL: deleting a video, note or
+    # practice set that a lesson still opens is refused (the CMS says which lessons), instead of silently
+    # leaving those lessons with nothing to open. Deleting the whole course is still allowed.
+    video = models.ForeignKey("Video", null=True, blank=True, related_name="lessons", on_delete=models.RESTRICT)
+    note = models.ForeignKey("Note", null=True, blank=True, related_name="lessons", on_delete=models.RESTRICT)
+    exercise = models.ForeignKey("ExerciseSet", null=True, blank=True, related_name="lessons", on_delete=models.RESTRICT)
     # Rules that keep this lesson closed (see content/unlock.py). All optional.
     available_from = models.DateTimeField(null=True, blank=True, help_text="Closed until this date and time. Empty = open now")
     required_lesson = models.ForeignKey("self", null=True, blank=True, related_name="unlocks", on_delete=models.SET_NULL, help_text="A lesson in the same course the learner must finish first")

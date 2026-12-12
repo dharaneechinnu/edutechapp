@@ -106,7 +106,8 @@ class ContentEndpointAudit(TestCase):
             self.call(self.cms, "delete", f"{base}{made.json()['id']}/")
 
     def test_cms_courses(self):
-        self.crud("courses", lambda d: {**d, "slug": "audit-copy", "title": "Audit copy"})
+        # A copy starts as a draft: the demo lessons open nothing yet, and a course can only go live once they do.
+        self.crud("courses", lambda d: {**d, "slug": "audit-copy", "title": "Audit copy", "is_published": False})
         self.report()
 
     def test_cms_reels(self):

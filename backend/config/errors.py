@@ -22,6 +22,10 @@ log = logging.getLogger("curiomate")
 def in_the_way(exc) -> str:
     """"1 cohort and 2 certificates" for the objects that stop a delete."""
     blockers = getattr(exc, "protected_objects", None) or getattr(exc, "restricted_objects", None) or []
+    lessons = [o for o in blockers if o._meta.model_name == "lesson"]
+    if lessons:  # name them: "lesson “Loops” in C++ Foundations"
+        shown = [f"“{l.title}” in {l.module.course.title}" for l in lessons[:3]]
+        return f"{len(lessons)} lesson{'' if len(lessons) == 1 else 's'} ({'; '.join(shown)}{'; …' if len(lessons) > 3 else ''})"
     counts: dict[str, int] = {}
     for obj in blockers:
         name = obj._meta.verbose_name
