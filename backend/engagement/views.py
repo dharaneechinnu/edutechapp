@@ -1,5 +1,6 @@
 from django.db import transaction
 from django.db.models import Max
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, serializers, status
 from rest_framework.pagination import PageNumberPagination
@@ -25,14 +26,15 @@ def live_reel(slug):
 # ---------- lesson order ----------
 # A lesson counts as done only when it is open: in order, past its dates, and with what it needs finished first.
 
-def unlocked(user, lesson: Lesson) -> bool:
-    """Whether the learner may open (and so finish) this lesson now. The rules are in content/unlock.py."""
-    return is_open(user, lesson)
+def unlocked(user, lesson: Lesson, course=None) -> bool:
+    """Whether the learner may open (and so finish) this lesson now. The rules are in content/unlock.py.
+    A lesson shared by several courses is open if it is open in the given course, or (none given) in any of them."""
+    return is_open(user, lesson, course)
 
 
-def complete(user, lesson: Lesson) -> bool:
+def complete(user, lesson: Lesson, course=None) -> bool:
     """Mark a lesson done if it's unlocked. Returns True when it's newly done."""
-    if LessonDone.objects.filter(user=user, lesson=lesson).exists() or not unlocked(user, lesson):
+    if LessonDone.objects.filter(user=user, lesson=lesson).exists() or not unlocked(user, lesson, course):
         return False
     _, new = LessonDone.objects.get_or_create(user=user, lesson=lesson)
     return new
@@ -230,15 +232,23 @@ class VideoProgressView(APIView):
 
 
 class LessonDoneView(APIView):
+    """POST: the learner finished this lesson. A lesson can sit in several courses; send {"course": "<slug>"} to say which
+    one they were in (otherwise the first live course that has it is used)."""
+
     def post(self, request, pk):
-        lesson = get_object_or_404(Lesson.objects.select_related("module__course"), pk=pk, module__course__is_published=True)
-        if not LessonDone.objects.filter(user=request.user, lesson=lesson).exists() and not unlocked(request.user, lesson):
+        courses = Course.objects.live().filter(modules__lessons=pk).distinct()
+        if "course" in request.data:
+            courses = courses.filter(slug=str(request.data.get("course")))
+        course = courses.first()
+        if course is None:
+            raise Http404
+        lesson = get_object_or_404(Lesson, pk=pk)
+        if not LessonDone.objects.filter(user=request.user, lesson=lesson).exists() and not unlocked(request.user, lesson, course):
             return Response({"detail": "Finish the lessons before this one first."}, status=status.HTTP_403_FORBIDDEN)
-        earned = XP_LESSON if complete(request.user, lesson) else 0
+        earned = XP_LESSON if complete(request.user, lesson, course) else 0
         request.user.mark_active(earned)
-        course = lesson.module.course
-        total = Lesson.objects.filter(module__course=course).count()
-        done = LessonDone.objects.filter(user=request.user, lesson__module__course=course).count()
+        total = Lesson.objects.filter(module__courses=course).count()
+        done = LessonDone.objects.filter(user=request.user, lesson__module__courses=course).count()
         # course_done lets the app show a "course finished" message set up in the CMS.
         return Response({
             "done": True, "xp_earned": earned, "xp": request.user.xp, "streak": request.user.streak,

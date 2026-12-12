@@ -22,6 +22,7 @@ from django.utils import timezone
 from accounts.models import User
 from content.models import (
     Course,
+    CourseSection,
     ExerciseSet,
     Lesson,
     Module,
@@ -78,8 +79,8 @@ class Command(BaseCommand):
             raise CommandError("seed_demo adds demo logins with known codes. Don't run it on production (or pass --allow-production).")
         data = json.loads((SEED / "content.json").read_text(encoding="utf8"))
         if opts["reset"]:
-            # The course goes first: its lessons are what stop a video, note or practice set from being deleted.
-            for m in (Notification, Course, Reel, ExerciseSet, Note, Video):
+            # Sections go first: their lessons are what stop a video, note or practice set from being deleted.
+            for m in (Notification, Module, Course, Reel, ExerciseSet, Note, Video):
                 m.objects.all().delete()
             User.objects.filter(is_staff=False, phone__startswith=SAMPLE_PREFIX).delete()
             User.objects.filter(is_demo=True).delete()
@@ -171,7 +172,8 @@ class Command(BaseCommand):
             course_videos = {v.title: v for v in videos.values() if v.course_id == course.id}
             notes_by_title = {n.title: n for n in notes.values()}
             for mi, m in enumerate(c["modules"]):
-                mod = Module.objects.create(course=course, title=m["title"], order=mi)
+                mod = Module.objects.create(title=m["title"])
+                CourseSection.objects.create(course=course, module=mod, order=mi)
                 for li, lesson in enumerate(m["lessons"]):
                     link = {}
                     if lesson["type"] == "video":

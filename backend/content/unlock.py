@@ -95,11 +95,17 @@ def gates_for(user, course) -> tuple[dict[int, Gate], list]:
     """Gates for a course read from the database (the lesson-done check). Also returns the sections."""
     from engagement.models import LessonDone
 
-    modules = list(course.modules.prefetch_related("lessons"))
-    done = set(LessonDone.objects.filter(user=user, lesson__module__course=course).values_list("lesson_id", flat=True))
+    modules = [p.module for p in course.course_sections.select_related("module").prefetch_related("module__lessons")]
+    # A finished lesson counts wherever it is shown: a lesson can sit in sections of several courses.
+    done = set(LessonDone.objects.filter(user=user).values_list("lesson_id", flat=True))
     return course_gates(user, course, modules, done), modules
 
 
-def is_open(user, lesson) -> bool:
-    gates, _ = gates_for(user, lesson.module.course)
-    return gates.get(lesson.id, OPEN_GATE).open
+def is_open(user, lesson, course=None) -> bool:
+    """May this learner open the lesson? Asked for one course, or (when a lesson is shared) any course that has it."""
+    from .models import Course
+
+    courses = [course] if course is not None else list(Course.objects.filter(modules=lesson.module_id).distinct())
+    if not courses:
+        return True  # in no course, nobody can reach it anyway
+    return any(gates_for(user, c)[0].get(lesson.id, OPEN_GATE).open for c in courses)

@@ -16,6 +16,7 @@ from . import staff, views
 
 router = DefaultRouter()
 router.register("courses", views.CourseViewSet, basename="cms-course")
+router.register("sections", views.SectionViewSet, basename="cms-section")
 router.register("reels", views.ReelViewSet, basename="cms-reel")
 router.register("exercises", views.ExerciseViewSet, basename="cms-exercise")
 router.register("videos", views.VideoViewSet, basename="cms-video")

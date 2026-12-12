@@ -15,10 +15,13 @@ def lesson_done(sender, instance, created, **kwargs):
         return
 
     def run():
+        from content.models import Course
+
         from .service import course_progress
 
         try:
-            course_progress(instance.user, instance.lesson.module.course)
+            for course in Course.objects.filter(modules=instance.lesson.module_id).distinct():  # a shared section counts for each course it is in
+                course_progress(instance.user, course)
         except Exception:  # a certificate problem must never undo the learner's progress
             log.exception("certificate check failed for user %s", instance.user_id)
 

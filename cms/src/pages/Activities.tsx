@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { api, type Exercise, type Options, type Question } from '../api/client'
 import { uploadBundle, type PendingBundle } from '../api/bundleUpload'
 import { BundleEditor } from '../components/BundleEditor'
-import { Confirm, Drawer, DrawerCancel, Empty, Field, FormSection, RowTools, SaveButtons, Spinner, Status, StringList, PublishPanel, SearchBox, StatusTiles, type Pager } from '../components/ui'
+import { Confirm, Drawer, DrawerCancel, Empty, Field, FormSection, RowTools, SaveButtons, Seg, Spinner, Status, StringList, PublishPanel, SearchBox, StatusTiles, type Pager } from '../components/ui'
 import { useDirtyState } from '../hooks/useDirty'
 import { move, openRow, plural, slugify, byStatus, type StatusFilter } from '../lib/utils'
 import { useToast } from '../lib/toast'
@@ -11,6 +11,8 @@ import { useCan } from '../session/useSession'
 import { useUrlState } from '../hooks/useUrlState'
 import { useData } from '../hooks/useData'
 import { PageTitle } from '../components/Layout'
+import Videos from './Videos'
+import Notes from './Notes'
 
 const TYPE_PILL = { quiz: 'purple', code: 'orange', cards: 'blue', web: 'live' } as const
 const TYPE_LABEL = { quiz: 'Quiz', code: 'Code', cards: 'Cards', web: 'Interactive' } as const
@@ -47,7 +49,7 @@ function TypePicker({ onPick, onClose }: { onPick: (t: Exercise['type']) => void
   )
 }
 
-export default function Activities() {
+function ActivityList() {
   const canWrite = useCan('content', true)
   const { data, error, reload } = useData<Exercise[]>('/cms/exercises/')
   const [status, setStatus] = useUrlState<StatusFilter>('status', 'all')
@@ -75,7 +77,7 @@ export default function Activities() {
   return (
     <>
       <div className="page-head">
-        <PageTitle>Activities</PageTitle>
+        <div />
         {canWrite ? (
         <button className="btn" onClick={() => setEditing(blank)}>
           <Plus size={17} /> New activity
@@ -448,5 +450,31 @@ function ActivityForm({
       )}
       {confirm ? <Confirm title="Delete this activity?" text="Learner results for it are removed too." onYes={remove} onNo={() => setConfirm(false)} /> : null}
     </Drawer>
+  )
+}
+
+/**
+ * Everything a lesson can open, in one place: videos, activities (quizzes, games, bundles) and notes.
+ * Each item is made once here and can then be used in any section.
+ */
+export default function Activities() {
+  const [kind, setKind] = useUrlState<'activities' | 'videos' | 'notes'>('kind', 'activities')
+  return (
+    <>
+      <PageTitle desc="Videos, activities and notes. Make each one here, then use it in any section of any course.">Activities</PageTitle>
+      <div className="list-toolbar">
+        <Seg
+          value={kind}
+          onChange={setKind}
+          label="Kind"
+          options={[
+            { value: 'activities', label: 'Activities', title: 'Quizzes, code exercises, flashcards, games and bundles' },
+            { value: 'videos', label: 'Videos' },
+            { value: 'notes', label: 'Notes' },
+          ]}
+        />
+      </div>
+      {kind === 'videos' ? <Videos embedded /> : kind === 'notes' ? <Notes embedded /> : <ActivityList />}
+    </>
   )
 }

@@ -1,6 +1,7 @@
 """CMS (staff) serializers: full editing plus engagement numbers per item."""
 
 from django.db import transaction
+from django.db.models import Q
 from rest_framework import serializers
 
 from accounts.models import User
@@ -8,6 +9,7 @@ from flags.models import FeatureFlag
 from security.models import AuthEvent
 from content.models import (
     Course,
+    CourseSection,
     CourseTranslation,
     ExerciseSet,
     Lesson,
@@ -93,27 +95,38 @@ def _problem(where: str, title: str, kind: str, target) -> str | None:
     return None
 
 
-def publish_problems(modules) -> list[str]:
-    """What stops this list of sections (as sent by the editor) from going live."""
+def _saved_section_problems(module, index: int) -> list[str]:
     out = []
-    for mi, m in enumerate(modules):
-        for li, l in enumerate(m.get("lessons", [])):
-            found = _problem(f"Section {mi + 1}, lesson {li + 1}", l.get("title"), l.get("type", "video"), l.get(_POINTER.get(l.get("type", "video"), "video")))
-            if found:
-                out.append(found)
+    for li, l in enumerate(module.lessons.select_related("video", "note", "exercise")):
+        found = _problem(f"Section {index + 1}, lesson {li + 1}", l.title, l.type, getattr(l, _POINTER.get(l.type, "video")))
+        if found:
+            out.append(found)
+    return out
+
+
+def publish_problems(sections) -> list[str]:
+    """What stops this list of sections (as the editor sent them) from going live. A section sent with its
+    lessons is checked as sent; one sent as just an id is checked as saved."""
+    out = []
+    for mi, m in enumerate(sections):
+        if "lessons" in m:
+            for li, l in enumerate(m["lessons"]):
+                found = _problem(f"Section {mi + 1}, lesson {li + 1}", l.get("title"), l.get("type", "video"), l.get(_POINTER.get(l.get("type", "video"), "video")))
+                if found:
+                    out.append(found)
+        elif m.get("id"):
+            saved = Module.objects.filter(id=m["id"]).first()
+            if saved:
+                out += _saved_section_problems(saved, mi)
     return out
 
 
 def publish_problems_saved(course) -> list[str]:
     """The same check on a course already in the database (when only the Live switch was flipped)."""
     out = []
-    if course is None:
-        return out
-    for mi, m in enumerate(course.modules.prefetch_related("lessons__video", "lessons__note", "lessons__exercise")):
-        for li, l in enumerate(m.lessons.all()):
-            found = _problem(f"Section {mi + 1}, lesson {li + 1}", l.title, l.type, getattr(l, _POINTER.get(l.type, "video")))
-            if found:
-                out.append(found)
+    if course is not None:
+        for mi, m in enumerate(course.ordered_modules()):
+            out += _saved_section_problems(m, mi)
     return out
 
 
@@ -130,7 +143,7 @@ class LessonCms(serializers.ModelSerializer):
     video = SlugRef(Video, required=False, allow_null=True)
     note = SlugRef(Note, required=False, allow_null=True)
     exercise = SlugRef(ExerciseSet, required=False, allow_null=True)
-    # The lesson to finish first. Checked against the whole course once it is saved (see _save_modules).
+    # The lesson to finish first. Checked once the section is saved (see save_prerequisites).
     required_lesson = serializers.PrimaryKeyRelatedField(queryset=Lesson.objects.all(), required=False, allow_null=True)
 
     class Meta:
@@ -144,22 +157,160 @@ class LessonCms(serializers.ModelSerializer):
 
 
 class ModuleCms(serializers.ModelSerializer):
+    """A section as the course editor sends and receives it. Sent with just an `id` it means "use this existing
+    section"; sent with `lessons` too it also updates that section's lessons; sent without an `id` it makes a new one."""
+
     id = serializers.IntegerField(required=False)
     lessons = LessonCms(many=True, required=False)
     translations = Translations(["title"])
+    courses = serializers.SerializerMethodField()
 
     class Meta:
         model = Module
-        fields = ["id", "uid", "title", "available_from", "lessons", "translations"]
+        fields = ["id", "uid", "title", "available_from", "lessons", "translations", "courses"]
         read_only_fields = ["uid"]
-        extra_kwargs = {"title": {"error_messages": ENGLISH_REQUIRED}}
+        extra_kwargs = {"title": {"required": False, "error_messages": ENGLISH_REQUIRED}}
+
+    def get_courses(self, m):
+        """Every course this section is in, so the editor can warn that a change reaches all of them."""
+        return [{"id": p.course_id, "slug": p.course.slug, "title": p.course.title} for p in m.module_courses.all()]
+
+    def validate(self, data):
+        if not data.get("id") and not str(data.get("title", "")).strip():
+            raise serializers.ValidationError({"title": "Add the English title."})
+        return data
 
     def to_representation(self, obj):
         return {**super().to_representation(obj), "translations": read_translations(obj, ["title"])}
 
 
+def _sync_lessons(mod, lessons, wants, scored):
+    """Update a section's lessons in place (keeps learner progress), add new ones, drop the ones not sent."""
+    keep = []
+    for li, l in enumerate(lessons):
+        lid = l.pop("id", None)
+        l_tr = l.pop("translations", None)
+        needs = l.pop("required_lesson", "keep")
+        les = None
+        if lid:
+            les = Lesson.objects.filter(id=lid, module=mod).first()
+            if les is None:
+                raise serializers.ValidationError({"modules": "A lesson in this section was removed by someone else. Reload and try again."})
+        if les:
+            for k, v in l.items():
+                setattr(les, k, v)
+            les.order = li
+            les.save()
+        else:
+            les = Lesson.objects.create(module=mod, order=li, **l)
+        keep.append(les.id)
+        if needs != "keep":
+            wants[les.id] = needs
+        if les.required_min_score is not None and "required_min_score" in l:
+            scored.add(les.id)
+        if l_tr is not None:
+            write_translations(LessonTranslation, "lesson", les, l_tr, ["title", "meta"])
+    mod.lessons.exclude(id__in=keep).delete()
+
+
+def sync_section(mod, item, user, wants, scored, removed):
+    """Create (mod is None) or update one section from the editor's data. Returns the section."""
+    item = dict(item)
+    lessons = item.pop("lessons", None)
+    translations = item.pop("translations", None)
+    item.pop("id", None)
+    if mod is None:
+        mod = Module.objects.create(title=item.get("title", ""), available_from=item.get("available_from"), created_by=user, updated_by=user)
+    else:
+        if item.get("title"):
+            mod.title = item["title"]
+        if "available_from" in item:
+            mod.available_from = item["available_from"]
+        mod.updated_by = user
+        mod.save()
+    if translations is not None:
+        write_translations(ModuleTranslation, "module", mod, translations, ["title"])
+    if lessons is not None:
+        before = set(mod.lessons.values_list("id", flat=True))
+        _sync_lessons(mod, lessons, wants, scored)
+        removed |= before - set(mod.lessons.values_list("id", flat=True))
+    return mod
+
+
+def save_prerequisites(module_ids, wants, scored, removed):
+    """Apply "finish this lesson first" once every lesson is saved, then check the rules make sense.
+
+    A lesson may need another lesson in its own section, or in a section that shares a course with it."""
+    shared_courses = CourseSection.objects.filter(module_id__in=module_ids).values("course_id")
+    neighbours = CourseSection.objects.filter(course_id__in=shared_courses).values("module_id")
+    lessons = {l.id: l for l in Lesson.objects.filter(Q(module_id__in=module_ids) | Q(module_id__in=neighbours))}
+    for lesson_id, needed in wants.items():
+        lesson = lessons.get(lesson_id)
+        if lesson is None:
+            continue
+        if needed is not None and needed.id in removed:
+            needed = None  # it was deleted in this same save, so the rule goes with it
+        if needed is not None and needed.id == lesson.id:
+            raise serializers.ValidationError({"modules": f"“{lesson.title}” can't need itself."})
+        if needed is not None and needed.id not in lessons:
+            raise serializers.ValidationError({"modules": f"“{lesson.title}” needs a lesson that isn't in this course. Pick one from this section or from a section that shares a course with it."})
+        lesson.required_lesson = needed
+        lesson.save(update_fields=["required_lesson"])
+    for lesson in lessons.values():
+        if lesson.required_min_score is not None and lesson.required_lesson_id is None:
+            if lesson.id in scored:
+                raise serializers.ValidationError({"modules": f"“{lesson.title}” has a minimum score but no lesson to score on. Pick the lesson it needs first."})
+            # Left over from a lesson that was deleted: the score no longer means anything.
+            lesson.required_min_score = None
+            lesson.save(update_fields=["required_min_score"])
+        seen, step = {lesson.id}, lesson.required_lesson_id
+        while step:
+            if step in seen:
+                raise serializers.ValidationError({"modules": f"“{lesson.title}” is part of a loop: these lessons wait for each other, so none could open."})
+            seen.add(step)
+            step = lessons[step].required_lesson_id if step in lessons else None
+
+
+class SectionCms(WhoChanged, ModuleCms):
+    """A section on its own (the Sections page): its lessons, and which courses use it."""
+
+    id = serializers.IntegerField(read_only=True)
+    lesson_count = serializers.SerializerMethodField()
+
+    def get_lesson_count(self, m):
+        return getattr(m, "lesson_count", None) if hasattr(m, "lesson_count") else m.lessons.count()
+
+    def validate(self, data):
+        if self.instance is None and not str(data.get("title", "")).strip():
+            raise serializers.ValidationError({"title": "Add the English title."})
+        return data
+
+    class Meta(ModuleCms.Meta):
+        fields = ["id", "uid", "title", "available_from", "lessons", "translations", "courses", "lesson_count", "updated", "created_by_name", "updated_by_name"]
+        read_only_fields = ["uid", "updated"]
+
+    def _user(self):
+        request = self.context.get("request")
+        return getattr(request, "user", None)
+
+    @transaction.atomic
+    def create(self, validated):
+        wants, scored, removed = {}, set(), set()
+        mod = sync_section(None, validated, self._user(), wants, scored, removed)
+        save_prerequisites({mod.id}, wants, scored, removed)
+        return mod
+
+    @transaction.atomic
+    def update(self, mod, validated):
+        wants, scored, removed = {}, set(), set()
+        mod = sync_section(mod, validated, self._user(), wants, scored, removed)
+        save_prerequisites({mod.id}, wants, scored, removed)
+        return mod
+
+
 class CourseCms(WhoChanged, serializers.ModelSerializer):
-    modules = ModuleCms(many=True, required=False)
+    # The course's sections in order. `modules` is what clients send and read; the model calls it ordered_modules.
+    modules = ModuleCms(many=True, required=False, source="ordered_modules")
     stats = serializers.SerializerMethodField()
     remove_cover = serializers.BooleanField(write_only=True, required=False)
     translations = Translations(["title", "tag", "outcomes", "ideas"])
@@ -179,7 +330,8 @@ class CourseCms(WhoChanged, serializers.ModelSerializer):
 
     def get_languages(self, c):
         """How much of the course each language covers: course title + every section and lesson title."""
-        texts = [c] + [m for m in c.modules.all()] + [lesson for m in c.modules.all() for lesson in m.lessons.all()]
+        mods = c.ordered_modules()
+        texts = [c] + mods + [lesson for m in mods for lesson in m.lessons.all()]
         out = {}
         for lang in Language.objects.filter(is_active=True).exclude(code=DEFAULT):
             done = sum(1 for o in texts if any(t.language_id == lang.id and t.title for t in o.translations.all()))
@@ -200,7 +352,7 @@ class CourseCms(WhoChanged, serializers.ModelSerializer):
         """Going live needs every lesson to open something that learners can see."""
         was_live = bool(self.instance and self.instance.is_published)
         if data.get("is_published") and not was_live:
-            problems = publish_problems(data["modules"]) if "modules" in data else publish_problems_saved(self.instance)
+            problems = publish_problems(data["ordered_modules"]) if "ordered_modules" in data else publish_problems_saved(self.instance)
             if problems:
                 more = f" (and {len(problems) - 3} more)" if len(problems) > 3 else ""
                 raise serializers.ValidationError({"is_published": "This course can't go live yet. " + " ".join(problems[:3]) + more})
@@ -222,7 +374,7 @@ class CourseCms(WhoChanged, serializers.ModelSerializer):
 
     @transaction.atomic
     def create(self, validated):
-        modules = validated.pop("modules", [])
+        modules = validated.pop("ordered_modules", [])
         translations = validated.pop("translations", {})
         validated.pop("remove_cover", None)
         course = super().create(validated)
@@ -232,7 +384,7 @@ class CourseCms(WhoChanged, serializers.ModelSerializer):
 
     @transaction.atomic
     def update(self, course, validated):
-        modules = validated.pop("modules", None)
+        modules = validated.pop("ordered_modules", None)
         translations = validated.pop("translations", None)
         if validated.pop("remove_cover", False):
             course.cover.delete(save=False)
@@ -244,80 +396,24 @@ class CourseCms(WhoChanged, serializers.ModelSerializer):
             self._save_modules(course, modules)
         return course
 
-    def _save_modules(self, course, modules):
-        """Update modules/lessons in place (keeps learner progress), add new ones, drop missing ones."""
-        before = set(Lesson.objects.filter(module__course=course).values_list("id", flat=True))
-        keep_modules = []
-        wants: dict[int, Lesson | None] = {}  # lesson id -> the lesson it needs first, applied once every lesson exists
-        scored: set[int] = set()  # lessons this save gave a minimum score
-        for mi, m in enumerate(modules):
-            lessons = m.pop("lessons", [])
-            m_tr = m.pop("translations", None)
-            mod = course.modules.filter(id=m.get("id")).first() if m.get("id") else None
-            if mod:
-                mod.title, mod.order = m["title"], mi
-                if "available_from" in m:
-                    mod.available_from = m["available_from"]
-                mod.save()
-            else:
-                mod = Module.objects.create(course=course, title=m["title"], order=mi, available_from=m.get("available_from"))
-            keep_modules.append(mod.id)
-            if m_tr is not None:
-                write_translations(ModuleTranslation, "module", mod, m_tr, ["title"])
-            keep_lessons = []
-            for li, l in enumerate(lessons):
-                lid = l.pop("id", None)
-                l_tr = l.pop("translations", None)
-                needs = l.pop("required_lesson", "keep")
-                les = Lesson.objects.filter(id=lid, module__course=course).first() if lid else None
-                if les:
-                    for k, v in l.items():
-                        setattr(les, k, v)
-                    les.module, les.order = mod, li
-                    les.save()
-                else:
-                    les = Lesson.objects.create(module=mod, order=li, **l)
-                keep_lessons.append(les.id)
-                if needs != "keep":
-                    wants[les.id] = needs
-                if les.required_min_score is not None and "required_min_score" in l:
-                    scored.add(les.id)
-                if l_tr is not None:
-                    write_translations(LessonTranslation, "lesson", les, l_tr, ["title", "meta"])
-            mod.lessons.exclude(id__in=keep_lessons).delete()
-        course.modules.exclude(id__in=keep_modules).delete()
-        removed = before - set(Lesson.objects.filter(module__course=course).values_list("id", flat=True))
-        self._save_prerequisites(course, wants, scored, removed)
-
-    @staticmethod
-    def _save_prerequisites(course, wants, scored, removed):
-        """Apply "finish this lesson first" once every lesson is saved, then check the rules make sense."""
-        lessons = {l.id: l for l in Lesson.objects.filter(module__course=course)}
-        for lesson_id, needed in wants.items():
-            lesson = lessons.get(lesson_id)
-            if lesson is None:
-                continue
-            if needed is not None and needed.id in removed:
-                needed = None  # it was deleted in this same save, so the rule goes with it
-            if needed is not None and needed.id == lesson.id:
-                raise serializers.ValidationError({"modules": f"“{lesson.title}” can't need itself."})
-            if needed is not None and needed.id not in lessons:
-                raise serializers.ValidationError({"modules": f"“{lesson.title}” needs a lesson that isn't in this course. Pick one from this course."})
-            lesson.required_lesson = needed
-            lesson.save(update_fields=["required_lesson"])
-        for lesson in lessons.values():
-            if lesson.required_min_score is not None and lesson.required_lesson_id is None:
-                if lesson.id in scored:
-                    raise serializers.ValidationError({"modules": f"“{lesson.title}” has a minimum score but no lesson to score on. Pick the lesson it needs first."})
-                # Left over from a lesson that was deleted: the score no longer means anything.
-                lesson.required_min_score = None
-                lesson.save(update_fields=["required_min_score"])
-            seen, step = {lesson.id}, lesson.required_lesson_id
-            while step:
-                if step in seen:
-                    raise serializers.ValidationError({"modules": f"“{lesson.title}” is part of a loop: these lessons wait for each other, so none could open."})
-                seen.add(step)
-                step = lessons[step].required_lesson_id if step in lessons else None
+    def _save_modules(self, course, items):
+        """Set which sections this course has and their order. A section sent by id is attached as it is, one sent
+        without an id is created, and one sent with `lessons` has those lessons updated too (for every course that
+        uses it). A section left out is taken out of this course, never deleted."""
+        user = getattr(self.context.get("request"), "user", None)
+        wants, scored, removed = {}, set(), set()
+        attached = []
+        for index, item in enumerate(items):
+            mod = None
+            if item.get("id"):
+                mod = Module.objects.filter(id=item["id"]).first()
+                if mod is None:
+                    raise serializers.ValidationError({"modules": f"Section {index + 1} no longer exists. Reload and try again."})
+            mod = sync_section(mod, item, user, wants, scored, removed)
+            CourseSection.objects.update_or_create(course=course, module=mod, defaults={"order": index})
+            attached.append(mod.id)
+        CourseSection.objects.filter(course=course).exclude(module_id__in=attached).delete()
+        save_prerequisites(set(attached), wants, scored, removed)
 
 
 # ---------- reels ----------

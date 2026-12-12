@@ -31,7 +31,7 @@ from accounts.roles import ADMIN, CONTENT_ADMIN, CONTENT_VIEWER, SUPER_ADMIN
 from bundles import builder
 from certificates.models import Certificate, CourseCertificate
 from cohorts.models import Cohort, CohortMember, CohortPost, CohortSession
-from content.models import Course, ExerciseSet, Lesson, Note, Notification, Reel, Video
+from content.models import Course, ExerciseSet, Lesson, Module, Note, Notification, Reel, Video
 from engagement.models import Comment
 from flags.models import FeatureFlag
 from messaging.models import Message
@@ -145,7 +145,7 @@ class StabilitySweep(TestCase):
         """(a value that exists, one that doesn't) for the route parameter that follows `segment`."""
         slug_like = converter == "slug" or name == "slug"
         rows = {
-            "courses": self.course, "reels": self.reel, "videos": self.video, "notes": self.note, "exercises": self.exercise,
+            "courses": self.course, "sections": Module.objects.first(), "reels": self.reel, "videos": self.video, "notes": self.note, "exercises": self.exercise,
             "notifications": self.note_row, "comments": self.comment, "cohorts": self.cohort, "sessions": self.session,
             "posts": self.post, "members": self.learner, "learners": self.learner, "lessons": self.lesson, "conversations": self.convo,
             "flags": FeatureFlag.objects.first(), "messages": Message.objects.first(), "certificate-rules": self.rule,

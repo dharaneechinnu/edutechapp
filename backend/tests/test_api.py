@@ -113,7 +113,7 @@ class ApiTests(TestCase):
     def test_lessons_unlock_in_order(self):
         self.login()
         course = Course.objects.filter(is_published=True, modules__lessons__isnull=False).distinct().first()
-        lessons = list(Lesson.objects.filter(module__course=course).order_by("module__order", "module_id", "order", "id"))
+        lessons = list(Lesson.objects.filter(module__courses=course).order_by("module__module_courses__order", "module_id", "order", "id"))
         first, second, third = lessons[:3]
         self.assertEqual(self.c.post(f"/api/lessons/{third.id}/done/").status_code, 403, "locked lesson")
         self.assertFalse(LessonDone.objects.filter(lesson=third).exists())
@@ -170,7 +170,7 @@ class ApiTests(TestCase):
         r = self.c.post("/api/reels/r1/quiz/", {"answer": 0}, format="json")
         self.assertEqual((r.data["correct"], r.data["xp_earned"]), (True, 5))
         self.assertEqual(self.c.post("/api/reels/r1/quiz/", {"answer": 0}, format="json").data["xp_earned"], 0)
-        first = Lesson.objects.filter(module__course__slug="cpp").order_by("module__order", "order").first()
+        first = Lesson.objects.filter(module__courses__slug="cpp").order_by("module__module_courses__order", "order").first()
         self.assertEqual(self.c.post(f"/api/lessons/{first.id}/done/").status_code, 200)
         course = next(c for c in self.c.get("/api/bootstrap/").data["courses"] if c["id"] == "cpp")
         self.assertGreater(course["done"], 0)
@@ -197,7 +197,7 @@ class ApiTests(TestCase):
         }, format="json")
         self.assertEqual(r.status_code, 201, r.data)
         course_id = r.data["id"]
-        lesson = Lesson.objects.get(module__course_id=course_id)
+        lesson = Lesson.objects.get(module__courses__id=course_id)
         learner = User.objects.create_user("9000099999")
         LessonDone.objects.create(user=learner, lesson=lesson)
         modules = r.data["modules"]

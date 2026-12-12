@@ -24,7 +24,7 @@ def in_the_way(exc) -> str:
     blockers = getattr(exc, "protected_objects", None) or getattr(exc, "restricted_objects", None) or []
     lessons = [o for o in blockers if o._meta.model_name == "lesson"]
     if lessons:  # name them: "lesson “Loops” in C++ Foundations"
-        shown = [f"“{l.title}” in {l.module.course.title}" for l in lessons[:3]]
+        shown = [f"“{l.title}” in {', '.join(c.title for c in l.module.courses.all()) or 'no course'}" for l in lessons[:3]]
         return f"{len(lessons)} lesson{'' if len(lessons) == 1 else 's'} ({'; '.join(shown)}{'; …' if len(lessons) > 3 else ''})"
     counts: dict[str, int] = {}
     for obj in blockers:

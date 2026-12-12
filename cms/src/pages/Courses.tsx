@@ -1,6 +1,6 @@
 import { ArrowUpDown, BookOpen, ChevronDown, ChevronRight, FileText, ImagePlus, Lock, PlayCircle, Plus, Zap } from 'lucide-react'
 import { Fragment, useState } from 'react'
-import { api, type Course, type Language, type LessonRow, type ModuleRow, type Options, type Tr } from '../api/client'
+import { api, type Course, type Language, type LessonRow, type ModuleRow, type Options, type SectionRow, type Tr } from '../api/client'
 import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, FormSection, RowTools, SaveButtons, Seg, Spinner, Status, StringList, PublishPanel, SearchBox, StatusTiles, type Pager } from '../components/ui'
 import { useDirtyState } from '../hooks/useDirty'
 import { byStatus, move, openRow, plural, slugify, type StatusFilter } from '../lib/utils'
@@ -367,6 +367,10 @@ function CourseForm({
   const missing = missingEnglish(c)
   const modules = c.modules ?? []
   const setModules = (m: ModuleRow[]) => set({ modules: m })
+  // Sections made elsewhere that this course could use too.
+  const { data: catalog } = useData<SectionRow[] | { results: SectionRow[] }>(c.id ? `/cms/sections/?not_in_course=${c.id}` : '/cms/sections/')
+  const spare = (Array.isArray(catalog) ? catalog : catalog?.results ?? []).filter((s) => !modules.some((m) => m.id === s.id))
+  const [picking, setPicking] = useState(false)
   const setLesson = (mi: number, li: number, patch: Partial<LessonRow>) =>
     setModules(modules.map((m, i) => (i !== mi ? m : { ...m, lessons: m.lessons.map((l, k) => (k === li ? { ...l, ...patch } : l)) })))
 
@@ -573,6 +577,11 @@ function CourseForm({
                   <input className="input grow" value={m.title} placeholder="Section title (English)" onChange={(e) => setModules(modules.map((x, i) => (i === mi ? { ...x, title: e.target.value } : x)))} aria-label="Section title" />
                 )}
                 <span className="small muted" style={{ whiteSpace: 'nowrap' }}>{plural(m.lessons.length, 'lesson')}</span>
+                {(m.courses ?? []).filter((x) => x.id !== c.id).length ? (
+                  <span className="pill" title={`Also in: ${(m.courses ?? []).filter((x) => x.id !== c.id).map((x) => x.title).join(', ')}. Changes to this section show in every course that uses it.`}>
+                    Shared · {(m.courses ?? []).length} courses
+                  </span>
+                ) : null}
                 {!other ? (
                   <button
                     type="button"
@@ -680,9 +689,26 @@ function CourseForm({
           {other ? (
             <div className="small muted">Add sections and lessons in English first, then translate them here.</div>
           ) : (
-            <button type="button" className="btn outline" style={{ alignSelf: 'flex-start' }} onClick={() => setModules([...modules, { title: `Section ${modules.length + 1}`, lessons: [] }])}>
-              <Plus size={16} /> Add section
-            </button>
+            <>
+            <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+              <button type="button" className="btn outline" onClick={() => setModules([...modules, { title: `Section ${modules.length + 1}`, lessons: [] }])}>
+                <Plus size={16} /> New section
+              </button>
+              <button type="button" className="btn outline" disabled={!spare.length} title={spare.length ? undefined : 'Every section is already in this course'} onClick={() => setPicking((v) => !v)}>
+                <BookOpen size={16} /> Use an existing section
+              </button>
+            </div>
+            {picking && spare.length ? (
+              <div className="box" role="listbox" aria-label="Existing sections">
+                {spare.map((s) => (
+                  <button key={s.id} type="button" role="option" aria-selected={false} className="row click" style={{ gap: 10, width: '100%', padding: '8px 12px', textAlign: 'left' }} onClick={() => { setModules([...modules, s]); setPicking(false) }}>
+                    <b className="grow truncate">{s.title}</b>
+                    <span className="small muted">{plural(s.lesson_count, 'lesson')}{s.courses?.length ? ` · in ${plural(s.courses.length, 'course')}` : ' · not in a course yet'}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            </>
           )}
           {!isNew ? <div className="small muted">Learner progress is kept when you rename or reorder lessons.</div> : null}
         </>
@@ -720,9 +746,9 @@ function CourseForm({
 
       {dropping !== null && modules[dropping] ? (
         <Confirm
-          title={`Delete “${modules[dropping].title || `Section ${dropping + 1}`}”?`}
-          text={`Its ${plural(modules[dropping].lessons.length, 'lesson')} will be removed from the course, and learners lose their progress on them. This happens when you save. Nothing changes until then.`}
-          action="Delete section"
+          title={`Take “${modules[dropping].title || `Section ${dropping + 1}`}” out of this course?`}
+          text={`The section and its ${plural(modules[dropping].lessons.length, 'lesson')} stay in Sections, and in any other course that uses them. Only this course stops showing them. This happens when you save.`}
+          action="Take out"
           onYes={() => {
             const gone = modules[dropping].lessons.flatMap((l) => (l.id ? [l.id] : []))
             setModules(dropReferences(modules.filter((_, i) => i !== dropping), gone))

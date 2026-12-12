@@ -23,8 +23,8 @@ def verify_url(code: str, request=None) -> str:
 
 
 def finished(user, course) -> bool:
-    total = Lesson.objects.filter(module__course=course).count()
-    return total > 0 and LessonDone.objects.filter(user=user, lesson__module__course=course).count() >= total
+    total = Lesson.objects.filter(module__courses=course).count()
+    return total > 0 and LessonDone.objects.filter(user=user, lesson__module__courses=course).count() >= total
 
 
 def values_for(cert: Certificate) -> dict[str, str]:
@@ -81,13 +81,13 @@ def course_progress(user, course):
 
 def backfill(rule: CourseCertificate) -> int:
     """Give the certificate to learners who finished the course before the rule existed (or was turned on)."""
-    total = Lesson.objects.filter(module__course=rule.course).count()
+    total = Lesson.objects.filter(module__courses=rule.course).count()
     if not total:
         return 0
     from django.db.models import Count
 
     done = (
-        LessonDone.objects.filter(lesson__module__course=rule.course).values("user").annotate(n=Count("lesson", distinct=True)).filter(n__gte=total)
+        LessonDone.objects.filter(lesson__module__courses=rule.course).values("user").annotate(n=Count("lesson", distinct=True)).filter(n__gte=total)
     )
     have = set(Certificate.objects.filter(course=rule.course).values_list("user_id", flat=True))
     from accounts.models import User
@@ -104,11 +104,11 @@ def backfill(rule: CourseCertificate) -> int:
 
 def waiting_count(rule: CourseCertificate) -> int:
     """Learners who finished but have no certificate yet (e.g. the rule was added later)."""
-    total = Lesson.objects.filter(module__course=rule.course).count()
+    total = Lesson.objects.filter(module__courses=rule.course).count()
     if not total:
         return 0
     from django.db.models import Count
 
-    done = LessonDone.objects.filter(lesson__module__course=rule.course).values("user").annotate(n=Count("lesson", distinct=True)).filter(n__gte=total)
+    done = LessonDone.objects.filter(lesson__module__courses=rule.course).values("user").annotate(n=Count("lesson", distinct=True)).filter(n__gte=total)
     have = Certificate.objects.filter(course=rule.course).values_list("user_id", flat=True)
     return done.exclude(user__in=have).count()

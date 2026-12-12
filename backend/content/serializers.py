@@ -83,7 +83,7 @@ class CourseSerializer(Translated, serializers.ModelSerializer):
         return {"mode": rule.mode, "requires_project": rule.requires_project, "project_brief": rule.project_brief}
 
     def _all_lessons(self, c):
-        return [lesson for m in c.modules.all() for lesson in m.lessons.all()]
+        return [lesson for m in c.ordered_modules() for lesson in m.lessons.all()]
 
     def to_representation(self, c):
         data = super().to_representation(c)
@@ -107,7 +107,7 @@ class CourseSerializer(Translated, serializers.ModelSerializer):
 
     def get_modules(self, c):
         ctx = self.context["ctx"]
-        modules = list(c.modules.all())
+        modules = c.ordered_modules()
         gates = course_gates(ctx.user, c, modules, ctx.done)
         out = []
         for m in modules:

@@ -20,7 +20,7 @@ from security.models import AuthEvent, SmsSettings
 from security.services import audit
 from security.sms import PROVIDERS
 from security.views import revoke_all
-from content.models import Course, ExerciseSet, Lesson, Note, Notification, Reel, Video
+from content.models import Course, ExerciseSet, Lesson, Module, Note, Notification, Reel, Video
 from engagement.models import Attempt, Comment, LessonDone, Like, NoteRead, NotificationRead, QuizAnswer, ReelView, Save, Share, VideoProgress
 
 from config.parsers import ObjectJSONParser
@@ -74,7 +74,9 @@ class Audited:
             raise StaleCopy()
 
     def perform_create(self, serializer):
-        extra = {} if "is_published" in self.request.data else {"is_published": False}  # a new item is a draft until someone publishes it
+        has_published = any(f.name == "is_published" for f in serializer.Meta.model._meta.get_fields())
+        # a new item is a draft until someone publishes it
+        extra = {"is_published": False} if has_published and "is_published" not in self.request.data else {}
         serializer.save(created_by=self.request.user, updated_by=self.request.user, **extra)
 
     def perform_update(self, serializer):
@@ -90,15 +92,16 @@ class CourseViewSet(Audited, Staff, viewsets.ModelViewSet):
     def get_queryset(self):
         ref = OuterRef("pk")
         qs = Course.objects.prefetch_related(
-            "translations__language", "modules__translations__language", "modules__lessons__translations__language",
-            "modules__lessons__video", "modules__lessons__note", "modules__lessons__exercise",
+            "translations__language", "course_sections__module__translations__language", "course_sections__module__lessons__translations__language",
+            "course_sections__module__lessons__video", "course_sections__module__lessons__note", "course_sections__module__lessons__exercise",
+            "course_sections__module__module_courses__course",
         ).annotate(
-            n_lessons=sub_count(Lesson.objects.filter(module__course=ref), "module__course"),
+            n_lessons=sub_count(Lesson.objects.filter(module__courses=ref), "module__courses"),
             n_reels=sub_count(Reel.objects.filter(course=ref), "course"),
             n_likes=sub_count(Like.objects.filter(reel__course=ref), "reel__course"),
             n_shares=sub_count(Share.objects.filter(reel__course=ref), "reel__course"),
             n_comments=sub_count(Comment.objects.filter(reel__course=ref, is_hidden=False), "reel__course"),
-            n_learners=sub_count(LessonDone.objects.filter(lesson__module__course=ref), "lesson__module__course", "user"),
+            n_learners=sub_count(LessonDone.objects.filter(lesson__module__courses=ref), "lesson__module__courses", "user"),
         )
         q = self.request.query_params.get("q")
         return qs.filter(Q(title__icontains=q) | Q(tag__icontains=q)) if q else qs
@@ -117,6 +120,36 @@ class CourseViewSet(Audited, Staff, viewsets.ModelViewSet):
             courses[slug].order = i
         Course.objects.bulk_update(courses.values(), ["order"])
         return Response({"order": slugs})
+
+
+class SectionViewSet(Audited, Staff, viewsets.ModelViewSet):
+    """The catalog of sections. A section is a titled list of lessons that any number of courses can use."""
+
+    serializer_class = s.SectionCms
+    parser_classes = [ObjectJSONParser, parsers.MultiPartParser, parsers.FormParser]
+
+    def get_queryset(self):
+        qs = Module.objects.prefetch_related(
+            "translations__language", "lessons__translations__language", "lessons__video", "lessons__note", "lessons__exercise", "module_courses__course"
+        ).annotate(lesson_count=Count("lessons", distinct=True))
+        params = self.request.query_params
+        if params.get("q"):
+            qs = qs.filter(title__icontains=params["q"])
+        if params.get("course"):  # sections in this course (slug)
+            qs = qs.filter(courses__slug=params["course"])
+        if params.get("not_in_course"):  # sections still free to add to this course (id)
+            qs = qs.exclude(courses__id=params["not_in_course"]) if params["not_in_course"].isdigit() else qs
+        if params.get("unused") == "1":
+            qs = qs.filter(courses__isnull=True)
+        return qs.order_by("-updated", "-id")
+
+    def destroy(self, request, *args, **kwargs):
+        mod = self.get_object()
+        used = [p.course.title for p in mod.module_courses.select_related("course")]
+        if used:
+            more = f" and {len(used) - 3} more" if len(used) > 3 else ""
+            return Response({"detail": f"This section is used by {', '.join(used[:3])}{more}. Take it out of those courses first."}, status=409)
+        return super().destroy(request, *args, **kwargs)
 
 
 class ReelViewSet(Audited, Staff, viewsets.ModelViewSet):
@@ -335,7 +368,7 @@ class StatsView(Staff, APIView):
             .order_by("-n_likes", "-n_comments")[:5]
         )
         top_courses = (
-            Course.objects.annotate(learners=sub_count(LessonDone.objects.filter(lesson__module__course=ref), "lesson__module__course", "user"))
+            Course.objects.annotate(learners=sub_count(LessonDone.objects.filter(lesson__module__courses=ref), "lesson__module__courses", "user"))
             .order_by("-learners", "order")[:5]
         )
         return Response({

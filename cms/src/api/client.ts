@@ -137,7 +137,19 @@ export type LessonRow = {
   required_min_score?: number | null
   translations?: Tr<{ title: string; meta: string }>
 }
-export type ModuleRow = { id?: number; title: string; available_from?: string | null; lessons: LessonRow[]; translations?: Tr<{ title: string }> }
+/** A section. One section can sit in several courses; `courses` says which. */
+export type ModuleRow = {
+  id?: number
+  uid?: string
+  title: string
+  available_from?: string | null
+  lessons: LessonRow[]
+  translations?: Tr<{ title: string }>
+  courses?: { id: number; slug: string; title: string }[]
+}
+
+/** A section on the Sections page. */
+export type SectionRow = ModuleRow & { id: number; uid: string; lesson_count: number; updated: string; created_by_name: string | null; updated_by_name: string | null }
 
 export type Course = {
   id: number

@@ -11,7 +11,7 @@ from i18n.lang import request_language
 from i18n.models import Language
 from i18n.views import LanguageOut
 
-from .models import Course, ExerciseSet, Lesson, Module, Note, Notification, Reel, Video
+from .models import Course, CourseSection, ExerciseSet, Lesson, Module, Note, Notification, Reel, Video
 from .serializers import (
     CourseSerializer,
     Ctx,
@@ -26,7 +26,8 @@ from .serializers import (
 def courses_qs():
     lessons = Lesson.objects.select_related("video", "note", "exercise").prefetch_related("translations__language")
     modules = Module.objects.prefetch_related("translations__language", Prefetch("lessons", queryset=lessons))
-    return Course.objects.live().select_related("certificate_rule").prefetch_related(Prefetch("modules", queryset=modules), "notes", "translations__language")
+    placements = CourseSection.objects.prefetch_related(Prefetch("module", queryset=modules))
+    return Course.objects.live().select_related("certificate_rule").prefetch_related(Prefetch("course_sections", queryset=placements), "notes", "translations__language")
 
 
 def reels_qs():

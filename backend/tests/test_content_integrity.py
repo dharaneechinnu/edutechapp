@@ -87,7 +87,7 @@ class Integrity(TestCase):
         stale = mine.patch(f"/api/cms/courses/{course['id']}/", {"modules": course["modules"], "updated": opened_at}, format="json")
         self.assertEqual(stale.status_code, 409, stale.data)
         self.assertIn("Someone else saved", stale.data["detail"])
-        self.assertEqual(Lesson.objects.filter(module__course_id=course["id"]).count(), 2, "Bob's lesson survived")
+        self.assertEqual(Lesson.objects.filter(module__courses__id=course["id"]).count(), 2, "Bob's lesson survived")
 
     def test_a_fresh_copy_saves_and_so_does_a_caller_that_sends_no_time(self):
         cms = self.staff(self.ann)
@@ -105,7 +105,7 @@ class Integrity(TestCase):
         self.assertEqual(r.status_code, 400)
         self.assertIn("doesn't open any video yet", str(r.data))
         draft = Video.objects.create(slug="draft-vid", course_id=course["id"], title="Draft video", duration="1:00", is_published=False)
-        lesson = Lesson.objects.get(module__course_id=course["id"])
+        lesson = Lesson.objects.get(module__courses__id=course["id"])
         Lesson.objects.filter(pk=lesson.pk).update(video=draft)
         r = cms.patch(f"/api/cms/courses/{course['id']}/", {"is_published": True}, format="json")
         self.assertEqual(r.status_code, 400)
@@ -135,7 +135,7 @@ class Integrity(TestCase):
         cms = self.staff(self.ann)
         course = cms.post("/api/cms/courses/", course_payload(), format="json").data
         video = Video.objects.create(slug="in-use", course_id=course["id"], title="In use", duration="1:00")
-        Lesson.objects.filter(module__course_id=course["id"]).update(video=video)
+        Lesson.objects.filter(module__courses__id=course["id"]).update(video=video)
         r = cms.delete(f"/api/cms/videos/{video.id}/")
         self.assertEqual(r.status_code, 409, r.content)
         self.assertIn("1 lesson", r.json()["detail"])
@@ -150,7 +150,7 @@ class Integrity(TestCase):
         cms = self.staff(self.ann)
         course = cms.post("/api/cms/courses/", course_payload(), format="json").data
         video = Video.objects.create(slug="goes-too", course_id=course["id"], title="Goes too", duration="1:00")
-        Lesson.objects.filter(module__course_id=course["id"]).update(video=video)
+        Lesson.objects.filter(module__courses__id=course["id"]).update(video=video)
         self.assertEqual(cms.delete(f"/api/cms/courses/{course['id']}/").status_code, 204)
         self.assertFalse(Video.objects.filter(pk=video.pk).exists())
 

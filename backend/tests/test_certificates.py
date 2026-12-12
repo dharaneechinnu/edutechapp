@@ -62,7 +62,7 @@ class CertificateTests(TestCase):
     def finish(self, c, slug):
         """Do every lesson of a course in order, as the app would."""
         last = None
-        for lesson in Lesson.objects.filter(module__course__slug=slug).order_by("module__order", "module_id", "order", "id"):
+        for lesson in Lesson.objects.filter(module__courses__slug=slug).order_by("module__module_courses__order", "module_id", "order", "id"):
             with self.captureOnCommitCallbacks(execute=True):
                 last = c.post(f"/api/lessons/{lesson.id}/done/")
         return last
@@ -91,7 +91,7 @@ class CertificateTests(TestCase):
 
     def test_no_certificate_until_every_lesson_is_done(self):
         c = self.learner()
-        first = Lesson.objects.filter(module__course__slug="cpp").order_by("module__order", "order").first()
+        first = Lesson.objects.filter(module__courses__slug="cpp").order_by("module__module_courses__order", "order").first()
         with self.captureOnCommitCallbacks(execute=True):
             c.post(f"/api/lessons/{first.id}/done/")
         self.assertEqual(self.mine(c), {})
@@ -190,4 +190,4 @@ class CertificateTests(TestCase):
         design.save()
         r = self.finish(c, "cpp")
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(LessonDone.objects.filter(user=c.user, lesson__module__course__slug="cpp").count(), Lesson.objects.filter(module__course__slug="cpp").count())
+        self.assertEqual(LessonDone.objects.filter(user=c.user, lesson__module__courses__slug="cpp").count(), Lesson.objects.filter(module__courses__slug="cpp").count())

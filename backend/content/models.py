@@ -8,7 +8,7 @@ an item is copied to, so use it when one system needs to point at an item in ano
 import uuid
 
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 
 
 class Published(models.QuerySet):
@@ -50,23 +50,57 @@ class Course(Base):
     code_file = models.CharField(max_length=40, blank=True)
     code_lines = models.JSONField(default=list, blank=True)
     unlock_mode = models.CharField(max_length=10, choices=UNLOCK_MODES, default="in_order", help_text="How lessons open. Rules on a section or lesson (dates, a lesson to finish first) apply in both modes")
+    # Sections are shared: one section can sit in several courses, and a course lists its sections in the order set
+    # on CourseSection. Removing a section from a course never deletes it.
+    modules = models.ManyToManyField("Module", through="CourseSection", related_name="courses", blank=True)
 
     class Meta(Base.Meta):
         pass
 
+    def ordered_modules(self) -> list["Module"]:
+        """This course's sections in the order staff set. Uses prefetched data when the caller loaded it."""
+        return [placement.module for placement in self.course_sections.all()]
+
+    def delete(self, *args, **kwargs):
+        """Deleting a course also deletes the sections only it used (and their lessons). Sections shared with other
+        courses stay: they are only taken out of this one."""
+        with transaction.atomic():
+            others = Course.objects.exclude(pk=self.pk)
+            Module.objects.filter(courses=self).exclude(courses__in=others).delete()
+            return super().delete(*args, **kwargs)
+
 
 class Module(models.Model):
+    """A section: a titled list of lessons. Sections live in a catalog and are placed in courses (see CourseSection)."""
+
     uid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, help_text="Permanent reference. Never changes")
-    course = models.ForeignKey(Course, related_name="modules", on_delete=models.CASCADE)
     title = models.CharField(max_length=80)
-    order = models.PositiveIntegerField(default=0)
     available_from = models.DateTimeField(null=True, blank=True, help_text="The whole section stays closed until this date and time. Empty = open now")
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+", editable=False)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+", editable=False)
 
     class Meta:
-        ordering = ["order", "id"]
+        ordering = ["id"]
 
     def __str__(self):
         return self.title
+
+
+class CourseSection(models.Model):
+    """One section placed in one course, at one position. A section can be placed in many courses."""
+
+    course = models.ForeignKey(Course, related_name="course_sections", on_delete=models.CASCADE)
+    module = models.ForeignKey(Module, related_name="module_courses", on_delete=models.CASCADE)
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["order", "id"]
+        constraints = [models.UniqueConstraint(fields=["course", "module"], name="one_place_per_section_in_course")]
+
+    def __str__(self):
+        return f"{self.course_id} / {self.module_id}"
 
 
 class Lesson(models.Model):

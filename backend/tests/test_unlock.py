@@ -12,7 +12,7 @@ from rest_framework.test import APIClient
 
 from accounts.models import User
 from accounts.roles import CONTENT_ADMIN, CONTENT_VIEWER
-from content.models import Course, ExerciseSet, Lesson, Module
+from content.models import Course, CourseSection, ExerciseSet, Lesson, Module
 from content.unlock import course_gates, when
 from engagement.models import Attempt, LessonDone
 from tests.test_roles import PW, make
@@ -21,7 +21,8 @@ from tests.test_roles import PW, make
 def build(unlock_mode="in_order", n=3, exercise_on=None):
     """A course with one section and n lessons titled L1..Ln. `exercise_on` = lesson numbers that open a practice set."""
     course = Course.objects.create(slug="unlock-c", title="Unlock", tag="Test", unlock_mode=unlock_mode, is_published=True)
-    module = Module.objects.create(course=course, title="Part 1", order=0)
+    module = Module.objects.create(title="Part 1")
+    CourseSection.objects.create(course=course, module=module, order=0)
     lessons = []
     for i in range(1, n + 1):
         ex = None
@@ -32,7 +33,7 @@ def build(unlock_mode="in_order", n=3, exercise_on=None):
 
 
 def gates(user, course, done=()):
-    mods = list(course.modules.prefetch_related("lessons"))
+    mods = [p.module for p in course.course_sections.select_related("module").prefetch_related("module__lessons")]
     return course_gates(user, course, mods, set(done))
 
 

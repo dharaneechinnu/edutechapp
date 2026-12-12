@@ -16,12 +16,11 @@ import Flags from './pages/Flags'
 import Learners from './pages/Learners'
 import Messages from './pages/Messages'
 import Login from './pages/Login'
-import Notes from './pages/Notes'
+import Sections from './pages/Sections'
 import Notifications from './pages/Notifications'
 import Reels from './pages/Reels'
 import Security from './pages/Security'
 import Team from './pages/Team'
-import Videos from './pages/Videos'
 import './styles.css'
 
 applyTheme()
@@ -47,8 +46,9 @@ createRoot(document.getElementById('root')!).render(
             <Route path="certificates" element={<Certificates />} />
             <Route path="ai-mentor" element={<AiMentor />} />
             <Route path="cohorts" element={<Cohorts />} />
-            <Route path="videos" element={<Videos />} />
-            <Route path="notes" element={<Notes />} />
+            <Route path="sections" element={<Sections />} />
+            <Route path="videos" element={<Navigate to="/activities?kind=videos" replace />} />
+            <Route path="notes" element={<Navigate to="/activities?kind=notes" replace />} />
             <Route path="comments" element={<Comments />} />
             <Route path="learners" element={<Guard area="learners"><Learners /></Guard>} />
             <Route path="notifications" element={<Notifications />} />
