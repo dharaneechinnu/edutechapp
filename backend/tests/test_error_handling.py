@@ -132,7 +132,7 @@ class Errors(TestCase):
 
     def test_an_activity_file_that_is_gone_from_storage_is_a_404(self):
         ex = ExerciseSet.objects.create(slug="gone", title="Gone", type="web", is_published=True)
-        bundle = builder.publish(ex, builder.Built(builder.from_code("<p>hi</p>", "", ""), "code", {}))
+        bundle = builder.publish(ex, builder.Built({"index.html": b"<p>hi</p>"}, "upload", {}))
         shutil.rmtree(os.path.join(MEDIA, "bundles"), ignore_errors=True)
         self.assertEqual(ActivityBundle.objects.count(), 1)
         r = APIClient().get(f"/api/bundles/{bundle.key}/index.html")

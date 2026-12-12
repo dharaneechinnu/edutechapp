@@ -69,17 +69,17 @@ class BundleTests(TestCase):
 
     # ---------- building ----------
 
-    def test_written_code_becomes_a_sandboxed_page_with_the_bridge(self):
-        r = self.cms.post(self.up, {"html": "<h1>Hi</h1><button id=b>Done</button>", "css": "h1{color:red}", "js": "b.onclick=()=>Curiomate.complete({score:1,total:1})"}, format="json")
+    def test_uploaded_page_gets_the_bridge_and_a_sandbox(self):
+        z = zip_of({"index.html": "<h1>Hi</h1><button id=b>Done</button><link rel=stylesheet href=style.css>", "style.css": "h1{color:red}", "script.js": "b.onclick=()=>Curiomate.complete({score:1,total:1})"})
+        r = self.cms.post(self.up, {"zip": z}, format="multipart")
         self.assertEqual(r.status_code, 201, r.data)
         info = r.data["bundle"]
-        self.assertEqual((info["source"], info["files"], info["version"]), ("code", 3, 1))
-        self.assertEqual(r.data["code"]["css"], "h1{color:red}", "written code comes back for editing")
+        self.assertEqual((info["source"], info["files"], info["version"]), ("upload", 3, 1))
         page = APIClient().get(self.path_of(info["url"]))
         self.assertEqual(page.status_code, 200)
         html = page.content.decode()
         self.assertIn('<script src="__curiomate.js"></script>', html)
-        self.assertIn('<link rel="stylesheet" href="style.css">', html)
+        self.assertIn("style.css", html)
         self.assertTrue(page["Content-Security-Policy"].startswith("sandbox allow-scripts"), "no allow-same-origin: no access to tokens")
         self.assertNotIn("allow-same-origin", page["Content-Security-Policy"])
         self.assertEqual(page["Access-Control-Allow-Origin"], "*")
@@ -120,26 +120,45 @@ class BundleTests(TestCase):
         self.assertFalse(ActivityBundle.objects.exists())
 
     def test_new_upload_replaces_files_and_url(self):
-        first = self.cms.post(self.up, {"html": "<p>v1</p>", "css": "", "js": ""}, format="json").data["bundle"]
-        second = self.cms.post(self.up, {"html": "<p>v2</p>", "css": "", "js": ""}, format="json").data["bundle"]
+        first = self.cms.post(self.up, {"zip": zip_of({"index.html": "<p>v1</p>"})}, format="multipart").data["bundle"]
+        second = self.cms.post(self.up, {"zip": zip_of({"index.html": "<p>v2</p>"})}, format="multipart").data["bundle"]
         self.assertEqual(second["version"], 2)
         self.assertNotEqual(first["url"], second["url"])
         self.assertEqual(APIClient().get(self.path_of(first["url"])).status_code, 404, "old version is gone")
         self.assertIn("v2", APIClient().get(self.path_of(second["url"])).content.decode())
 
     def test_only_listed_files_are_served(self):
-        url = self.cms.post(self.up, {"html": "<p>x</p>", "css": "", "js": ""}, format="json").data["bundle"]["url"]
+        url = self.cms.post(self.up, {"zip": zip_of({"index.html": "<p>x</p>"})}, format="multipart").data["bundle"]["url"]
         base = self.path_of(url).rsplit("/", 1)[0]
         for bad in ("missing.js", "../../../config/settings/base.py", "%2e%2e/secret"):
             self.assertEqual(APIClient().get(f"{base}/{bad}").status_code, 404, bad)
         self.assertEqual(APIClient().get("/api/bundles/nope/index.html").status_code, 404)
 
+    def test_writing_code_in_the_cms_is_gone(self):
+        r = self.cms.post(self.up, {"html": "<p>x</p>", "css": "", "js": ""}, format="json")
+        self.assertEqual(r.status_code, 415, "only files can be uploaded")
+
+    def test_files_are_not_left_behind_when_the_database_write_fails(self):
+        import os
+        from unittest import mock
+        from django.core.files.storage import default_storage
+
+        def stored():
+            root = default_storage.path("bundles")
+            return sum(len(names) for _, _, names in os.walk(root)) if os.path.isdir(root) else 0
+
+        before = stored()
+        with mock.patch("bundles.builder.ActivityBundle.objects.create", side_effect=RuntimeError("db down")):
+            r = self.cms.post(self.up, {"zip": zip_of({"index.html": "<p>x</p>"})}, format="multipart")
+        self.assertEqual(r.status_code, 500)
+        self.assertEqual(stored(), before)
+
     def test_roles_and_types(self):
         viewer = self.staff(self.viewer)
-        self.assertEqual(viewer.post(self.up, {"html": "<p>x</p>"}, format="json").status_code, 403)
+        self.assertEqual(viewer.post(self.up, {"zip": zip_of({"index.html": "<p>x</p>"})}, format="multipart").status_code, 403)
         self.assertEqual(viewer.get(self.up).status_code, 200)
         quiz = ExerciseSet.objects.get(slug="cpp")
-        self.assertEqual(self.cms.post(f"/api/cms/exercises/{quiz.id}/bundle/", {"html": "<p>x</p>"}, format="json").status_code, 400)
+        self.assertEqual(self.cms.post(f"/api/cms/exercises/{quiz.id}/bundle/", {"zip": zip_of({"index.html": "<p>x</p>"})}, format="multipart").status_code, 400)
         r = self.cms.post("/api/cms/exercises/", {"slug": "q2", "title": "Quiz", "type": "quiz"}, format="json")
         self.assertIn("questions", r.data, "quizzes still need questions")
 
@@ -148,7 +167,7 @@ class BundleTests(TestCase):
     def test_app_gets_it_once_uploaded_and_xp_is_for_finishing_once(self):
         ids = lambda: {e["id"]: e for e in APIClient().get("/api/bootstrap/").data["exercises"]}  # noqa: E731
         self.assertNotIn("drag-sort", ids(), "hidden until it has files")
-        self.cms.post(self.up, {"html": "<p>x</p>", "css": "", "js": ""}, format="json")
+        self.cms.post(self.up, {"zip": zip_of({"index.html": "<p>x</p>"})}, format="multipart")
         ex = ids()["drag-sort"]
         self.assertEqual((ex["type"], ex["questions"]), ("web", []))
         self.assertTrue(ex["bundle_url"].endswith("/index.html"))

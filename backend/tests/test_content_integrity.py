@@ -126,7 +126,7 @@ class Integrity(TestCase):
         r = cms.patch(f"/api/cms/exercises/{made.data['id']}/", {"is_published": True}, format="json")
         self.assertEqual(r.status_code, 400)
         self.assertIn("files", str(r.data))
-        builder.publish(ExerciseSet.objects.get(pk=made.data["id"]), builder.Built(builder.from_code("<p>x</p>", "", ""), "code", {}))
+        builder.publish(ExerciseSet.objects.get(pk=made.data["id"]), builder.Built({"index.html": b"<p>x</p>"}, "upload", {}))
         self.assertEqual(cms.patch(f"/api/cms/exercises/{made.data['id']}/", {"is_published": True}, format="json").status_code, 200)
 
     # ---------- deleting ----------

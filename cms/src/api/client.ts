@@ -213,7 +213,6 @@ export type Exercise = {
 }
 
 export type BundleInfo = { url: string; version: number; source: 'upload' | 'code'; files: number; paths: string[]; size: number; updated: string }
-export type BundleCode = { html: string; css: string; js: string }
 
 /** Download a file the API sends (e.g. a bundle .zip) with the signed-in token. */
 export async function apiDownload(path: string, filename: string) {

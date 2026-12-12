@@ -105,7 +105,7 @@ class StabilitySweep(TestCase):
         cls.cert = Certificate.objects.create(user=cls.learner, course=cls.course, status="pending") if rule else None
         cls.convo = Conversation.objects.create(user=cls.learner, title="Sweep")
         web = ExerciseSet.objects.filter(type="web").first() or ExerciseSet.objects.create(slug="sweep-web", title="Sweep web", type="web", is_published=True)
-        cls.bundle = builder.publish(web, builder.Built(builder.from_code("<p>hi</p><script>Curiomate.complete()</script>", "", ""), "code", {}))
+        cls.bundle = builder.publish(web, builder.Built({"index.html": b"<p>hi</p><script>Curiomate.complete()</script>"}, "upload", {}))
         cls.web = web
         cls.staff = {
             "viewer": make("sweep-viewer@x.io", CONTENT_VIEWER),
