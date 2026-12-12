@@ -37,6 +37,11 @@ class Course(Base):
     ideas = models.JSONField(default=list, blank=True, help_text="Key ideas shown under the video")
     code_file = models.CharField(max_length=40, blank=True)
     code_lines = models.JSONField(default=list, blank=True)
+    # Where the course fits in a student's studies. Free text so any school or college works;
+    # leave empty for skill courses (coding, aptitude) that are not tied to one subject or class.
+    subject = models.CharField(max_length=60, blank=True, db_index=True, help_text="e.g. Maths, Physics, Accountancy")
+    class_year = models.CharField(max_length=40, blank=True, db_index=True, help_text="e.g. Class 10, B.Com year 2")
+    board = models.CharField(max_length=60, blank=True, db_index=True, help_text="Board or university, e.g. CBSE, State Board, Anna University")
 
     class Meta(Base.Meta):
         pass

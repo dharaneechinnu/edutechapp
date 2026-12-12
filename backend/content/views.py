@@ -65,8 +65,20 @@ class ContentMixin:
 
 
 class CourseList(ContentMixin, generics.ListAPIView):
+    """GET /api/courses/ → published courses. Optional ?subject=, ?class_year= and ?board=
+    narrow the list (case does not matter), e.g. ?subject=Maths&class_year=Class 10."""
+
     serializer_class = CourseSerializer
     queryset = courses_qs()
+    FILTERS = ("subject", "class_year", "board")
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        for name in self.FILTERS:
+            value = self.request.query_params.get(name, "").strip()
+            if value:
+                qs = qs.filter(**{f"{name}__iexact": value})
+        return qs
 
 
 class CourseDetail(ContentMixin, generics.RetrieveAPIView):

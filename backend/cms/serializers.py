@@ -122,6 +122,7 @@ class CourseCms(serializers.ModelSerializer):
         fields = [
             "id", "slug", "title", "tag", "level", "hours", "cover", "remove_cover", "outcomes", "ideas",
             "code_file", "code_lines", "is_published", "order", "modules", "stats", "updated", "translations", "languages",
+            "subject", "class_year", "board",
         ]
         read_only_fields = ["updated"]
         extra_kwargs = {"title": {"error_messages": ENGLISH_REQUIRED}, "tag": {"error_messages": ENGLISH_REQUIRED}}

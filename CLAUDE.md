@@ -12,6 +12,8 @@ An **LMS for school and college students, across every subject** (coding is one 
 | Certificate portal | `portal/` | React + Vite, static | `npm run build` |
 | Deploy | `deploy/` | Docker Compose + Caddy | see `docs/test-server.md` |
 
+GitHub Actions (`.github/workflows/ci.yml`) runs the API, CMS, portal and student app checks above on every pull request and every push to `main`.
+
 Design source of truth: **`DESIGN.md`** (the Route Board system). `docs/design.md` describes an older look; where they differ, `DESIGN.md` wins. Product principles: `PRODUCT.md`. Team guides: `docs/`.
 
 ## Standards (loaded from `.claude/rules/`)

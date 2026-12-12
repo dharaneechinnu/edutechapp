@@ -19,7 +19,7 @@ This was confirmed by the product owner on 2026-12-08. **It overrides older text
 
 | LMS concept | Current code | Notes |
 |---|---|---|
-| Course → module → lesson | `backend/content` (`Course`, lessons, videos, notes `NOTE/PDF/SLIDES`) | Generic enough. Still needs subject, class/year and board/university fields |
+| Course → module → lesson | `backend/content` (`Course`, lessons, videos, notes `NOTE/PDF/SLIDES`) | Generic enough. Has optional `subject`, `class_year` and `board` (board or university) fields, empty for skill courses; `/api/courses/` filters by them |
 | Assessments / quizzes | `content` exercise sets: `mcq`, `fill`, `tf` | Missing: numeric answer, match the following, short/long answer, timed tests, marks and negative marking |
 | Activities | `content` activity types `quiz`, `code`, `cards`, `web`; `bundles` (HTML/CSS/JS) | `code` is coding-only; `web` bundles suit any subject (simulations, diagrams) |
 | Notes | `content` notes with `sections[].code` | Code blocks are optional; other subjects need formulas, diagrams and tables |
