@@ -1,18 +1,20 @@
 from django.contrib import admin
 
-from .models import Course, CourseSection, ExerciseSet, Lesson, Module, Note, Notification, Question, Reel, ReelTranslation, Video, VideoTranslation
+from .models import Activity, ActivityNote, ActivityTranslation, ActivityVideo, Course, CourseSection, Module, Notification, Question, Reel, ReelTranslation, SectionActivity
 
 
-class LessonInline(admin.TabularInline):
-    model = Lesson
+class SectionActivityInline(admin.TabularInline):
+    model = SectionActivity
+    fk_name = "module"
     extra = 0
+    autocomplete_fields = ["activity"]
 
 
 @admin.register(Module)
 class ModuleAdmin(admin.ModelAdmin):
     search_fields = ["title"]
     list_display = ["title", "used_in", "updated"]
-    inlines = [LessonInline]
+    inlines = [SectionActivityInline]
 
     @admin.display(description="Courses")
     def used_in(self, m):
@@ -45,15 +47,14 @@ class ReelAdmin(admin.ModelAdmin):
     inlines = [ReelTranslationInline]
 
 
-class VideoTranslationInline(admin.TabularInline):
-    model = VideoTranslation
+class VideoInline(admin.StackedInline):
+    model = ActivityVideo
     extra = 0
 
 
-@admin.register(Video)
-class VideoAdmin(admin.ModelAdmin):
-    list_display = ["title", "slug", "course", "duration", "is_published"]
-    inlines = [VideoTranslationInline]
+class NoteInline(admin.StackedInline):
+    model = ActivityNote
+    extra = 0
 
 
 class QuestionInline(admin.StackedInline):
@@ -61,10 +62,17 @@ class QuestionInline(admin.StackedInline):
     extra = 0
 
 
-@admin.register(ExerciseSet)
-class ExerciseAdmin(admin.ModelAdmin):
-    list_display = ["title", "slug", "type", "xp", "is_published"]
-    inlines = [QuestionInline]
+class TranslationInline(admin.TabularInline):
+    model = ActivityTranslation
+    extra = 0
 
 
-admin.site.register([Note, Notification])
+@admin.register(Activity)
+class ActivityAdmin(admin.ModelAdmin):
+    list_display = ["title", "slug", "type", "course", "xp", "is_published"]
+    list_filter = ["type", "is_published"]
+    search_fields = ["title", "slug"]
+    inlines = [VideoInline, NoteInline, QuestionInline, TranslationInline]
+
+
+admin.site.register([Notification])

@@ -9,7 +9,7 @@ from rest_framework.test import APIClient
 
 from accounts.models import User
 from security.models import OtpCode
-from content.models import Course, Lesson, Reel
+from content.models import Activity, Course, Reel, SectionActivity
 from engagement.models import Comment, LessonDone
 
 
@@ -112,8 +112,8 @@ class ApiTests(TestCase):
 
     def test_lessons_unlock_in_order(self):
         self.login()
-        course = Course.objects.filter(is_published=True, modules__lessons__isnull=False).distinct().first()
-        lessons = list(Lesson.objects.filter(module__courses=course).order_by("module__module_courses__order", "module_id", "order", "id"))
+        course = Course.objects.filter(is_published=True, modules__items__isnull=False).distinct().first()
+        lessons = list(SectionActivity.objects.filter(module__courses=course).order_by("module__module_courses__order", "module_id", "order", "id"))
         first, second, third = lessons[:3]
         self.assertEqual(self.c.post(f"/api/lessons/{third.id}/done/").status_code, 403, "locked lesson")
         self.assertFalse(LessonDone.objects.filter(lesson=third).exists())
@@ -129,8 +129,15 @@ class ApiTests(TestCase):
 
     def test_linked_content_skips_locked_lessons(self):
         self.login()
-        lesson = Lesson.objects.filter(video__isnull=False, order__gt=0).select_related("video").first()
-        r = self.c.post(f"/api/videos/{lesson.video.slug}/progress/", {"percent": 100}, format="json")
+        from content.models import CourseSection, Module
+        from tests.factory import activity
+
+        course = Course.objects.create(slug="skip-c", title="Skip", tag="T", is_published=True)
+        module = Module.objects.create(title="S")
+        CourseSection.objects.create(course=course, module=module)
+        SectionActivity.objects.create(module=module, activity=activity("skip-first", "notes"), order=0)
+        lesson = SectionActivity.objects.create(module=module, activity=activity("skip-video", "video"), order=1)
+        r = self.c.post(f"/api/videos/{lesson.activity.slug}/progress/", {"percent": 100}, format="json")
         self.assertEqual(r.data["percent"], 100)
         self.assertFalse(LessonDone.objects.filter(lesson=lesson).exists(), "watching a video can't skip ahead")
 
@@ -144,9 +151,7 @@ class ApiTests(TestCase):
 
     def test_progress_and_xp(self):
         self.login()
-        from content.models import ExerciseSet
-
-        key = list(ExerciseSet.objects.get(slug="cpp").questions.order_by("order").values_list("answer", flat=True))
+        key = list(Activity.objects.get(slug="cpp").questions.order_by("order").values_list("answer", flat=True))
         three = key[:3] + [key[3] + 1]  # one wrong answer
         r = self.c.post("/api/exercises/cpp/attempts/", {"answers": three, "seconds": 90}, format="json")
         self.assertEqual((r.data["score"], r.data["total"], r.data["xp_earned"]), (3, 4, 30), "server grades the answers")
@@ -170,7 +175,7 @@ class ApiTests(TestCase):
         r = self.c.post("/api/reels/r1/quiz/", {"answer": 0}, format="json")
         self.assertEqual((r.data["correct"], r.data["xp_earned"]), (True, 5))
         self.assertEqual(self.c.post("/api/reels/r1/quiz/", {"answer": 0}, format="json").data["xp_earned"], 0)
-        first = Lesson.objects.filter(module__courses__slug="cpp").order_by("module__module_courses__order", "order").first()
+        first = SectionActivity.objects.filter(module__courses__slug="cpp").order_by("module__module_courses__order", "order").first()
         self.assertEqual(self.c.post(f"/api/lessons/{first.id}/done/").status_code, 200)
         course = next(c for c in self.c.get("/api/bootstrap/").data["courses"] if c["id"] == "cpp")
         self.assertGreater(course["done"], 0)
@@ -193,20 +198,19 @@ class ApiTests(TestCase):
         self.cms_login()
         r = self.c.post("/api/cms/courses/", {
             "slug": "py", "title": "Python Basics", "tag": "Python", "level": "Beginner",
-            "modules": [{"title": "Start", "lessons": [{"title": "Hello", "type": "video", "meta": "4 min", "video": "v2"}]}],
+            "modules": [{"title": "Start", "items": [{"activity": Activity.objects.get(slug="v2").id}]}],
         }, format="json")
         self.assertEqual(r.status_code, 201, r.data)
         course_id = r.data["id"]
-        lesson = Lesson.objects.get(module__courses__id=course_id)
+        lesson = SectionActivity.objects.get(module__courses__id=course_id)
         learner = User.objects.create_user("9000099999")
         LessonDone.objects.create(user=learner, lesson=lesson)
         modules = r.data["modules"]
-        modules[0]["lessons"][0]["title"] = "Hello, Python"
-        modules[0]["lessons"].append({"title": "Quiz", "type": "activity", "exercise": "py"})
+        modules[0]["items"].append({"activity": Activity.objects.get(slug="sql").id})
         r = self.c.patch(f"/api/cms/courses/{course_id}/", {"modules": modules}, format="json")
         self.assertEqual(r.status_code, 200, r.data)
         self.assertTrue(LessonDone.objects.filter(lesson_id=lesson.id).exists(), "editing must keep progress")
-        self.assertEqual([x["title"] for x in r.data["modules"][0]["lessons"]], ["Hello, Python", "Quiz"])
+        self.assertEqual([x["slug"] for x in r.data["modules"][0]["items"]], ["v2", "sql"])
         self.assertEqual(r.data["stats"]["learners"], 1)
 
     def test_cms_reels_activities_comments_stats(self):
@@ -223,7 +227,7 @@ class ApiTests(TestCase):
         r = self.c.post("/api/cms/reels/", {"slug": "r9", "course": "cpp", "topic": "DSA", "title": "Stacks", "duration": "0:40",
                                            "quiz_question": "LIFO?", "quiz_options": ["Stack"], "quiz_answer": 0}, format="json")
         self.assertEqual(r.status_code, 400, "quiz needs 2+ options")
-        r = self.c.post("/api/cms/exercises/", {"slug": "st", "title": "Stacks", "type": "quiz", "xp": 20,
+        r = self.c.post("/api/cms/activities/", {"slug": "st", "title": "Stacks", "type": "quiz", "xp": 20,
                                                "questions": [{"kind": "tf", "prompt": "Stacks are LIFO", "answer": 0}]}, format="json")
         self.assertEqual(r.status_code, 201, r.data)
         self.assertEqual(r.data["questions"][0]["options"], ["True", "False"])

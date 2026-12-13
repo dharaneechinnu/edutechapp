@@ -10,7 +10,7 @@ from rest_framework.response import Response
 
 from accounts.models import User
 from cms.serializers import SlugRef
-from cms.views import Staff
+from cms.views import Staff, UidLookup
 from content.models import Course
 
 from .models import Cohort, CohortMember, CohortPost, CohortSession, new_join_code
@@ -50,7 +50,7 @@ class CohortCms(serializers.ModelSerializer):
     class Meta:
         model = Cohort
         fields = [
-            "id", "name", "course", "course_title", "description", "starts_on", "ends_on", "capacity", "join_mode", "join_code",
+            "id", "uid", "name", "course", "course_title", "description", "starts_on", "ends_on", "capacity", "join_mode", "join_code",
             "mentor_name", "community_url", "is_active", "phase", "week", "member_count", "sessions", "posts", "updated",
         ]
         read_only_fields = ["join_code", "updated"]
@@ -65,7 +65,7 @@ class CohortCms(serializers.ModelSerializer):
         return d
 
 
-class CohortViewSet(Staff, viewsets.ModelViewSet):
+class CohortViewSet(UidLookup, Staff, viewsets.ModelViewSet):
     cms_area = "content"
     serializer_class = CohortCms
     pagination_class = None

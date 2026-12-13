@@ -1,5 +1,7 @@
 """Which lessons a learner may open now, and why a closed one is closed.
 
+A lesson here is one activity placed in a section (SectionActivity); the app calls it a lesson.
+
 Two layers decide it:
 
 1. The course's unlock mode.
@@ -39,13 +41,14 @@ def when(moment: datetime) -> str:
 
 
 def _percent_by_lesson(user, lessons, wanted: set[int]) -> dict[int, int]:
-    """The percent each wanted lesson counts for: its best practice score, or 100 when it has no practice set."""
+    """The percent each wanted lesson counts for: its best quiz score, or 100 when it isn't a quiz."""
     from engagement.models import Attempt
 
     out: dict[int, int] = {}
-    by_exercise = {l.exercise_id: l.id for l in lessons if l.id in wanted and l.exercise_id}
+    scored = {l.id for l in lessons if l.activity.type in ("quiz", "custom")}
+    by_exercise = {l.activity_id: l.id for l in lessons if l.id in wanted and l.id in scored}
     for l in lessons:
-        if l.id in wanted and not l.exercise_id:
+        if l.id in wanted and l.id not in scored:
             out[l.id] = 100
     if by_exercise and user is not None:
         for exercise_id, score, total in Attempt.objects.filter(user=user, exercise_id__in=by_exercise).values_list("exercise_id", "score", "total"):
@@ -58,10 +61,10 @@ def _percent_by_lesson(user, lessons, wanted: set[int]) -> dict[int, int]:
 def course_gates(user, course, modules, done: set[int], now: datetime | None = None) -> dict[int, Gate]:
     """A Gate for every lesson in the course. `modules` are the course's sections in order, each with its lessons."""
     now = now or timezone.now()
-    ordered = [(m, l) for m in modules for l in m.lessons.all()]
+    ordered = [(m, l) for m in modules for l in m.items.all()]
     lessons = [l for _, l in ordered]
     by_id = {l.id: l for l in lessons}
-    needs_score = {l.required_lesson_id for l in lessons if l.required_lesson_id and l.required_min_score}
+    needs_score = {l.required_item_id for l in lessons if l.required_item_id and l.required_min_score}
     percent = _percent_by_lesson(user, lessons, needs_score) if needs_score else {}
 
     in_order = course.unlock_mode == IN_ORDER
@@ -78,12 +81,12 @@ def course_gates(user, course, modules, done: set[int], now: datetime | None = N
             gate = Gate(False, "date", module.available_from, f"This section opens on {when(module.available_from)}.")
         elif lesson.available_from and lesson.available_from > now:
             gate = Gate(False, "date", lesson.available_from, f"This lesson opens on {when(lesson.available_from)}.")
-        elif lesson.required_lesson_id:
-            required = by_id.get(lesson.required_lesson_id)
-            name = f"“{required.title}”" if required else "the lesson before it"
-            if lesson.required_lesson_id not in done:
+        elif lesson.required_item_id:
+            required = by_id.get(lesson.required_item_id)
+            name = f"“{required.activity.title}”" if required else "the lesson before it"
+            if lesson.required_item_id not in done:
                 gate = Gate(False, "prerequisite", None, f"Finish {name} first.")
-            elif lesson.required_min_score and percent.get(lesson.required_lesson_id, 0) < lesson.required_min_score:
+            elif lesson.required_min_score and percent.get(lesson.required_item_id, 0) < lesson.required_min_score:
                 gate = Gate(False, "score", None, f"Score at least {lesson.required_min_score}% on {name} first.")
         gates[lesson.id] = gate
         if in_order:
@@ -95,7 +98,7 @@ def gates_for(user, course) -> tuple[dict[int, Gate], list]:
     """Gates for a course read from the database (the lesson-done check). Also returns the sections."""
     from engagement.models import LessonDone
 
-    modules = [p.module for p in course.course_sections.select_related("module").prefetch_related("module__lessons")]
+    modules = [p.module for p in course.course_sections.select_related("module").prefetch_related("module__items__activity")]
     # A finished lesson counts wherever it is shown: a lesson can sit in sections of several courses.
     done = set(LessonDone.objects.filter(user=user).values_list("lesson_id", flat=True))
     return course_gates(user, course, modules, done), modules

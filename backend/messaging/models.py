@@ -1,6 +1,7 @@
 """In-app messages: popups, banners and full-page messages the CMS controls, so no app release is needed."""
 
 import re
+import uuid
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -25,6 +26,7 @@ def check_link(value: str):
 
 
 class Message(models.Model):
+    uid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, help_text="Permanent reference. Never changes")
     STYLES = [("popup", "Popup"), ("banner", "Banner"), ("page", "Full page")]
     TRIGGERS = [
         ("app_open", "When the app opens"),

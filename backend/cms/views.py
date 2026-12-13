@@ -1,7 +1,9 @@
+import uuid
 from datetime import timedelta
 
 from django.db.models import Avg, Count, ExpressionWrapper, F, FloatField, IntegerField, OuterRef, Q, Subquery
 from django.db.models.functions import Coalesce, TruncDate
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from rest_framework import mixins, parsers, viewsets
@@ -20,7 +22,7 @@ from security.models import AuthEvent, SmsSettings
 from security.services import audit
 from security.sms import PROVIDERS
 from security.views import revoke_all
-from content.models import Course, ExerciseSet, Lesson, Module, Note, Notification, Reel, Video
+from content.models import Activity, Course, Module, Notification, Reel, SectionActivity
 from engagement.models import Attempt, Comment, LessonDone, Like, NoteRead, NotificationRead, QuizAnswer, ReelView, Save, Share, VideoProgress
 
 from config.parsers import ObjectJSONParser
@@ -41,6 +43,23 @@ class Staff:
 
     permission_classes = [IsAuthenticated, CmsArea]
     cms_area = "content"
+
+
+class UidLookup:
+    """
+    An item's address takes its number id or its permanent uid: /api/cms/exercises/12/ and
+    /api/cms/exercises/<uuid>/ are the same activity. The CMS links to editors by uid.
+    """
+
+    def get_object(self):
+        value = str(self.kwargs.get(self.lookup_url_kwarg or self.lookup_field, ""))
+        try:
+            uid = uuid.UUID(value)
+        except ValueError:
+            return super().get_object()
+        obj = get_object_or_404(self.filter_queryset(self.get_queryset()), uid=uid)
+        self.check_object_permissions(self.request, obj)
+        return obj
 
 
 class Pages(PageNumberPagination):
@@ -84,7 +103,7 @@ class Audited:
         serializer.save(updated_by=self.request.user)
 
 
-class CourseViewSet(Audited, Staff, viewsets.ModelViewSet):
+class CourseViewSet(UidLookup, Audited, Staff, viewsets.ModelViewSet):
     serializer_class = s.CourseCms
     parser_classes = [ObjectJSONParser, parsers.MultiPartParser, parsers.FormParser]
     search_fields = ["title", "tag"]
@@ -92,11 +111,10 @@ class CourseViewSet(Audited, Staff, viewsets.ModelViewSet):
     def get_queryset(self):
         ref = OuterRef("pk")
         qs = Course.objects.prefetch_related(
-            "translations__language", "course_sections__module__translations__language", "course_sections__module__lessons__translations__language",
-            "course_sections__module__lessons__video", "course_sections__module__lessons__note", "course_sections__module__lessons__exercise",
-            "course_sections__module__module_courses__course",
+            "translations__language", "course_sections__module__translations__language",
+            "course_sections__module__items__activity__translations__language", "course_sections__module__module_courses__course",
         ).annotate(
-            n_lessons=sub_count(Lesson.objects.filter(module__courses=ref), "module__courses"),
+            n_lessons=sub_count(SectionActivity.objects.filter(module__courses=ref), "module__courses"),
             n_reels=sub_count(Reel.objects.filter(course=ref), "course"),
             n_likes=sub_count(Like.objects.filter(reel__course=ref), "reel__course"),
             n_shares=sub_count(Share.objects.filter(reel__course=ref), "reel__course"),
@@ -122,16 +140,16 @@ class CourseViewSet(Audited, Staff, viewsets.ModelViewSet):
         return Response({"order": slugs})
 
 
-class SectionViewSet(Audited, Staff, viewsets.ModelViewSet):
-    """The catalog of sections. A section is a titled list of lessons that any number of courses can use."""
+class SectionViewSet(UidLookup, Audited, Staff, viewsets.ModelViewSet):
+    """The catalog of sections. A section is an ordered list of activities that any number of courses can use."""
 
     serializer_class = s.SectionCms
     parser_classes = [ObjectJSONParser, parsers.MultiPartParser, parsers.FormParser]
 
     def get_queryset(self):
         qs = Module.objects.prefetch_related(
-            "translations__language", "lessons__translations__language", "lessons__video", "lessons__note", "lessons__exercise", "module_courses__course"
-        ).annotate(lesson_count=Count("lessons", distinct=True))
+            "translations__language", "items__activity", "module_courses__course"
+        ).annotate(item_count=Count("items", distinct=True))
         params = self.request.query_params
         if params.get("q"):
             qs = qs.filter(title__icontains=params["q"])
@@ -152,7 +170,7 @@ class SectionViewSet(Audited, Staff, viewsets.ModelViewSet):
         return super().destroy(request, *args, **kwargs)
 
 
-class ReelViewSet(Audited, Staff, viewsets.ModelViewSet):
+class ReelViewSet(UidLookup, Audited, Staff, viewsets.ModelViewSet):
     serializer_class = s.ReelCms
     filterset_fields = ["course__slug", "is_published"]
 
@@ -248,43 +266,36 @@ class ReelViewSet(Audited, Staff, viewsets.ModelViewSet):
         return resp
 
 
-class ExerciseViewSet(Audited, Staff, viewsets.ModelViewSet):
-    serializer_class = s.ExerciseCms
+class ActivityViewSet(UidLookup, Audited, Staff, viewsets.ModelViewSet):
+    """Every activity in one list: videos, notes, quizzes and custom bundle activities.
+    Filter with ?type=video|notes|quiz|custom, ?course=<slug> and ?q=<words>."""
+
+    serializer_class = s.ActivityCms
 
     def get_queryset(self):
         ref = OuterRef("pk")
         pct = ExpressionWrapper(100.0 * F("score") / F("total"), output_field=FloatField())
         avg = Attempt.objects.filter(exercise=ref).order_by().values("exercise").annotate(a=Avg(pct)).values("a")[:1]
-        qs = ExerciseSet.objects.select_related("course", "bundle", "custom__bundle").prefetch_related("questions").annotate(
+        qs = Activity.objects.select_related("course", "video", "note", "custom__bundle").prefetch_related("questions", "translations__language").annotate(
             n_attempts=sub_count(Attempt.objects.filter(exercise=ref), "exercise"),
             n_learners=sub_count(Attempt.objects.filter(exercise=ref), "exercise", "user"),
             avg_pct=Subquery(avg, output_field=FloatField()),
+            n_views=sub_count(VideoProgress.objects.filter(activity=ref), "activity"),
+            n_completed=sub_count(VideoProgress.objects.filter(activity=ref, percent=100), "activity"),
+            n_reads=sub_count(NoteRead.objects.filter(activity=ref), "activity"),
+            n_sections=sub_count(SectionActivity.objects.filter(activity=ref), "activity"),
         )
-        q = self.request.query_params.get("q")
-        return qs.filter(title__icontains=q) if q else qs
+        params = self.request.query_params
+        if params.get("type"):
+            qs = qs.filter(type=params["type"])
+        if params.get("course"):
+            qs = qs.filter(course__slug=params["course"])
+        if params.get("q"):
+            qs = qs.filter(title__icontains=params["q"])
+        return qs
 
 
-class VideoViewSet(Audited, Staff, viewsets.ModelViewSet):
-    serializer_class = s.VideoCms
-    filterset_fields = ["course__slug"]
-
-    def get_queryset(self):
-        ref = OuterRef("pk")
-        return Video.objects.select_related("course").prefetch_related("translations__language").annotate(
-            n_views=sub_count(VideoProgress.objects.filter(video=ref), "video"),
-            n_completed=sub_count(VideoProgress.objects.filter(video=ref, percent=100), "video"),
-        )
-
-
-class NoteViewSet(Audited, Staff, viewsets.ModelViewSet):
-    serializer_class = s.NoteCms
-    filterset_fields = ["course__slug"]
-
-    def get_queryset(self):
-        return Note.objects.select_related("course").annotate(n_reads=sub_count(NoteRead.objects.filter(note=OuterRef("pk")), "note"))
-
-
-class NotificationViewSet(Staff, viewsets.ModelViewSet):
+class NotificationViewSet(UidLookup, Staff, viewsets.ModelViewSet):
     serializer_class = s.NotificationCms
 
     def get_queryset(self):
@@ -378,7 +389,7 @@ class StatsView(Staff, APIView):
                 "active_today": learners.filter(last_active=today).count(),
                 "courses": Course.objects.count(),
                 "reels": Reel.objects.count(),
-                "activities": ExerciseSet.objects.count(),
+                "activities": Activity.objects.count(),
                 "likes": Like.objects.count(),
                 "shares": Share.objects.count(),
                 "comments": visible_comments.count(),
@@ -404,10 +415,9 @@ class Options(Staff, APIView):
 
     def get(self, request):
         return Response({
-            "courses": list(Course.objects.values("slug", "title")),
-            "videos": list(Video.objects.values("slug", "title", "course__slug")),
-            "notes": list(Note.objects.values("slug", "title")),
-            "exercises": list(ExerciseSet.objects.values("slug", "title")),
+            "courses": list(Course.objects.values("id", "slug", "title")),
+            # Every activity, for the section editor's picker.
+            "activities": list(Activity.objects.values("id", "slug", "title", "type", "is_published", "course__slug")),
         })
 
 

@@ -28,10 +28,9 @@ from rest_framework.test import APIClient
 
 from accounts.models import User
 from accounts.roles import ADMIN, CONTENT_ADMIN, CONTENT_VIEWER, SUPER_ADMIN
-from bundles import builder
-from certificates.models import Certificate, CourseCertificate
+from bundles.models import CustomBundle
 from cohorts.models import Cohort, CohortMember, CohortPost, CohortSession
-from content.models import Course, ExerciseSet, Lesson, Module, Note, Notification, Reel, Video
+from content.models import Activity, Course, Module, Notification, Reel, SectionActivity
 from engagement.models import Comment
 from flags.models import FeatureFlag
 from messaging.models import Message
@@ -88,25 +87,20 @@ class StabilitySweep(TestCase):
             call_command("seed_demo", stdout=quiet, stderr=quiet)
         cls.learner = User.objects.create_user(phone="9300000001", name="Sweep learner")
         cls.course = Course.objects.first()
-        cls.lesson = Lesson.objects.first()
+        cls.lesson = SectionActivity.objects.first()
         cls.reel = Reel.objects.first()
-        cls.video = Video.objects.first()
-        cls.note = Note.objects.first()
+        cls.video = Activity.objects.filter(type="video").first()
+        cls.note = Activity.objects.filter(type="notes").first()
         cls.note_row = Notification.objects.first()
-        cls.exercise = ExerciseSet.objects.exclude(type="web").first()
-        # Things the demo data doesn't have: a cohort with a member, session and post, a comment, a certificate, a chat, a bundle.
+        cls.exercise = Activity.objects.filter(type="quiz").first()
+        # Things the demo data doesn't have: a cohort with a member, session and post, a comment, a chat, a bundle.
         cls.cohort = Cohort.objects.create(name="Sweep batch", course=cls.course, starts_on=date.today(), ends_on=date.today() + timedelta(days=30))
         CohortMember.objects.create(cohort=cls.cohort, user=cls.learner)
         cls.session = CohortSession.objects.create(cohort=cls.cohort, title="Intro", starts_at=timezone.now() + timedelta(days=1))
         cls.post = CohortPost.objects.create(cohort=cls.cohort, text="Welcome")
         cls.comment = Comment.objects.create(user=cls.learner, reel=cls.reel, text="Nice one")
-        rule = CourseCertificate.objects.filter(course=cls.course).first() or CourseCertificate.objects.first()
-        cls.rule = rule
-        cls.cert = Certificate.objects.create(user=cls.learner, course=cls.course, status="pending") if rule else None
         cls.convo = Conversation.objects.create(user=cls.learner, title="Sweep")
-        web = ExerciseSet.objects.filter(type="web").first() or ExerciseSet.objects.create(slug="sweep-web", title="Sweep web", type="web", is_published=True)
-        cls.bundle = builder.publish(web, builder.Built({"index.html": b"<p>hi</p><script>Curiomate.complete()</script>"}, "upload", {}))
-        cls.web = web
+        cls.bundle = CustomBundle.objects.create(name="Sweep", manifest_id="sweep", version="1.0.0", manifest={"entry": "index.html"}, files=[{"path": "index.html", "size": 9}])
         cls.staff = {
             "viewer": make("sweep-viewer@x.io", CONTENT_VIEWER),
             "content_admin": make("sweep-content@x.io", CONTENT_ADMIN),
@@ -146,18 +140,15 @@ class StabilitySweep(TestCase):
         slug_like = converter == "slug" or name == "slug"
         rows = {
             "courses": self.course, "sections": Module.objects.first(), "reels": self.reel, "videos": self.video, "notes": self.note, "exercises": self.exercise,
+            "activities": self.exercise, "custom-bundles": self.bundle,
             "notifications": self.note_row, "comments": self.comment, "cohorts": self.cohort, "sessions": self.session,
             "posts": self.post, "members": self.learner, "learners": self.learner, "lessons": self.lesson, "conversations": self.convo,
-            "flags": FeatureFlag.objects.first(), "messages": Message.objects.first(), "certificate-rules": self.rule,
-            "certificates": self.cert, "certificate-designs": self.rule.design if self.rule else None,
-            "bundle": self.web, "events": Message.objects.first(),
+            "flags": FeatureFlag.objects.first(), "messages": Message.objects.first(), "events": Message.objects.first(),
         }
         if name == "key":
             return self.bundle.key, "zzzzzzzz"
         if name == "path":
             return "index.html", "nope/missing.js"
-        if name == "code":
-            return (self.cert.code or "CM-0000-0000") if self.cert else "CM-0000-0000", "CM-NOPE-NOPE"
         row = rows.get(segment)
         if row is None:
             return "1", "999999"

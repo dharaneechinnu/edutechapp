@@ -27,7 +27,6 @@ LOGGING["root"]["level"] = "INFO"  # noqa: F405
 
 OTP_DEMO = False
 REST_FRAMEWORK["NUM_PROXIES"] = int(env("NUM_PROXIES", "1"))  # noqa: F405
-PUBLIC_SITE_URL = env("PUBLIC_SITE_URL", required=True)
 AI_KEYS_SECRET = env("AI_KEYS_SECRET", required=True)
 ADMIN_URL = env("ADMIN_URL", required=True)
 

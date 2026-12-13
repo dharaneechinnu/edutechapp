@@ -15,7 +15,7 @@ from rest_framework.test import APIClient
 
 from accounts.roles import CONTENT_ADMIN, CONTENT_VIEWER
 from bundles.models import CustomActivity, CustomBundle
-from content.models import Course, ExerciseSet
+from content.models import Activity, Course
 from engagement.models import Attempt
 from tests.test_roles import PW, make
 
@@ -105,7 +105,7 @@ class CustomBundleTests(TestCase):
             "is_published": True,
             "custom": {"bundle": bundle_id, "text": {"en": {"instructions": "Pick the noun"}, "ta": {"instructions": "பெயர்ச்சொல்லைத் தேர்ந்தெடு"}}, "payload": {"words": ["dog", "run"]}, **custom},
         }
-        return self.cms.post("/api/cms/exercises/", body, format="json")
+        return self.cms.post("/api/cms/activities/", body, format="json")
 
     @staticmethod
     def path_of(url):
@@ -208,7 +208,7 @@ class CustomBundleTests(TestCase):
         self.assertEqual(self.activity(b["id"]).status_code, 201)
         r = self.cms.delete(f"/api/cms/custom-bundles/{b['id']}/")
         self.assertEqual(r.status_code, 409)
-        ExerciseSet.objects.filter(slug="words-1").delete()
+        Activity.objects.filter(slug="words-1").delete()
         self.assertEqual(self.cms.delete(f"/api/cms/custom-bundles/{b['id']}/").status_code, 204)
         self.assertEqual(APIClient().get(self.path_of(b["url"])).status_code, 404)
 
@@ -228,7 +228,7 @@ class CustomBundleTests(TestCase):
     # ---------- activities using a bundle ----------
 
     def test_custom_activity_needs_a_bundle_and_its_required_payload(self):
-        r = self.cms.post("/api/cms/exercises/", {"slug": "c1", "title": "No bundle", "type": "custom"}, format="json")
+        r = self.cms.post("/api/cms/activities/", {"slug": "c1", "title": "No bundle", "type": "custom"}, format="json")
         self.assertEqual(r.status_code, 400)
         b = self.upload()
         r = self.activity(b["id"], payload={})
@@ -258,8 +258,8 @@ class CustomBundleTests(TestCase):
         self.assertEqual(c["payload"], {"words": ["dog", "run"]})
 
         # Editing moves it to another payload; the bundle stays unless changed.
-        ex = ExerciseSet.objects.get(slug="words-1")
-        r = self.cms.patch(f"/api/cms/exercises/{ex.id}/", {"custom": {"bundle": b["id"], "text": {}, "payload": {"words": ["cat"]}}}, format="json")
+        ex = Activity.objects.get(slug="words-1")
+        r = self.cms.patch(f"/api/cms/activities/{ex.id}/", {"custom": {"bundle": b["id"], "text": {}, "payload": {"words": ["cat"]}}}, format="json")
         self.assertEqual(r.status_code, 200, r.data)
         ca.refresh_from_db()
         self.assertEqual(ca.payload, {"words": ["cat"]})
@@ -268,7 +268,7 @@ class CustomBundleTests(TestCase):
         b = self.upload()
         self.assertEqual(self.activity(b["id"]).status_code, 201)
         course = Course.objects.live().first()
-        ExerciseSet.objects.filter(slug="words-1").update(course=course)
+        Activity.objects.filter(slug="words-1").update(course=course)
 
         feed = self.learner().get("/api/exercises/").data
         rows = {x["id"]: x for x in (feed["results"] if isinstance(feed, dict) else feed)}

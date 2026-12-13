@@ -11,7 +11,7 @@ from i18n.lang import request_language
 from i18n.models import Language
 from i18n.views import LanguageOut
 
-from .models import Course, CourseSection, ExerciseSet, Lesson, Module, Note, Notification, Reel, Video
+from .models import Activity, Course, CourseSection, Module, Notification, Reel, SectionActivity
 from .serializers import (
     CourseSerializer,
     Ctx,
@@ -24,10 +24,10 @@ from .serializers import (
 
 
 def courses_qs():
-    lessons = Lesson.objects.select_related("video", "note", "exercise").prefetch_related("translations__language")
-    modules = Module.objects.prefetch_related("translations__language", Prefetch("lessons", queryset=lessons))
+    items = SectionActivity.objects.select_related("activity").prefetch_related("activity__translations__language")
+    modules = Module.objects.prefetch_related("translations__language", Prefetch("items", queryset=items))
     placements = CourseSection.objects.prefetch_related(Prefetch("module", queryset=modules))
-    return Course.objects.live().select_related("certificate_rule").prefetch_related(Prefetch("course_sections", queryset=placements), "notes", "translations__language")
+    return Course.objects.live().prefetch_related(Prefetch("course_sections", queryset=placements), "activities", "translations__language")
 
 
 def reels_qs():
@@ -44,20 +44,21 @@ def reels_qs():
 
 
 def videos_qs():
-    return Video.objects.live().select_related("course").prefetch_related("translations__language")
+    # A video shows up once it has its video details (every video saved from the CMS does).
+    return Activity.objects.live().filter(type="video", video__isnull=False).select_related("course", "video").prefetch_related("translations__language")
 
 
 def notes_qs():
-    return Note.objects.live().select_related("course")
+    return Activity.objects.live().filter(type="notes", note__isnull=False).select_related("course", "note")
 
 
 def exercises_qs():
-    # An Interactive activity shows up only once its files are uploaded; a custom one once it has a bundle.
+    # A custom activity shows up only once it has a bundle.
     return (
-        ExerciseSet.objects.live()
-        .select_related("bundle", "custom__bundle", "course")
+        Activity.objects.live()
+        .filter(type__in=["quiz", "custom"])
+        .select_related("custom__bundle", "course")
         .prefetch_related("questions")
-        .exclude(type="web", bundle__isnull=True)
         .exclude(type="custom", custom__isnull=True)
     )
 

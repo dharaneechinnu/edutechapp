@@ -13,7 +13,7 @@ from django.test import TestCase
 from rest_framework.test import APIClient
 
 from accounts.models import User
-from content.models import Course, Lesson, Note, Reel, Video
+from content.models import Activity, Course, Reel, SectionActivity
 
 STAFF_PW = "Audit-pass-123"
 CMS = "/api/cms"
@@ -55,15 +55,15 @@ class ContentEndpointAudit(TestCase):
             self.call(self.app, "get", f"/api/courses/{c.slug}/")
         for r in Reel.objects.filter(is_published=True):
             self.call(self.app, "get", f"/api/reels/{r.slug}/")
-        for n in Note.objects.all():
+        for n in Activity.objects.filter(type="notes"):
             self.call(self.app, "get", f"/api/notes/{n.slug}/")
         self.report()
 
     def test_learner_actions(self):
         reel = Reel.objects.filter(is_published=True).first()
-        video = Video.objects.first()
-        note = Note.objects.first()
-        lesson = Lesson.objects.first()
+        video = Activity.objects.filter(type="video").first()
+        note = Activity.objects.filter(type="notes").first()
+        lesson = SectionActivity.objects.first()
         self.call(self.app, "post", f"/api/reels/{reel.slug}/like/", {"liked": True})
         self.call(self.app, "post", f"/api/reels/{reel.slug}/like/", {"liked": False})
         self.call(self.app, "post", f"/api/reels/{reel.slug}/quiz/", {"answer": 0})
@@ -114,23 +114,16 @@ class ContentEndpointAudit(TestCase):
         self.crud("reels", lambda d: {**d, "slug": "audit-copy", "title": "Audit copy"})
         self.report()
 
-    def test_cms_videos(self):
-        self.crud("videos", lambda d: {**d, "slug": "audit-copy", "title": "Audit copy"})
-        self.report()
-
-    def test_cms_notes(self):
-        self.crud("notes", lambda d: {**d, "slug": "audit-copy", "title": "Audit copy"})
-        self.report()
-
-    def test_cms_exercises(self):
-        self.crud("exercises", lambda d: {**d, "slug": "audit-copy", "title": "Audit copy"})
+    def test_cms_activities(self):
+        self.crud("activities", lambda d: {**d, "slug": "audit-copy", "title": "Audit copy"})
         self.report()
 
     def test_cms_screens(self):
         for url in ["stats/", "options/", "comments/", "learners/", "languages/", "me/"]:
             self.call(self.cms, "get", f"{CMS}/{url}")
-        for name in ["reels", "videos", "notes"]:
-            slug = Course.objects.first().slug
-            self.call(self.cms, "get", f"{CMS}/{name}/?course__slug={slug}")
+        slug = Course.objects.first().slug
+        self.call(self.cms, "get", f"{CMS}/reels/?course__slug={slug}")
+        for kind in ["video", "notes", "quiz", "custom"]:
+            self.call(self.cms, "get", f"{CMS}/activities/?type={kind}&course={slug}")
         self.report()
 

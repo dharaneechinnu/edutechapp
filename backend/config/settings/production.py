@@ -24,7 +24,6 @@ if SMS_PROVIDER == "console":  # noqa: F405
 REST_FRAMEWORK["NUM_PROXIES"] = int(env("NUM_PROXIES", "1"))  # noqa: F405
 
 # Certificate links must point at the live verify portal, not at localhost.
-PUBLIC_SITE_URL = env("PUBLIC_SITE_URL", required=True)  # e.g. https://verify.curiomate.app
 
 # Encrypts AI provider keys at rest. Keep it in your secret manager, separate from DJANGO_SECRET_KEY.
 AI_KEYS_SECRET = env("AI_KEYS_SECRET", required=True)

@@ -61,7 +61,6 @@ INSTALLED_APPS = [
     "flags",         # feature flags
     "messaging",     # in-app popups, banners and full-page messages
     "bundles",       # interactive activities: HTML/CSS/JS played in the app
-    "certificates",  # course certificates: designs, auto / manual release, verify page
     "ai_providers",  # AI providers (Claude, ChatGPT, DeepSeek, Grok, Gemini…): encrypted keys, failover
     "mentor",        # the AI coding mentor in the app
     "cohorts",       # batches of learners taking a course together: sessions, updates, leaderboard
@@ -221,10 +220,6 @@ LOGGING = {
 BUNDLE_BASE_URL = env("BUNDLE_BASE_URL", "")
 # A picked folder can hold many files.
 DATA_UPLOAD_MAX_NUMBER_FILES = 450
-
-# ---------- certificates ----------
-# The certificate verify portal (the `portal/` site). Shared links are <PUBLIC_SITE_URL>/c/<code>.
-PUBLIC_SITE_URL = env("PUBLIC_SITE_URL", "http://localhost:5174")
 
 # ---------- AI ----------
 # Encrypts provider API keys stored in the database. Required in production; changing it means re-entering keys.

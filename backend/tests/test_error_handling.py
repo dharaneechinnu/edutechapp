@@ -16,10 +16,9 @@ from rest_framework.views import APIView
 
 from accounts.models import User
 from accounts.roles import ADMIN
-from bundles import builder
-from bundles.models import ActivityBundle
+from bundles.models import CustomBundle
 from cohorts.models import Cohort
-from content.models import Course, ExerciseSet
+from content.models import Course
 from tests.test_roles import PW, make
 
 MEDIA = tempfile.mkdtemp(prefix="errors-")
@@ -131,9 +130,8 @@ class Errors(TestCase):
     # ---------- files that went missing ----------
 
     def test_an_activity_file_that_is_gone_from_storage_is_a_404(self):
-        ex = ExerciseSet.objects.create(slug="gone", title="Gone", type="web", is_published=True)
-        bundle = builder.publish(ex, builder.Built({"index.html": b"<p>hi</p>"}, "upload", {}))
+        bundle = CustomBundle.objects.create(name="Gone", manifest_id="gone", version="1.0.0", manifest={"entry": "index.html"}, files=[{"path": "index.html", "size": 9}])
         shutil.rmtree(os.path.join(MEDIA, "bundles"), ignore_errors=True)
-        self.assertEqual(ActivityBundle.objects.count(), 1)
+        self.assertEqual(CustomBundle.objects.count(), 1)
         r = APIClient().get(f"/api/bundles/{bundle.key}/index.html")
         self.assertEqual(r.status_code, 404)

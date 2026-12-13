@@ -3,7 +3,7 @@
 from django.conf import settings
 from django.db import models
 
-from content.models import ExerciseSet, Lesson, Note, Notification, Reel, Video
+from content.models import Activity, Notification, Reel, SectionActivity
 
 USER = settings.AUTH_USER_MODEL
 
@@ -48,16 +48,16 @@ class Save(models.Model):
 
 class NoteRead(models.Model):
     user = models.ForeignKey(USER, related_name="notes_read", on_delete=models.CASCADE)
-    note = models.ForeignKey(Note, related_name="reads", on_delete=models.CASCADE)
+    activity = models.ForeignKey(Activity, related_name="reads", on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["user", "note"], name="one_read_per_note")]
+        constraints = [models.UniqueConstraint(fields=["user", "activity"], name="one_read_per_note")]
 
 
 class Attempt(models.Model):
     user = models.ForeignKey(USER, related_name="attempts", on_delete=models.CASCADE)
-    exercise = models.ForeignKey(ExerciseSet, related_name="attempts", on_delete=models.CASCADE)
+    exercise = models.ForeignKey(Activity, related_name="attempts", on_delete=models.CASCADE)
     score = models.PositiveSmallIntegerField()
     total = models.PositiveSmallIntegerField()
     seconds = models.PositiveIntegerField(default=0)
@@ -78,7 +78,7 @@ class NotificationRead(models.Model):
 
 class LessonDone(models.Model):
     user = models.ForeignKey(USER, related_name="lessons_done", on_delete=models.CASCADE)
-    lesson = models.ForeignKey(Lesson, related_name="done_by", on_delete=models.CASCADE)
+    lesson = models.ForeignKey(SectionActivity, related_name="done_by", on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -87,12 +87,12 @@ class LessonDone(models.Model):
 
 class VideoProgress(models.Model):
     user = models.ForeignKey(USER, related_name="video_progress", on_delete=models.CASCADE)
-    video = models.ForeignKey(Video, related_name="progress", on_delete=models.CASCADE)
+    activity = models.ForeignKey(Activity, related_name="progress", on_delete=models.CASCADE)
     percent = models.PositiveSmallIntegerField(default=0)
     updated = models.DateTimeField(auto_now=True)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["user", "video"], name="one_progress_per_video")]
+        constraints = [models.UniqueConstraint(fields=["user", "activity"], name="one_progress_per_video")]
 
 
 class QuizAnswer(models.Model):

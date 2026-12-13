@@ -21,23 +21,25 @@ from django.utils import timezone
 
 from accounts.models import User
 from content.models import (
+    Activity,
+    ActivityNote,
+    ActivityVideo,
     Course,
     CourseSection,
-    ExerciseSet,
-    Lesson,
     Module,
-    Note,
     Notification,
     Question,
     Reel,
-    Video,
+    SectionActivity,
 )
 from flags.models import FeatureFlag
 from security.models import DemoAccount
 from engagement.models import Attempt, Comment, LessonDone, Like, NoteRead, Share
 
 SEED = Path(settings.BASE_DIR) / "seed"
-EXERCISE_FOR_COURSE = {"cpp": "cpp", "ds": "py", "da": "sql"}
+EXERCISE_FOR_COURSE = {"cpp": "cpp", "ds": "sql", "da": "sql"}
+# Only these activity kinds exist; older seed entries of other kinds are skipped.
+KINDS = {"quiz"}
 NOTE_COURSE = {"d1": "cpp", "d2": "cpp", "d3": "cpp", "d4": "fs"}
 # Sample learners for the dashboard. Kept apart from demo account numbers (90000000xx).
 SAMPLE_PREFIX = "70000"
@@ -79,8 +81,8 @@ class Command(BaseCommand):
             raise CommandError("seed_demo adds demo logins with known codes. Don't run it on production (or pass --allow-production).")
         data = json.loads((SEED / "content.json").read_text(encoding="utf8"))
         if opts["reset"]:
-            # Sections go first: their lessons are what stop a video, note or practice set from being deleted.
-            for m in (Notification, Module, Course, Reel, ExerciseSet, Note, Video):
+            # Sections go first: their placements are what stop an activity from being deleted.
+            for m in (Notification, Module, Course, Reel, Activity):
                 m.objects.all().delete()
             User.objects.filter(is_staff=False, phone__startswith=SAMPLE_PREFIX).delete()
             User.objects.filter(is_demo=True).delete()
@@ -97,7 +99,6 @@ class Command(BaseCommand):
         self._lesson_videos(data, videos)
         self._flags()
         self._demo_accounts()
-        call_command("seed_certificates", stdout=self.stdout)
         self._admin()
         self._team()
         if not opts["no_activity"]:
@@ -127,28 +128,32 @@ class Command(BaseCommand):
     def _videos(self, data, courses):
         out = {}
         for i, v in enumerate(data["videos"]):
-            out[v["id"]], _ = Video.objects.get_or_create(
-                slug=v["id"], defaults=dict(course=courses[v["course"]], title=v["title"], duration=v["duration"], order=i)
+            a, created = Activity.objects.get_or_create(
+                slug=v["id"], defaults=dict(type="video", course=courses[v["course"]], title=v["title"], xp=0, order=i)
             )
+            if created:
+                ActivityVideo.objects.create(activity=a, duration=v["duration"])
+            out[v["id"]] = a
         return out
 
     def _notes(self, data, courses):
         out = {}
         for i, n in enumerate(data["notes"]):
-            out[n["id"]], _ = Note.objects.get_or_create(
-                slug=n["id"],
-                defaults=dict(
-                    course=courses.get(NOTE_COURSE.get(n["id"], "")), title=n["title"], kind=n["kind"], meta=n["meta"],
-                    read_time=n["read"], tint=n["tint"], sections=n["sections"], takeaway=n["takeaway"], ai=n["ai"], order=i,
-                ),
+            a, created = Activity.objects.get_or_create(
+                slug=n["id"], defaults=dict(type="notes", course=courses.get(NOTE_COURSE.get(n["id"], "")), title=n["title"], meta=n["meta"], xp=0, order=i)
             )
+            if created:
+                ActivityNote.objects.create(activity=a, kind=n["kind"], read_time=n["read"], tint=n["tint"], sections=n["sections"], takeaway=n["takeaway"], ai=n["ai"])
+            out[n["id"]] = a
         return out
 
     def _exercises(self, data, courses):
         out = {}
         course_for = {v: k for k, v in EXERCISE_FOR_COURSE.items()}
         for i, e in enumerate(data["exercises"]):
-            ex, created = ExerciseSet.objects.get_or_create(
+            if e["type"] not in KINDS:
+                continue
+            ex, created = Activity.objects.get_or_create(
                 slug=e["id"],
                 defaults=dict(title=e["title"], type=e["type"], meta=e["meta"], xp=e["xp"], order=i, course=courses.get(course_for.get(e["id"], "cpp"))),
             )
@@ -168,21 +173,23 @@ class Command(BaseCommand):
             course = courses[c["id"]]
             if course.modules.exists():
                 continue
-            # Link a lesson only when a matching item exists; the app falls back to the course's first one.
+            # Place an activity only when a matching one exists.
             course_videos = {v.title: v for v in videos.values() if v.course_id == course.id}
             notes_by_title = {n.title: n for n in notes.values()}
             for mi, m in enumerate(c["modules"]):
                 mod = Module.objects.create(title=m["title"])
                 CourseSection.objects.create(course=course, module=mod, order=mi)
-                for li, lesson in enumerate(m["lessons"]):
-                    link = {}
+                order = 0
+                for lesson in m["lessons"]:
                     if lesson["type"] == "video":
-                        link["video"] = course_videos.get(lesson["title"])
+                        activity = course_videos.get(lesson["title"])
                     elif lesson["type"] == "doc":
-                        link["note"] = notes_by_title.get(lesson["title"])
-                    elif lesson["type"] == "activity":
-                        link["exercise"] = exercises.get(EXERCISE_FOR_COURSE.get(c["id"], "cpp"))
-                    Lesson.objects.create(module=mod, title=lesson["title"], type=lesson["type"], meta=lesson["meta"], order=li, **link)
+                        activity = notes_by_title.get(lesson["title"])
+                    else:
+                        activity = exercises.get(EXERCISE_FOR_COURSE.get(c["id"], "cpp"))
+                    if activity is not None:
+                        SectionActivity.objects.create(module=mod, activity=activity, order=order)
+                        order += 1
 
     def _reels(self, data, courses):
         out = {}
@@ -235,22 +242,23 @@ class Command(BaseCommand):
         return f"{settings.MEDIA_URL}{folder}/{src.name}"
 
     def _lesson_videos(self, data, videos):
-        """Attach the demo lesson videos and keep their lengths (and their lessons' "n min") in step."""
+        """Attach the demo lesson videos and keep their lengths (and their "n min" line) in step."""
         durations = {v["id"]: v["duration"] for v in data["videos"]}
         for slug, video in videos.items():
             src = LESSON_VIDEOS / f"{slug}.mp4"
             if not src.exists():
                 continue
             url = self._copy_media(src, "videos")
+            detail = video.video
             fields = {}
-            if not video.video_url:
+            if not detail.video_url:
                 fields["video_url"] = url
-            if slug in durations and video.duration != durations[slug]:
+            if slug in durations and detail.duration != durations[slug]:
                 fields["duration"] = durations[slug]
             if fields:
-                Video.objects.filter(pk=video.pk).update(**fields)
-            m, s = map(int, durations.get(slug, video.duration).split(":"))
-            Lesson.objects.filter(video=video, type="video").update(meta=f"{-(-(m * 60 + s) // 60)} min")
+                ActivityVideo.objects.filter(pk=detail.pk).update(**fields)
+            m, s = map(int, durations.get(slug, detail.duration).split(":"))
+            Activity.objects.filter(pk=video.pk).update(meta=f"{-(-(m * 60 + s) // 60)} min")
 
     def _reel_videos(self, reels):
         for slug, reel in reels.items():
@@ -332,17 +340,17 @@ class Command(BaseCommand):
                 c = Comment.objects.create(user=u, reel=reel, text=rnd.choice(DEMO_COMMENTS))
                 Comment.objects.filter(pk=c.pk).update(created=when())
             xp = 0
-            for ex in rnd.sample(list(exercises.values()), rnd.randint(1, 3)):
+            for ex in rnd.sample(list(exercises.values()), rnd.randint(1, min(3, len(exercises)))):
                 total = ex.questions.count() or 1
                 score = rnd.randint(max(0, total - 2), total)
                 earned = round(ex.xp * score / total)
                 a = Attempt.objects.create(user=u, exercise=ex, score=score, total=total, seconds=rnd.randint(60, 300), xp_earned=earned)
                 Attempt.objects.filter(pk=a.pk).update(created=when())
                 xp += earned
-                for lesson in ex.lessons.all():
+                for lesson in ex.placements.all():
                     LessonDone.objects.get_or_create(user=u, lesson=lesson)
             for note in rnd.sample(list(notes.values()), rnd.randint(0, 2)):
-                NoteRead.objects.get_or_create(user=u, note=note)
+                NoteRead.objects.get_or_create(user=u, activity=note)
                 xp += 10
             User.objects.filter(pk=u.pk).update(
                 xp=xp, streak=rnd.randint(0, 9), last_active=timezone.localdate() - timedelta(days=rnd.randint(0, 3))

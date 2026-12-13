@@ -11,7 +11,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounts.models import User
-from content.models import Course, LessonTranslation
+from content.models import Course
 from flags.models import FeatureFlag
 from security.models import AuthEvent, DemoAccount, OtpCode, SmsSettings
 
@@ -262,18 +262,19 @@ class LanguageTests(Base):
         return next(c for c in data["courses"] if c["id"] == "cpp")
 
     def test_tamil_with_english_fallback(self):
-        from content.models import CourseTranslation, Lesson
+        from content.models import ActivityTranslation, CourseTranslation, SectionActivity
 
         cpp_course = Course.objects.get(slug="cpp")
         CourseTranslation.objects.create(course=cpp_course, language=self.ta, title="C++ & DSA அடிப்படைகள்")
-        LessonTranslation.objects.create(lesson=Lesson.objects.get(module__courses=cpp_course, title="Variables & types"), language=self.ta, title="மாறிகள் & வகைகள்")
+        first, second = SectionActivity.objects.filter(module__courses=cpp_course).select_related("activity").order_by("module__module_courses__order", "order")[:2]
+        ActivityTranslation.objects.create(activity=first.activity, language=self.ta, title="மாறிகள் & வகைகள்")
         data = self.c.get("/api/bootstrap/?lang=ta").data
         cpp = self.course(data)
         self.assertEqual(data["lang"], "ta")
         self.assertEqual(cpp["title"], "C++ & DSA அடிப்படைகள்")
-        lessons = cpp["modules"][0]["lessons"]
+        lessons = [l for m in cpp["modules"] for l in m["lessons"]]
         self.assertEqual(lessons[0]["title"], "மாறிகள் & வகைகள்")
-        self.assertEqual(lessons[3]["title"], "Pointer playground", "untranslated lesson falls back to English")
+        self.assertEqual(lessons[1]["title"], second.activity.title, "an untranslated activity falls back to English")
         self.assertEqual(cpp["tag"], "C++", "empty Tamil field falls back to English")
         self.assertEqual(self.course(self.c.get("/api/bootstrap/?lang=fr").data)["title"], "C++ & DSA Foundations")
         self.assertEqual(self.course(self.c.get("/api/bootstrap/", HTTP_ACCEPT_LANGUAGE="ta-IN,ta;q=0.9").data)["lang"], "ta")
@@ -299,28 +300,28 @@ class LanguageTests(Base):
         self.assertIn("English is required.", str(r.data["title"]))
         r = self.c.post("/api/cms/courses/", {"slug": "t1", "title": "T", "tag": "X", "modules": [{"title": "", "translations": {"ta": {"title": "பகுதி"}}}]}, format="json")
         self.assertEqual(r.status_code, 400, "a section needs English too")
-        r = self.c.post("/api/cms/courses/", {"slug": "t1", "title": "T", "tag": "X", "modules": [{"title": "S", "lessons": [{"title": "", "type": "video"}]}]}, format="json")
-        self.assertEqual(r.status_code, 400, "a lesson needs English too")
+        r = self.c.post("/api/cms/activities/", {"title": "", "type": "video", "translations": {"ta": {"title": "காணொளி"}}}, format="json")
+        self.assertEqual(r.status_code, 400, "an activity needs English too")
+        self.assertIn("English is required.", str(r.data["title"]))
         r = self.c.post("/api/cms/courses/", {"slug": "t1", "title": "T", "tag": "X", "translations": {"xx": {"title": "?"}}}, format="json")
         self.assertEqual(r.status_code, 400)
 
     def test_cms_saves_tamil_and_reports_coverage(self):
+        from content.models import ActivityTranslation
+
         self.staff()
+        hello = self.c.post("/api/cms/activities/", {"title": "Hello", "type": "video", "translations": {"ta": {"title": "வணக்கம்"}}}, format="json").data
+        loops = self.c.post("/api/cms/activities/", {"title": "Loops", "type": "video"}, format="json").data
         r = self.c.post("/api/cms/courses/", {
             "slug": "py1", "title": "Python Basics", "tag": "Python",
             "translations": {"ta": {"title": "பைத்தான் அடிப்படைகள்"}},
-            "modules": [{"title": "Start", "translations": {"ta": {"title": "தொடக்கம்"}}, "lessons": [
-                {"title": "Hello", "type": "video", "translations": {"ta": {"title": "வணக்கம்"}}},
-                {"title": "Loops", "type": "video"},
-            ]}],
+            "modules": [{"title": "Start", "translations": {"ta": {"title": "தொடக்கம்"}}, "items": [{"activity": hello["id"]}, {"activity": loops["id"]}]}],
         }, format="json")
         self.assertEqual(r.status_code, 201, r.data)
         self.assertEqual(r.data["languages"]["ta"], {"done": 3, "total": 4})
         self.assertEqual(r.data["translations"]["ta"]["title"], "பைத்தான் அடிப்படைகள்")
-        mods = r.data["modules"]
-        mods[0]["lessons"][0]["translations"] = {"ta": {"title": ""}}
-        r = self.c.patch(f"/api/cms/courses/{r.data['id']}/", {"modules": mods}, format="json")
-        self.assertFalse(LessonTranslation.objects.filter(lesson__title="Hello").exists(), "clearing Tamil removes it")
+        self.c.patch(f"/api/cms/activities/{hello['id']}/", {"translations": {"ta": {"title": ""}}}, format="json")
+        self.assertFalse(ActivityTranslation.objects.filter(activity_id=hello["id"]).exists(), "clearing Tamil removes it")
         Course.objects.filter(slug="py1").update(is_published=True)
 
     def test_new_language_needs_no_code(self):

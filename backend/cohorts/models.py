@@ -1,6 +1,7 @@
 """Cohorts: a batch of learners who take one course together, with live sessions, updates and a leaderboard."""
 
 import secrets
+import uuid
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -15,6 +16,7 @@ def new_join_code() -> str:
 
 
 class Cohort(models.Model):
+    uid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, help_text="Permanent reference. Never changes")
     JOIN = [("code", "Anyone with the join code"), ("closed", "Only people the team adds")]
 
     name = models.CharField(max_length=80, help_text="e.g. C++ & DSA · January batch")

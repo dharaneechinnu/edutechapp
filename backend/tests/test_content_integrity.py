@@ -11,13 +11,15 @@ from django.test import TestCase, TransactionTestCase, override_settings
 from rest_framework.test import APIClient
 
 from accounts.roles import CONTENT_ADMIN
-from bundles import builder
-from content.models import Course, ExerciseSet, Lesson, Module, Note, Reel, Video
+from content.models import Activity, Course, Module, Reel, SectionActivity
+from tests.factory import activity
 from tests.test_roles import PW, make
 
 
 def course_payload(**extra):
-    return {"slug": "integrity", "title": "Integrity", "tag": "Test", "level": "Beginner", "modules": [{"title": "S1", "lessons": [{"title": "L1", "type": "video"}]}], **extra}
+    """A course with one section holding one draft video activity, L1."""
+    l1 = activity(f"l1-{Activity.objects.count()}", "video", "L1", is_published=False)
+    return {"slug": "integrity", "title": "Integrity", "tag": "Test", "level": "Beginner", "modules": [{"title": "S1", "items": [{"activity": l1.id}]}], **extra}
 
 
 @override_settings(OTP_DEMO=True)
@@ -37,7 +39,7 @@ class Integrity(TestCase):
     # ---------- permanent reference ----------
 
     def test_every_kind_of_item_has_its_own_permanent_uid(self):
-        kinds = [Course, Video, Note, Reel, ExerciseSet, Module, Lesson]
+        kinds = [Course, Activity, Reel, Module, SectionActivity]
         for model in kinds:
             uids = list(model.objects.values_list("uid", flat=True))
             self.assertTrue(uids, model.__name__)
@@ -48,28 +50,28 @@ class Integrity(TestCase):
 
     def test_the_cms_shows_the_uid_and_it_cannot_be_changed(self):
         cms = self.staff(self.ann)
-        made = cms.post("/api/cms/exercises/", {"slug": "uid-ex", "title": "Uid ex", "type": "web", "xp": 10}, format="json")
+        made = cms.post("/api/cms/activities/", {"title": "Uid video", "type": "video", "video": {"duration": "1:00"}}, format="json")
         self.assertEqual(made.status_code, 201, made.data)
         uid = made.data["uid"]
         self.assertEqual(str(uuid.UUID(uid)), uid)
-        cms.patch(f"/api/cms/exercises/{made.data['id']}/", {"title": "Renamed", "uid": str(uuid.uuid4())}, format="json")
-        self.assertEqual(str(ExerciseSet.objects.get(pk=made.data["id"]).uid), uid, "the reference never changes")
+        cms.patch(f"/api/cms/activities/{made.data['id']}/", {"title": "Renamed", "uid": str(uuid.uuid4())}, format="json")
+        self.assertEqual(str(Activity.objects.get(pk=made.data["id"]).uid), uid, "the reference never changes")
         course = cms.post("/api/cms/courses/", course_payload(), format="json").data
-        self.assertTrue(course["modules"][0]["uid"] and course["modules"][0]["lessons"][0]["uid"])
+        self.assertTrue(course["modules"][0]["uid"] and course["modules"][0]["items"][0]["uid"])
 
     # ---------- who changed it ----------
 
     def test_who_created_and_last_changed_an_item_is_recorded(self):
-        made = self.staff(self.ann).post("/api/cms/notes/", {"slug": "who-note", "title": "Who", "kind": "NOTE"}, format="json")
+        made = self.staff(self.ann).post("/api/cms/activities/", {"title": "Who", "type": "notes", "note": {"kind": "NOTE"}}, format="json")
         self.assertEqual(made.status_code, 201, made.data)
         self.assertEqual((made.data["created_by_name"], made.data["updated_by_name"]), ("integrity-ann", "integrity-ann"))
-        edited = self.staff(self.bob).patch(f"/api/cms/notes/{made.data['id']}/", {"title": "Edited"}, format="json")
+        edited = self.staff(self.bob).patch(f"/api/cms/activities/{made.data['id']}/", {"title": "Edited"}, format="json")
         self.assertEqual((edited.data["created_by_name"], edited.data["updated_by_name"]), ("integrity-ann", "integrity-bob"))
 
     def test_a_new_item_is_a_draft_unless_it_says_otherwise(self):
         cms = self.staff(self.ann)
-        draft = cms.post("/api/cms/videos/", {"slug": "dr-v", "course": Course.objects.first().slug, "title": "Draft", "duration": "1:00"}, format="json")
-        live = cms.post("/api/cms/videos/", {"slug": "lv-v", "course": Course.objects.first().slug, "title": "Live", "duration": "1:00", "is_published": True}, format="json")
+        draft = cms.post("/api/cms/activities/", {"type": "video", "course": Course.objects.first().slug, "title": "Draft", "video": {"duration": "1:00"}}, format="json")
+        live = cms.post("/api/cms/activities/", {"type": "video", "course": Course.objects.first().slug, "title": "Live", "video": {"duration": "1:00"}, "is_published": True}, format="json")
         self.assertEqual((draft.status_code, live.status_code), (201, 201), (draft.data, live.data))
         self.assertFalse(draft.data["is_published"])
         self.assertTrue(live.data["is_published"])
@@ -80,14 +82,14 @@ class Integrity(TestCase):
         mine, theirs = self.staff(self.ann), self.staff(self.bob)
         course = mine.post("/api/cms/courses/", course_payload(), format="json").data
         opened_at = course["updated"]
-        # Bob adds a lesson while Ann still has the old copy open.
+        # Bob adds an activity while Ann still has the old copy open.
         bobs = theirs.get(f"/api/cms/courses/{course['id']}/").data
-        bobs["modules"][0]["lessons"].append({"title": "Bob's lesson", "type": "video"})
+        bobs["modules"][0]["items"].append({"activity": activity("bobs", "video", "Bob's video").id})
         self.assertEqual(theirs.patch(f"/api/cms/courses/{course['id']}/", {"modules": bobs["modules"], "updated": bobs["updated"]}, format="json").status_code, 200)
         stale = mine.patch(f"/api/cms/courses/{course['id']}/", {"modules": course["modules"], "updated": opened_at}, format="json")
         self.assertEqual(stale.status_code, 409, stale.data)
         self.assertIn("Someone else saved", stale.data["detail"])
-        self.assertEqual(Lesson.objects.filter(module__courses__id=course["id"]).count(), 2, "Bob's lesson survived")
+        self.assertEqual(SectionActivity.objects.filter(module__courses__id=course["id"]).count(), 2, "Bob's activity survived")
 
     def test_a_fresh_copy_saves_and_so_does_a_caller_that_sends_no_time(self):
         cms = self.staff(self.ann)
@@ -98,19 +100,13 @@ class Integrity(TestCase):
 
     # ---------- going live ----------
 
-    def test_a_course_cannot_go_live_while_a_lesson_opens_nothing_or_a_draft(self):
+    def test_a_course_cannot_go_live_while_one_of_its_activities_is_a_draft(self):
         cms = self.staff(self.ann)
         course = cms.post("/api/cms/courses/", course_payload(), format="json").data
         r = cms.patch(f"/api/cms/courses/{course['id']}/", {"is_published": True}, format="json")
         self.assertEqual(r.status_code, 400)
-        self.assertIn("doesn't open any video yet", str(r.data))
-        draft = Video.objects.create(slug="draft-vid", course_id=course["id"], title="Draft video", duration="1:00", is_published=False)
-        lesson = Lesson.objects.get(module__courses__id=course["id"])
-        Lesson.objects.filter(pk=lesson.pk).update(video=draft)
-        r = cms.patch(f"/api/cms/courses/{course['id']}/", {"is_published": True}, format="json")
-        self.assertEqual(r.status_code, 400)
-        self.assertIn("still a draft", str(r.data))
-        Video.objects.filter(pk=draft.pk).update(is_published=True)
+        self.assertIn("“L1”, is still a draft", str(r.data))
+        Activity.objects.filter(placements__module__courses__id=course["id"]).update(is_published=True)
         self.assertEqual(cms.patch(f"/api/cms/courses/{course['id']}/", {"is_published": True}, format="json").status_code, 200)
 
     def test_a_course_that_is_already_live_can_still_be_edited(self):
@@ -119,40 +115,43 @@ class Integrity(TestCase):
         r = cms.patch(f"/api/cms/courses/{live.id}/", {"hours": "9h"}, format="json")
         self.assertEqual(r.status_code, 200, r.data)
 
-    def test_an_interactive_activity_cannot_be_shown_without_its_files(self):
+    def test_only_the_four_activity_kinds_can_be_made_and_a_kind_never_changes(self):
         cms = self.staff(self.ann)
-        made = cms.post("/api/cms/exercises/", {"slug": "no-files", "title": "No files", "type": "web", "xp": 10}, format="json")
+        for old in ("code", "cards", "web"):
+            r = cms.post("/api/cms/activities/", {"title": "Old kind", "type": old}, format="json")
+            self.assertEqual(r.status_code, 400, (old, r.data))
+        made = cms.post("/api/cms/activities/", {"title": "A video", "type": "video"}, format="json")
         self.assertEqual(made.status_code, 201, made.data)
-        r = cms.patch(f"/api/cms/exercises/{made.data['id']}/", {"is_published": True}, format="json")
+        self.assertEqual(made.data["video"], {"duration": "5:00", "video_url": ""}, "a new video gets its video part")
+        r = cms.patch(f"/api/cms/activities/{made.data['id']}/", {"type": "quiz"}, format="json")
         self.assertEqual(r.status_code, 400)
-        self.assertIn("files", str(r.data))
-        builder.publish(ExerciseSet.objects.get(pk=made.data["id"]), builder.Built({"index.html": b"<p>x</p>"}, "upload", {}))
-        self.assertEqual(cms.patch(f"/api/cms/exercises/{made.data['id']}/", {"is_published": True}, format="json").status_code, 200)
+        self.assertIn("can't change", str(r.data))
 
     # ---------- deleting ----------
 
-    def test_a_video_a_lesson_still_opens_cannot_be_deleted_and_the_message_says_where(self):
+    def test_an_activity_a_section_still_uses_cannot_be_deleted_and_the_message_says_where(self):
         cms = self.staff(self.ann)
         course = cms.post("/api/cms/courses/", course_payload(), format="json").data
-        video = Video.objects.create(slug="in-use", course_id=course["id"], title="In use", duration="1:00")
-        Lesson.objects.filter(module__courses__id=course["id"]).update(video=video)
-        r = cms.delete(f"/api/cms/videos/{video.id}/")
+        video = Activity.objects.get(placements__module__courses__id=course["id"])
+        r = cms.delete(f"/api/cms/activities/{video.id}/")
         self.assertEqual(r.status_code, 409, r.content)
-        self.assertIn("1 lesson", r.json()["detail"])
-        self.assertIn("“L1”", r.json()["detail"])
+        self.assertIn("1 section", r.json()["detail"])
+        self.assertIn("“S1”", r.json()["detail"])
         self.assertIn("Integrity", r.json()["detail"])
-        self.assertTrue(Video.objects.filter(pk=video.pk).exists())
-        # Take it off the lesson and it can go.
-        Lesson.objects.filter(video=video).update(video=None)
-        self.assertEqual(cms.delete(f"/api/cms/videos/{video.id}/").status_code, 204)
+        self.assertTrue(Activity.objects.filter(pk=video.pk).exists())
+        # Take it out of the section and it can go.
+        SectionActivity.objects.filter(activity=video).delete()
+        self.assertEqual(cms.delete(f"/api/cms/activities/{video.id}/").status_code, 204)
 
-    def test_deleting_a_whole_course_still_works_with_its_own_videos_and_lessons(self):
+    def test_deleting_a_whole_course_keeps_its_activities_in_the_library(self):
         cms = self.staff(self.ann)
         course = cms.post("/api/cms/courses/", course_payload(), format="json").data
-        video = Video.objects.create(slug="goes-too", course_id=course["id"], title="Goes too", duration="1:00")
-        Lesson.objects.filter(module__courses__id=course["id"]).update(video=video)
+        video = Activity.objects.get(placements__module__courses__id=course["id"])
+        Activity.objects.filter(pk=video.pk).update(course_id=course["id"])
         self.assertEqual(cms.delete(f"/api/cms/courses/{course['id']}/").status_code, 204)
-        self.assertFalse(Video.objects.filter(pk=video.pk).exists())
+        video.refresh_from_db()
+        self.assertIsNone(video.course_id, "the activity stays, now without a course")
+        self.assertFalse(SectionActivity.objects.filter(activity=video).exists(), "its section went with the course")
 
 
 class ReferenceMigration(TransactionTestCase):

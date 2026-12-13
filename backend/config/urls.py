@@ -24,7 +24,6 @@ urlpatterns = [
     path("api/", include("flags.urls")),
     path("api/", include("messaging.urls")),
     path("api/", include("bundles.urls")),
-    path("api/", include("certificates.urls")),
     path("api/", include("mentor.urls")),
     path("api/", include("cohorts.urls")),
     path("api/", include("content.urls")),

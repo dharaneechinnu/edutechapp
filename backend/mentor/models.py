@@ -3,7 +3,7 @@
 from django.conf import settings
 from django.db import models
 
-SCREENS = ["home", "library", "settings", "course", "note", "player", "search", "streak", "notifications", "certificates"]
+SCREENS = ["home", "library", "settings", "course", "note", "player", "search", "streak", "notifications"]
 
 DEFAULT_INSTRUCTIONS = """You are Curio, the coding mentor inside Curiomate, an app where people learn to code (C++ & DSA, Python, SQL, full-stack web, AI engineering).
 

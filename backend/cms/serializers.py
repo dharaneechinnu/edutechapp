@@ -2,28 +2,27 @@
 
 import json
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Max, Q
 from rest_framework import serializers
 
 from accounts.models import User
 from flags.models import FeatureFlag
 from security.models import AuthEvent
 from content.models import (
+    Activity,
+    ActivityNote,
+    ActivityTranslation,
+    ActivityVideo,
     Course,
     CourseSection,
     CourseTranslation,
-    ExerciseSet,
-    Lesson,
-    LessonTranslation,
     Module,
     ModuleTranslation,
-    Note,
     Notification,
     Question,
     Reel,
     ReelTranslation,
-    Video,
-    VideoTranslation,
+    SectionActivity,
 )
 from i18n.lang import DEFAULT
 from i18n.models import Language
@@ -85,21 +84,18 @@ def write_translations(model, owner_field, owner, data, fields):
 
 AUDIT_FIELDS = ["uid", "updated", "created_by_name", "updated_by_name"]
 
-_POINTER = {"video": "video", "doc": "note", "activity": "exercise"}
-
-
-def _problem(where: str, title: str, kind: str, target) -> str | None:
-    if target is None:
-        return f"{where} “{title or 'Untitled'}” doesn't open any {'video' if kind == 'video' else 'note' if kind == 'doc' else 'activity'} yet."
-    if not target.is_published:
-        return f"{where} “{title or 'Untitled'}” opens “{target.title}”, which is still a draft."
+def _problem(where: str, activity) -> str | None:
+    if activity is None:
+        return f"{where} has no activity yet."
+    if not activity.is_published:
+        return f"{where}, “{activity.title}”, is still a draft."
     return None
 
 
 def _saved_section_problems(module, index: int) -> list[str]:
     out = []
-    for li, l in enumerate(module.lessons.select_related("video", "note", "exercise")):
-        found = _problem(f"Section {index + 1}, lesson {li + 1}", l.title, l.type, getattr(l, _POINTER.get(l.type, "video")))
+    for li, item in enumerate(module.items.select_related("activity")):
+        found = _problem(f"Section {index + 1}, activity {li + 1}", item.activity)
         if found:
             out.append(found)
     return out
@@ -107,12 +103,12 @@ def _saved_section_problems(module, index: int) -> list[str]:
 
 def publish_problems(sections) -> list[str]:
     """What stops this list of sections (as the editor sent them) from going live. A section sent with its
-    lessons is checked as sent; one sent as just an id is checked as saved."""
+    items is checked as sent; one sent as just an id is checked as saved."""
     out = []
     for mi, m in enumerate(sections):
-        if "lessons" in m:
-            for li, l in enumerate(m["lessons"]):
-                found = _problem(f"Section {mi + 1}, lesson {li + 1}", l.get("title"), l.get("type", "video"), l.get(_POINTER.get(l.get("type", "video"), "video")))
+        if "items" in m:
+            for li, item in enumerate(m["items"]):
+                found = _problem(f"Section {mi + 1}, activity {li + 1}", item.get("activity"))
                 if found:
                     out.append(found)
         elif m.get("id"):
@@ -138,37 +134,38 @@ class WhoChanged(serializers.Serializer):
     updated_by_name = serializers.CharField(source="updated_by.name", read_only=True, default=None)
 
 
-class LessonCms(serializers.ModelSerializer):
+class SectionItemCms(serializers.ModelSerializer):
+    """One activity placed in a section, with its unlock rules. `activity` is the activity's id."""
+
     id = serializers.IntegerField(required=False)
-    translations = Translations(["title", "meta"])
-    video = SlugRef(Video, required=False, allow_null=True)
-    note = SlugRef(Note, required=False, allow_null=True)
-    exercise = SlugRef(ExerciseSet, required=False, allow_null=True)
-    # The lesson to finish first. Checked once the section is saved (see save_prerequisites).
-    required_lesson = serializers.PrimaryKeyRelatedField(queryset=Lesson.objects.all(), required=False, allow_null=True)
+    activity = serializers.PrimaryKeyRelatedField(queryset=Activity.objects.all())
+    # The placement to finish first. Checked once the section is saved (see save_prerequisites).
+    required_item = serializers.PrimaryKeyRelatedField(queryset=SectionActivity.objects.all(), required=False, allow_null=True)
 
     class Meta:
-        model = Lesson
-        fields = ["id", "uid", "title", "type", "meta", "video", "note", "exercise", "available_from", "required_lesson", "required_min_score", "translations"]
+        model = SectionActivity
+        fields = ["id", "uid", "activity", "available_from", "required_item", "required_min_score"]
         read_only_fields = ["uid"]
-        extra_kwargs = {"title": {"error_messages": ENGLISH_REQUIRED}, "required_min_score": {"min_value": 0, "max_value": 100}}
+        extra_kwargs = {"required_min_score": {"min_value": 0, "max_value": 100}}
 
     def to_representation(self, obj):
-        return {**super().to_representation(obj), "translations": read_translations(obj, ["title", "meta"])}
+        a = obj.activity
+        # What the editor shows for the row, so it needs no second request.
+        return {**super().to_representation(obj), "title": a.title, "type": a.type, "slug": a.slug, "is_published": a.is_published}
 
 
 class ModuleCms(serializers.ModelSerializer):
     """A section as the course editor sends and receives it. Sent with just an `id` it means "use this existing
-    section"; sent with `lessons` too it also updates that section's lessons; sent without an `id` it makes a new one."""
+    section"; sent with `items` too it also updates that section's activities; sent without an `id` it makes a new one."""
 
     id = serializers.IntegerField(required=False)
-    lessons = LessonCms(many=True, required=False)
+    items = SectionItemCms(many=True, required=False)
     translations = Translations(["title"])
     courses = serializers.SerializerMethodField()
 
     class Meta:
         model = Module
-        fields = ["id", "uid", "title", "available_from", "lessons", "translations", "courses"]
+        fields = ["id", "uid", "title", "available_from", "items", "translations", "courses"]
         read_only_fields = ["uid"]
         extra_kwargs = {"title": {"required": False, "error_messages": ENGLISH_REQUIRED}}
 
@@ -185,101 +182,105 @@ class ModuleCms(serializers.ModelSerializer):
         return {**super().to_representation(obj), "translations": read_translations(obj, ["title"])}
 
 
-def _sync_lessons(mod, lessons, wants, scored):
-    """Update a section's lessons in place (keeps learner progress), add new ones, drop the ones not sent."""
+def _sync_items(mod, items, wants, scored):
+    """Update a section's activity list in place (keeps learner progress), add new ones, drop the ones not sent."""
     keep = []
-    for li, l in enumerate(lessons):
-        lid = l.pop("id", None)
-        l_tr = l.pop("translations", None)
-        needs = l.pop("required_lesson", "keep")
-        les = None
-        if lid:
-            les = Lesson.objects.filter(id=lid, module=mod).first()
-            if les is None:
-                raise serializers.ValidationError({"modules": "A lesson in this section was removed by someone else. Reload and try again."})
-        if les:
-            for k, v in l.items():
-                setattr(les, k, v)
-            les.order = li
-            les.save()
+    for li, data in enumerate(items):
+        data = dict(data)
+        iid = data.pop("id", None)
+        needs = data.pop("required_item", "keep")
+        item = None
+        if iid:
+            item = SectionActivity.objects.filter(id=iid, module=mod).first()
+            if item is None:
+                raise serializers.ValidationError({"modules": "An activity in this section was removed by someone else. Reload and try again."})
+        if item:
+            for k, v in data.items():
+                setattr(item, k, v)
+            item.order = li
+            item.save()
         else:
-            les = Lesson.objects.create(module=mod, order=li, **l)
-        keep.append(les.id)
+            item = SectionActivity.objects.create(module=mod, order=li, **data)
+        keep.append(item.id)
         if needs != "keep":
-            wants[les.id] = needs
-        if les.required_min_score is not None and "required_min_score" in l:
-            scored.add(les.id)
-        if l_tr is not None:
-            write_translations(LessonTranslation, "lesson", les, l_tr, ["title", "meta"])
-    mod.lessons.exclude(id__in=keep).delete()
+            wants[item.id] = needs
+        if item.required_min_score is not None and "required_min_score" in data:
+            scored.add(item.id)
+    mod.items.exclude(id__in=keep).delete()
 
 
-def sync_section(mod, item, user, wants, scored, removed):
+def sync_section(mod, data, user, wants, scored, removed):
     """Create (mod is None) or update one section from the editor's data. Returns the section."""
-    item = dict(item)
-    lessons = item.pop("lessons", None)
-    translations = item.pop("translations", None)
-    item.pop("id", None)
+    data = dict(data)
+    items = data.pop("items", None)
+    translations = data.pop("translations", None)
+    data.pop("id", None)
     if mod is None:
-        mod = Module.objects.create(title=item.get("title", ""), available_from=item.get("available_from"), created_by=user, updated_by=user)
+        mod = Module.objects.create(title=data.get("title", ""), available_from=data.get("available_from"), created_by=user, updated_by=user)
     else:
-        if item.get("title"):
-            mod.title = item["title"]
-        if "available_from" in item:
-            mod.available_from = item["available_from"]
+        if data.get("title"):
+            mod.title = data["title"]
+        if "available_from" in data:
+            mod.available_from = data["available_from"]
         mod.updated_by = user
         mod.save()
     if translations is not None:
         write_translations(ModuleTranslation, "module", mod, translations, ["title"])
-    if lessons is not None:
-        before = set(mod.lessons.values_list("id", flat=True))
-        _sync_lessons(mod, lessons, wants, scored)
-        removed |= before - set(mod.lessons.values_list("id", flat=True))
+    if items is not None:
+        before = set(mod.items.values_list("id", flat=True))
+        _sync_items(mod, items, wants, scored)
+        removed |= before - set(mod.items.values_list("id", flat=True))
     return mod
 
 
 def save_prerequisites(module_ids, wants, scored, removed):
-    """Apply "finish this lesson first" once every lesson is saved, then check the rules make sense.
+    """Apply "finish this activity first" once every placement is saved, then check the rules make sense.
 
-    A lesson may need another lesson in its own section, or in a section that shares a course with it."""
+    An activity may need another one in its own section, or in a section that shares a course with it."""
     shared_courses = CourseSection.objects.filter(module_id__in=module_ids).values("course_id")
     neighbours = CourseSection.objects.filter(course_id__in=shared_courses).values("module_id")
-    lessons = {l.id: l for l in Lesson.objects.filter(Q(module_id__in=module_ids) | Q(module_id__in=neighbours))}
-    for lesson_id, needed in wants.items():
-        lesson = lessons.get(lesson_id)
-        if lesson is None:
+    items = {i.id: i for i in SectionActivity.objects.select_related("activity").filter(Q(module_id__in=module_ids) | Q(module_id__in=neighbours))}
+    for item_id, needed in wants.items():
+        item = items.get(item_id)
+        if item is None:
             continue
+        name = item.activity.title
         if needed is not None and needed.id in removed:
-            needed = None  # it was deleted in this same save, so the rule goes with it
-        if needed is not None and needed.id == lesson.id:
-            raise serializers.ValidationError({"modules": f"“{lesson.title}” can't need itself."})
-        if needed is not None and needed.id not in lessons:
-            raise serializers.ValidationError({"modules": f"“{lesson.title}” needs a lesson that isn't in this course. Pick one from this section or from a section that shares a course with it."})
-        lesson.required_lesson = needed
-        lesson.save(update_fields=["required_lesson"])
-    for lesson in lessons.values():
-        if lesson.required_min_score is not None and lesson.required_lesson_id is None:
-            if lesson.id in scored:
-                raise serializers.ValidationError({"modules": f"“{lesson.title}” has a minimum score but no lesson to score on. Pick the lesson it needs first."})
-            # Left over from a lesson that was deleted: the score no longer means anything.
-            lesson.required_min_score = None
-            lesson.save(update_fields=["required_min_score"])
-        seen, step = {lesson.id}, lesson.required_lesson_id
+            needed = None  # it was taken out in this same save, so the rule goes with it
+        if needed is not None and needed.id == item.id:
+            raise serializers.ValidationError({"modules": f"“{name}” can't need itself."})
+        if needed is not None and needed.id not in items:
+            raise serializers.ValidationError({"modules": f"“{name}” needs an activity that isn't in this course. Pick one from this section or from a section that shares a course with it."})
+        item.required_item = needed
+        item.save(update_fields=["required_item"])
+    for item in items.values():
+        name = item.activity.title
+        if item.required_min_score is not None and item.required_item_id is None:
+            if item.id in scored:
+                raise serializers.ValidationError({"modules": f"“{name}” has a minimum score but no quiz to score on. Pick the activity it needs first."})
+            # Left over from an activity that was taken out: the score no longer means anything.
+            item.required_min_score = None
+            item.save(update_fields=["required_min_score"])
+        seen, step = {item.id}, item.required_item_id
         while step:
             if step in seen:
-                raise serializers.ValidationError({"modules": f"“{lesson.title}” is part of a loop: these lessons wait for each other, so none could open."})
+                raise serializers.ValidationError({"modules": f"“{name}” is part of a loop: these activities wait for each other, so none could open."})
             seen.add(step)
-            step = lessons[step].required_lesson_id if step in lessons else None
+            step = items[step].required_item_id if step in items else None
 
 
 class SectionCms(WhoChanged, ModuleCms):
-    """A section on its own (the Sections page): its lessons, and which courses use it."""
+    """A section on its own (the Sections page): its activities, and which courses use it.
+
+    `course_ids` (write only) is the full list of courses the section should be in: it is added at the end of a new
+    course and taken out of a course left off the list. Its activities and learner progress stay either way."""
 
     id = serializers.IntegerField(read_only=True)
-    lesson_count = serializers.SerializerMethodField()
+    item_count = serializers.SerializerMethodField()
+    course_ids = serializers.PrimaryKeyRelatedField(queryset=Course.objects.all(), many=True, write_only=True, required=False)
 
-    def get_lesson_count(self, m):
-        return getattr(m, "lesson_count", None) if hasattr(m, "lesson_count") else m.lessons.count()
+    def get_item_count(self, m):
+        return getattr(m, "item_count", None) if hasattr(m, "item_count") else m.items.count()
 
     def validate(self, data):
         if self.instance is None and not str(data.get("title", "")).strip():
@@ -287,24 +288,40 @@ class SectionCms(WhoChanged, ModuleCms):
         return data
 
     class Meta(ModuleCms.Meta):
-        fields = ["id", "uid", "title", "available_from", "lessons", "translations", "courses", "lesson_count", "updated", "created_by_name", "updated_by_name"]
+        fields = ["id", "uid", "title", "available_from", "items", "translations", "courses", "course_ids", "item_count", "updated", "created_by_name", "updated_by_name"]
         read_only_fields = ["uid", "updated"]
 
     def _user(self):
         request = self.context.get("request")
         return getattr(request, "user", None)
 
+    @staticmethod
+    def _place(mod, courses):
+        """Put the section in exactly these courses: at the end of each new one, out of each one not listed."""
+        wanted = {c.id for c in courses}
+        CourseSection.objects.filter(module=mod).exclude(course_id__in=wanted).delete()
+        have = set(CourseSection.objects.filter(module=mod).values_list("course_id", flat=True))
+        for cid in wanted - have:
+            last = CourseSection.objects.filter(course_id=cid).aggregate(m=Max("order"))["m"]
+            CourseSection.objects.create(course_id=cid, module=mod, order=0 if last is None else last + 1)
+
     @transaction.atomic
     def create(self, validated):
+        courses = validated.pop("course_ids", None)
         wants, scored, removed = {}, set(), set()
         mod = sync_section(None, validated, self._user(), wants, scored, removed)
+        if courses is not None:
+            self._place(mod, courses)
         save_prerequisites({mod.id}, wants, scored, removed)
         return mod
 
     @transaction.atomic
     def update(self, mod, validated):
+        courses = validated.pop("course_ids", None)
         wants, scored, removed = {}, set(), set()
         mod = sync_section(mod, validated, self._user(), wants, scored, removed)
+        if courses is not None:
+            self._place(mod, courses)
         save_prerequisites({mod.id}, wants, scored, removed)
         return mod
 
@@ -324,15 +341,15 @@ class CourseCms(WhoChanged, serializers.ModelSerializer):
             "code_file", "code_lines", "unlock_mode", "is_published", "order", "modules", "stats", "translations", "languages", *AUDIT_FIELDS,
         ]
         read_only_fields = ["updated"]
-        extra_kwargs = {"title": {"error_messages": ENGLISH_REQUIRED}, "tag": {"error_messages": ENGLISH_REQUIRED}}
+        extra_kwargs = {"slug": {"required": False, "allow_blank": True}, "title": {"error_messages": ENGLISH_REQUIRED}, "tag": {"error_messages": ENGLISH_REQUIRED}}
 
     def to_representation(self, obj):
         return {**super().to_representation(obj), "translations": read_translations(obj, ["title", "tag", "outcomes", "ideas"])}
 
     def get_languages(self, c):
-        """How much of the course each language covers: course title + every section and lesson title."""
+        """How much of the course each language covers: course title + every section and activity title."""
         mods = c.ordered_modules()
-        texts = [c] + mods + [lesson for m in mods for lesson in m.lessons.all()]
+        texts = [c] + mods + [item.activity for m in mods for item in m.items.all()]
         out = {}
         for lang in Language.objects.filter(is_active=True).exclude(code=DEFAULT):
             done = sum(1 for o in texts if any(t.language_id == lang.id and t.title for t in o.translations.all()))
@@ -341,7 +358,7 @@ class CourseCms(WhoChanged, serializers.ModelSerializer):
 
     def get_stats(self, c):
         return {
-            "lessons": getattr(c, "n_lessons", None),
+            "activities": getattr(c, "n_lessons", None),
             "reels": getattr(c, "n_reels", None),
             "likes": getattr(c, "n_likes", None),
             "shares": getattr(c, "n_shares", None),
@@ -350,7 +367,7 @@ class CourseCms(WhoChanged, serializers.ModelSerializer):
         }
 
     def validate(self, data):
-        """Going live needs every lesson to open something that learners can see."""
+        """Going live needs every activity in the course to be live itself."""
         was_live = bool(self.instance and self.instance.is_published)
         if data.get("is_published") and not was_live:
             problems = publish_problems(data["ordered_modules"]) if "ordered_modules" in data else publish_problems_saved(self.instance)
@@ -399,7 +416,7 @@ class CourseCms(WhoChanged, serializers.ModelSerializer):
 
     def _save_modules(self, course, items):
         """Set which sections this course has and their order. A section sent by id is attached as it is, one sent
-        without an id is created, and one sent with `lessons` has those lessons updated too (for every course that
+        without an id is created, and one sent with `items` has its activity list updated too (for every course that
         uses it). A section left out is taken out of this course, never deleted."""
         user = getattr(self.context.get("request"), "user", None)
         wants, scored, removed = {}, set(), set()
@@ -420,7 +437,7 @@ class CourseCms(WhoChanged, serializers.ModelSerializer):
 # ---------- reels ----------
 
 REEL_TEXT = ["topic", "title", "description", "video_url", "quiz_question", "quiz_options", "quiz_why"]
-VIDEO_TEXT = ["title", "video_url"]
+ACTIVITY_TEXT = ["title", "video_url"]
 
 
 class TranslatedCms:
@@ -462,6 +479,7 @@ class ReelCms(WhoChanged, TranslatedCms, serializers.ModelSerializer):
             "quiz_question", "quiz_options", "quiz_answer", "quiz_why", "is_published", "stats", "created", "translations", *AUDIT_FIELDS,
         ]
         read_only_fields = ["created", "updated"]
+        extra_kwargs = {"slug": {"required": False, "allow_blank": True}}  # made from the title when left empty
 
     def get_cover(self, r):
         req = self.context.get("request")
@@ -507,22 +525,49 @@ class QuestionCms(serializers.ModelSerializer):
         return q
 
 
-class ExerciseCms(WhoChanged, serializers.ModelSerializer):
+class VideoPart(serializers.ModelSerializer):
+    class Meta:
+        model = ActivityVideo
+        fields = ["duration", "video_url"]
+
+
+class NotePart(serializers.ModelSerializer):
+    class Meta:
+        model = ActivityNote
+        fields = ["kind", "read_time", "tint", "sections", "takeaway", "ai"]
+
+
+class ActivityCms(WhoChanged, TranslatedCms, serializers.ModelSerializer):
+    """Any activity: video, notes, quiz or custom bundle. What only one kind needs comes in its own part:
+    `video` {duration, video_url}, `note` {kind, read_time, tint, sections, takeaway, ai}, `questions` (quiz) and
+    `custom` {bundle, text, payload}. The kind can't change after the activity is made."""
+
+    tr_model, tr_owner, tr_fields = ActivityTranslation, "activity", ACTIVITY_TEXT
+    translations = Translations(ACTIVITY_TEXT)
     course = SlugRef(Course, required=False, allow_null=True)
+    course_title = serializers.CharField(source="course.title", read_only=True, default=None)
     questions = QuestionCms(many=True, required=False)
-    stats = serializers.SerializerMethodField()
-    bundle = serializers.SerializerMethodField()
+    video = VideoPart(required=False, allow_null=True)
+    note = NotePart(required=False, allow_null=True)
     # Custom bundle activities: {"bundle": <catalog id>, "text": {lang: {key: value}}, "payload": {...}}
     custom = serializers.JSONField(required=False, allow_null=True)
+    stats = serializers.SerializerMethodField()
+    sections = serializers.SerializerMethodField()
 
     class Meta:
-        model = ExerciseSet
-        fields = ["id", "slug", "title", "type", "meta", "xp", "course", "is_published", "order", "questions", "stats", "bundle", "custom", *AUDIT_FIELDS]
+        model = Activity
+        fields = [
+            "id", "slug", "title", "type", "meta", "xp", "course", "course_title", "is_published", "order",
+            "video", "note", "questions", "custom", "translations", "stats", "sections", *AUDIT_FIELDS,
+        ]
         read_only_fields = ["updated"]
+        extra_kwargs = {"slug": {"required": False, "allow_blank": True}, "title": {"error_messages": ENGLISH_REQUIRED}}  # slug: made from the title
 
-    def to_representation(self, e):
-        data = super().to_representation(e)
-        c = getattr(e, "custom", None) if e.type == "custom" else None
+    def to_representation(self, a):
+        data = super().to_representation(a)
+        data["video"] = VideoPart(a.video).data if a.type == "video" and hasattr(a, "video") else None
+        data["note"] = NotePart(a.note).data if a.type == "notes" and hasattr(a, "note") else None
+        c = getattr(a, "custom", None) if a.type == "custom" else None
         if c is None:
             data["custom"] = None
         else:
@@ -530,6 +575,22 @@ class ExerciseCms(WhoChanged, serializers.ModelSerializer):
 
             data["custom"] = {"bundle": c.bundle_id, "text": c.text, "payload": c.payload, "bundle_info": info(c.bundle, self.context.get("request"), full=True)}
         return data
+
+    def get_sections(self, a):
+        """How many sections use this activity (the list shows it; deleting needs it to be 0)."""
+        n = getattr(a, "n_sections", None)
+        return n if n is not None else a.placements.count()
+
+    def get_stats(self, a):
+        avg = getattr(a, "avg_pct", None)
+        return {
+            "attempts": getattr(a, "n_attempts", 0),
+            "learners": getattr(a, "n_learners", 0),
+            "avg_score": round(avg) if avg is not None else None,
+            "views": getattr(a, "n_views", 0),
+            "completed": getattr(a, "n_completed", 0),
+            "reads": getattr(a, "n_reads", 0),
+        }
 
     def validate_custom(self, value):
         from bundles.custom import clean_text
@@ -553,92 +614,56 @@ class ExerciseCms(WhoChanged, serializers.ModelSerializer):
             raise serializers.ValidationError(f"The payload needs: {', '.join(missing)}.")
         return {"bundle": bundle, "text": clean_text(value.get("text"), "custom"), "payload": payload}
 
-    def get_bundle(self, e):
-        from bundles.links import bundle_info
-
-        return bundle_info(getattr(e, "bundle", None), self.context.get("request")) if e.type == "web" else None
-
-    def get_stats(self, e):
-        avg = getattr(e, "avg_pct", None)
-        return {
-            "attempts": getattr(e, "n_attempts", 0),
-            "learners": getattr(e, "n_learners", 0),
-            "avg_score": round(avg) if avg is not None else None,
-        }
-
     def validate(self, data):
-        kind = data.get("type", getattr(self.instance, "type", "quiz"))
         inst = self.instance
-        # An existing interactive activity can't be shown to learners until its files are uploaded.
-        if kind == "web" and inst is not None and data.get("is_published", inst.is_published) and not hasattr(inst, "bundle"):
-            raise serializers.ValidationError({"is_published": "Add this activity's files before showing it to learners."})
-        if kind == "custom":
-            data["questions"] = []  # a custom activity is a catalog bundle plus its text and payload
-            if not data.get("custom") and (inst is None or not hasattr(inst, "custom")):
-                raise serializers.ValidationError({"custom": "Pick a bundle from the catalog."})
-        else:
-            data.pop("custom", None)
-        if kind == "web":
-            data["questions"] = []  # an Interactive activity is its own files, no questions
-        elif kind == "custom":
-            pass
-        elif "questions" in data or not self.instance:
-            if not data.get("questions"):
-                raise serializers.ValidationError({"questions": "Add at least one question."})
+        if inst is not None and "type" in data and data["type"] != inst.type:
+            raise serializers.ValidationError({"type": "An activity's kind can't change. Make a new activity instead."})
+        kind = data.get("type", getattr(inst, "type", None))
+        if kind is None:
+            raise serializers.ValidationError({"type": "Pick what kind of activity this is."})
+        # Keep only the part this kind uses.
+        for part, owner in (("video", "video"), ("note", "notes"), ("custom", "custom")):
+            if kind != owner:
+                data.pop(part, None)
+        if kind != "quiz":
+            data.pop("questions", None)
+        if kind == "video" and inst is None and data.get("video") is None:
+            data["video"] = {}
+        if kind == "notes" and inst is None and data.get("note") is None:
+            data["note"] = {}
+        if kind == "custom" and not data.get("custom") and (inst is None or not hasattr(inst, "custom")):
+            raise serializers.ValidationError({"custom": "Pick a bundle from the catalog."})
+        if kind == "quiz" and ("questions" in data or inst is None) and not data.get("questions"):
+            raise serializers.ValidationError({"questions": "Add at least one question."})
         return data
 
     @staticmethod
-    def save_custom(ex, custom):
+    def save_parts(a, video, note, custom, questions):
         from bundles.models import CustomActivity
 
+        if video is not None:
+            ActivityVideo.objects.update_or_create(activity=a, defaults=video)
+        if note is not None:
+            ActivityNote.objects.update_or_create(activity=a, defaults=note)
         if custom:
-            CustomActivity.objects.update_or_create(exercise=ex, defaults=custom)
+            CustomActivity.objects.update_or_create(exercise=a, defaults=custom)
+        if questions is not None:
+            a.questions.all().delete()
+            Question.objects.bulk_create([Question(exercise=a, order=i, **q) for i, q in enumerate(questions)])
 
     @transaction.atomic
     def create(self, validated):
-        qs = validated.pop("questions", [])
-        custom = validated.pop("custom", None)
-        ex = super().create(validated)
-        Question.objects.bulk_create([Question(exercise=ex, order=i, **q) for i, q in enumerate(qs)])
-        self.save_custom(ex, custom)
-        return ex
+        parts = [validated.pop(k, None) for k in ("video", "note", "custom", "questions")]
+        a = super().create(validated)
+        self.save_parts(a, *parts)
+        return a
 
     @transaction.atomic
-    def update(self, ex, validated):
-        qs = validated.pop("questions", None)
-        custom = validated.pop("custom", None)
-        ex = super().update(ex, validated)
-        if qs is not None:
-            ex.questions.all().delete()
-            Question.objects.bulk_create([Question(exercise=ex, order=i, **q) for i, q in enumerate(qs)])
-        self.save_custom(ex, custom)
-        return ex
-
-
-# ---------- videos, notes, notifications ----------
-
-class VideoCms(WhoChanged, TranslatedCms, serializers.ModelSerializer):
-    tr_model, tr_owner, tr_fields = VideoTranslation, "video", VIDEO_TEXT
-    translations = Translations(VIDEO_TEXT)
-    course = SlugRef(Course)
-    course_title = serializers.CharField(source="course.title", read_only=True)
-    views = serializers.IntegerField(source="n_views", read_only=True, default=0)
-    completed = serializers.IntegerField(source="n_completed", read_only=True, default=0)
-
-    class Meta:
-        model = Video
-        fields = ["id", "slug", "course", "course_title", "title", "duration", "video_url", "is_published", "order", "views", "completed", "translations", *AUDIT_FIELDS]
-        read_only_fields = ["updated"]
-
-
-class NoteCms(WhoChanged, serializers.ModelSerializer):
-    course = SlugRef(Course, required=False, allow_null=True)
-    reads = serializers.IntegerField(source="n_reads", read_only=True, default=0)
-
-    class Meta:
-        model = Note
-        fields = ["id", "slug", "course", "title", "kind", "meta", "read_time", "tint", "sections", "takeaway", "ai", "is_published", "order", "reads", *AUDIT_FIELDS]
-        read_only_fields = ["updated"]
+    def update(self, a, validated):
+        parts = [validated.pop(k, None) for k in ("video", "note", "custom", "questions")]
+        a = super().update(a, validated)
+        self.save_parts(a, *parts)
+        return a
 
 
 class NotificationCms(serializers.ModelSerializer):
@@ -646,7 +671,7 @@ class NotificationCms(serializers.ModelSerializer):
 
     class Meta:
         model = Notification
-        fields = ["id", "title", "sub", "icon", "link", "is_published", "created", "reads"]
+        fields = ["id", "uid", "title", "sub", "icon", "link", "is_published", "created", "reads"]
         read_only_fields = ["created"]
 
 
