@@ -421,6 +421,32 @@ class Options(Staff, APIView):
         })
 
 
+class QualityView(Staff, APIView):
+    """What content still needs (cms/quality.py): every problem, and counts per kind. ?course=<slug or uid> narrows it."""
+
+    def get(self, request):
+        from . import quality
+
+        course = None
+        ref = request.query_params.get("course")
+        if ref:
+            course = Course.objects.filter(uid=ref).first() if _is_uuid(ref) else Course.objects.filter(slug=ref).first()
+            if course is None:
+                return Response({"detail": "That course no longer exists."}, status=404)
+        items = quality.report(course)
+        return Response({"summary": quality.summary(items), "items": items})
+
+
+def _is_uuid(value):
+    import uuid
+
+    try:
+        uuid.UUID(str(value))
+        return True
+    except ValueError:
+        return False
+
+
 # ---------- feature flags, languages, login settings ----------
 
 class FlagViewSet(Staff, viewsets.ModelViewSet):

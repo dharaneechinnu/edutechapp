@@ -10,6 +10,8 @@ import { PageTitle } from '../components/Layout'
 import { useData } from '../hooks/useData'
 import { useDirtyState } from '../hooks/useDirty'
 import { useUrlState } from '../hooks/useUrlState'
+import { useQuality, type Quality } from '../hooks/useQuality'
+import { NeedsAttention, QualityChip } from '../components/Quality'
 import { copyLink, openRow } from '../lib/utils'
 import { useToast } from '../lib/toast'
 import { useCan } from '../session/useSession'
@@ -22,6 +24,7 @@ export default function Sections() {
   const canWrite = useCan('content', true)
   const [q, setQ] = useUrlState<string>('q', '')
   const [use, setUse] = useUrlState<'all' | 'used' | 'unused'>('use', 'all')
+  const quality = useQuality()
   const { data, error, reload } = useData<SectionRow[] | { results: SectionRow[] }>(`/cms/sections/?${new URLSearchParams({ ...(q ? { q } : {}), ...(use === 'unused' ? { unused: '1' } : {}) })}`)
   const rows = (Array.isArray(data) ? data : data?.results ?? []).filter((s) => use !== 'used' || (s.courses?.length ?? 0) > 0)
   const [editing, setEditing] = useState<Partial<SectionRow> | null>(null)
@@ -69,7 +72,10 @@ export default function Sections() {
                 {rows.map((s) => (
                   <tr key={s.id} {...openRow(() => setEditing(s))} aria-selected={sel.has(s.id) || undefined}>
                     {canWrite ? <SelectCell sel={sel} id={s.id} label={s.title} /> : null}
-                    <td><b className="truncate">{s.title}</b></td>
+                    <td>
+                      <b className="truncate">{s.title}</b>
+                      <QualityChip issues={quality.issues('section', s.id)} />
+                    </td>
                     <td className="num" style={{ textAlign: 'right' }}>{s.item_count}</td>
                     <td>
                       {s.courses?.length ? (
@@ -111,6 +117,7 @@ export default function Sections() {
         <SectionForm
           key={editing.id ?? 'new'}
           initial={editing}
+          quality={quality.report ? quality : null}
           readOnly={!canWrite}
           onClose={() => setEditing(null)}
           onSaved={(next) => {
@@ -123,7 +130,7 @@ export default function Sections() {
   )
 }
 
-function SectionForm({ initial, readOnly, onClose, onSaved }: { initial: Partial<SectionRow>; readOnly: boolean; onClose: () => void; onSaved: (next: SectionRow | null) => void }) {
+function SectionForm({ initial, quality, readOnly, onClose, onSaved }: { initial: Partial<SectionRow>; quality: Quality | null; readOnly: boolean; onClose: () => void; onSaved: (next: SectionRow | null) => void }) {
   const toast = useToast()
   const isNew = !initial.id
   const { data: opts } = useData<Options>('/cms/options/')
@@ -181,6 +188,10 @@ function SectionForm({ initial, readOnly, onClose, onSaved }: { initial: Partial
       error={err ?? (dirty ? blocker : null)}
       footer={<SaveButtons isNew={isNew} busy={busy} canSave={!busy && !blocker} onSave={save} onDiscard={() => setF(structuredClone(saved))} noun="section" />}
     >
+      {!isNew && quality ? (
+        // The section's own problems, then those of the activities in it.
+        <NeedsAttention issues={[...quality.issues('section', initial.id), ...f.items.flatMap((l) => quality.issues('activity', l.activity))]} self={{ kind: 'section', id: initial.id }} />
+      ) : null}
       <FormSection title="Section" desc="A titled group of activities, e.g. “Fractions” or “Loops”.">
         <Field label="Title">
           <input className="input" value={f.title} maxLength={120} placeholder="e.g. Introduction to fractions" disabled={readOnly} onChange={(e) => set({ title: e.target.value })} />

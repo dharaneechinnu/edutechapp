@@ -1,6 +1,6 @@
 import { Bookmark, CheckCircle2, Eye, EyeOff, Film, Link2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { api, type Options, type Reel } from '../api/client'
+import { api, type Options, type QualityIssue, type Reel } from '../api/client'
 import { Counts, Drawer, Empty, Field, FormSection, SaveButtons, RowTools, SearchBox, Seg, Spinner, Status, StatusTiles } from '../components/ui'
 import { BulkBar, DeleteDialog, RowMenu, SelectAllCell, SelectCell } from '../components/list'
 import { useEditorUrl, usePublishRows, useSelection } from '../hooks/useListActions'
@@ -12,6 +12,8 @@ import { copyLink, openRow, byStatus, type StatusFilter } from '../lib/utils'
 import { useToast } from '../lib/toast'
 import { useCan } from '../session/useSession'
 import { useUrlState } from '../hooks/useUrlState'
+import { useQuality } from '../hooks/useQuality'
+import { NeedsAttention, QualityChip } from '../components/Quality'
 import { useData } from '../hooks/useData'
 import { PageTitle } from '../components/Layout'
 import { ReelAnalytics } from '../components/ReelAnalytics'
@@ -43,11 +45,14 @@ export default function Reels() {
   const { data: opts } = useData<Options>('/cms/options/')
 
   const [status, setStatus] = useUrlState<StatusFilter>('status', 'all')
+  const [fix, setFix] = useUrlState<string>('fix', '')
+  const quality = useQuality()
+  const mustFix = quality.mustIds.reel
   const [tab, setTab] = useUrlState<'list' | 'analytics'>('view', 'list')
   const rows = useMemo(() => {
     const term = q.trim().toLowerCase()
-    return byStatus(data ?? [], status).filter((r) => !term || `${r.title} ${r.topic} ${r.course_title}`.toLowerCase().includes(term))
-  }, [data, q, status])
+    return byStatus(data ?? [], status).filter((r) => (!term || `${r.title} ${r.topic} ${r.course_title}`.toLowerCase().includes(term)) && (!fix || mustFix.has(r.id)))
+  }, [data, q, status, fix, mustFix])
 
   const toast = useToast()
   const [deleting, setDeleting] = useState<number[] | null>(null)
@@ -86,6 +91,7 @@ export default function Reels() {
           value={status}
           onChange={setStatus}
           extra={[
+            { label: 'Needs fixing', value: quality.report ? data.filter((r) => mustFix.has(r.id)).length : '…', title: 'Learners see something empty or broken. Click to show only these.', onClick: () => setFix(fix ? '' : '1'), pressed: !!fix, tone: 'must' },
             { label: 'Likes', value: data.reduce((n, r) => n + r.stats.likes, 0) },
             { label: 'Saves', value: data.reduce((n, r) => n + r.stats.saves, 0) },
           ]}
@@ -143,7 +149,10 @@ export default function Reels() {
                       <div className="row">
                         {r.cover ? <img className="thumb tall" src={r.cover} alt="" /> : <div className="thumb tall"><Film size={18} /></div>}
                         <div className="grow">
-                          <div style={{ fontWeight: 600 }}>{r.title}</div>
+                          <div style={{ fontWeight: 600 }}>
+                            {r.title}
+                            <QualityChip issues={quality.issues('reel', r.id)} />
+                          </div>
                           <div className="small muted clamp2">
                             {r.topic} · {r.duration} · {r.course_title}
                           </div>
@@ -218,6 +227,7 @@ export default function Reels() {
           readOnly={!canWrite}
           initial={editing}
           opts={opts}
+          issues={quality.report ? quality.issues('reel', editing.id) : null}
           onClose={() => setEditing(null)}
           onSaved={(saved, close) => {
             // "Save" keeps the editor open; a new reel switches to editing what was created.
@@ -235,10 +245,13 @@ function ReelForm({
   opts,
   onClose,
   onSaved,
+  issues,
   readOnly,
 }: {
   initial: Partial<Reel>
   opts: Options | null
+  /** What this reel still needs (null while the report loads). */
+  issues: QualityIssue[] | null
   onClose: () => void
   /** `close` false = "Save" (stay in the editor), true = "Save & close". */
   onSaved: (saved: Reel | null, close: boolean) => void
@@ -306,6 +319,7 @@ function ReelForm({
       footer={<SaveButtons isNew={isNew} busy={busy} canSave={canSave} onSave={save} onDiscard={discard} publish={{ live: !!saved.is_published, onChange: publish }} noun="reel" />}
       aside={<ReelPreview r={r} courseTitle={opts?.courses.find((c) => c.slug === r.course)?.title ?? r.course_title} />}
     >
+      {!isNew && issues ? <NeedsAttention issues={issues} self={{ kind: 'reel', id: r.id }} /> : null}
       <FormSection title="Video" desc="Upload the clip or paste a link. Vertical 9:16 fills the phone screen.">
         <VideoField
           value={r.video_url ?? ''}

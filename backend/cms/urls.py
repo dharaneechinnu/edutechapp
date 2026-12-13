@@ -37,6 +37,7 @@ urlpatterns = [
     path("me/password/", staff.PasswordView.as_view()),
     path("stats/", views.StatsView.as_view()),
     path("options/", views.Options.as_view()),
+    path("quality/", views.QualityView.as_view()),
     path("usage/<str:kind>/<int:pk>/", DeleteImpactView.as_view()),
     path("find/<uuid:uid>/", FindView.as_view()),
     path("uploads/", MediaUploadView.as_view()),
