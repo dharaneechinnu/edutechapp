@@ -3752,3 +3752,85 @@ body:has(.editor-bar) .toast {
 .editor-aside .device {
   width: min(272px, max(200px, var(--device-max)));
 }
+
+/* ---------- content quality ---------- */
+.q-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.q-chip.must {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.q-chip.should {
+  background: var(--orange-soft);
+  color: var(--orange-text);
+}
+.q-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line-soft);
+  background: var(--surface-2);
+  font-size: 13.5px;
+}
+.q-box.ok {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  color: var(--green-text);
+  background: var(--green-soft);
+  border-color: transparent;
+}
+.q-box.must {
+  background: var(--danger-soft);
+  border-color: transparent;
+}
+.q-box.should {
+  background: var(--orange-soft);
+  border-color: transparent;
+}
+.q-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.q-box.must .q-head svg {
+  color: var(--danger);
+}
+.q-box.should .q-head svg {
+  color: var(--orange-text);
+}
+.q-group {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.q-box ul {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}
+.q-where {
+  font-weight: 600;
+  margin-right: 6px;
+}
+.tile.tile-must .tile-value {
+  color: var(--danger);
+}
+.tile.tile-must[aria-pressed='true'] {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}

@@ -104,11 +104,20 @@ export async function api<T = unknown>(path: string, opts: { method?: string; bo
     auth.set(null)
     onSignedOut.current()
   }
-  if (res.status === 204) return undefined as T
+  // A save or delete anywhere in the CMS: views that summarise content (the quality report) reload.
+  const changed = method !== 'GET' && path.startsWith('/cms/') && !path.startsWith('/cms/auth/')
+  if (res.status === 204) {
+    if (changed) window.dispatchEvent(new Event(CONTENT_CHANGED))
+    return undefined as T
+  }
   const data = await res.json().catch(() => null)
   if (!res.ok) throw new ApiError(res.status, data)
+  if (changed) window.dispatchEvent(new Event(CONTENT_CHANGED))
   return data as T
 }
+
+/** Fired on window after any successful CMS save or delete. */
+export const CONTENT_CHANGED = 'cms:content-changed'
 
 /** `username` is the staff name or the part of the email before the @; a full email also works. */
 export async function login(username: string, password: string) {
@@ -496,3 +505,17 @@ export type ReelAnalytics = {
   top: { id: number; slug: string; title: string; course: string; views: number; likes: number; comments: number; completion: number | null }[]
   activity: { kind: 'like' | 'comment' | 'share'; reel: string; who: string; at: string; text?: string }[]
 }
+
+/** One thing a course, section, activity or reel still needs (backend cms/quality.py). */
+export type QualityKind = 'course' | 'section' | 'activity' | 'reel'
+export type QualityIssue = {
+  kind: QualityKind
+  id: number
+  uid: string
+  title: string
+  is_published: boolean
+  check: string
+  severity: 'must' | 'should'
+  message: string
+}
+export type QualityReport = { summary: Record<QualityKind, { must: number; should: number }>; items: QualityIssue[] }

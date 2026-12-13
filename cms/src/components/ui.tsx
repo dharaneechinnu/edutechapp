@@ -494,7 +494,8 @@ export function StatusTiles<T extends { is_published?: boolean }>({
   items: T[]
   value: StatusFilter
   onChange: (v: StatusFilter) => void
-  extra?: { label: string; value: ReactNode; title?: string }[]
+  /** More tiles after the status ones. With `onClick` a tile is a filter button too (`pressed` shows it is on). */
+  extra?: { label: string; value: ReactNode; title?: string; onClick?: () => void; pressed?: boolean; tone?: 'must' }[]
 }) {
   const live = items.filter((x) => x.is_published).length
   const tiles: [StatusFilter, string, number, typeof Eye][] = [
@@ -515,12 +516,21 @@ export function StatusTiles<T extends { is_published?: boolean }>({
           </span>
         </button>
       ))}
-      {extra.map((t) => (
-        <div key={t.label} className="tile static" title={t.title}>
-          <span className="tile-label">{t.label}</span>
-          <span className="tile-value num">{t.value}</span>
-        </div>
-      ))}
+      {extra.map((t) =>
+        t.onClick ? (
+          <button key={t.label} type="button" className={`tile${t.tone ? ` tile-${t.tone}` : ''}`} title={t.title} aria-pressed={!!t.pressed} onClick={t.onClick}>
+            <span className="tile-text">
+              <span className="tile-label">{t.label}</span>
+              <span className="tile-value num">{t.value}</span>
+            </span>
+          </button>
+        ) : (
+          <div key={t.label} className="tile static" title={t.title}>
+            <span className="tile-label">{t.label}</span>
+            <span className="tile-value num">{t.value}</span>
+          </div>
+        ),
+      )}
     </div>
   )
 }

@@ -11,6 +11,8 @@ import { byStatus, copyLink, move, openRow, plural, type StatusFilter } from '..
 import { useToast } from '../lib/toast'
 import { useCan } from '../session/useSession'
 import { useUrlState } from '../hooks/useUrlState'
+import { useQuality } from '../hooks/useQuality'
+import { NeedsAttention, QualityChip } from '../components/Quality'
 import { useData } from '../hooks/useData'
 import { PageTitle } from '../components/Layout'
 import { CourseReorder } from '../components/CourseReorder'
@@ -62,11 +64,14 @@ export default function Courses() {
   const { data, error, reload } = useData<Course[]>('/cms/courses/')
   const [editing, setEditing] = useState<Partial<Course> | null>(null)
   const [status, setStatus] = useUrlState<StatusFilter>('status', 'all')
+  const [fix, setFix] = useUrlState<string>('fix', '')
+  const quality = useQuality()
+  const mustFix = quality.mustIds.course
   const [q, setQ] = useUrlState<string>('q', '')
   const [depth, setDepth] = useUrlState<'courses' | 'sections' | 'activities'>('show', 'courses')
   const [reordering, setReordering] = useState(false)
   const term = q.trim().toLowerCase()
-  const shown = byStatus(data ?? [], status).filter((c) => !term || `${c.title} ${c.tag} ${c.level}`.toLowerCase().includes(term))
+  const shown = byStatus(data ?? [], status).filter((c) => (!term || `${c.title} ${c.tag} ${c.level}`.toLowerCase().includes(term)) && (!fix || mustFix.has(c.id)))
   const toast = useToast()
   const [deleting, setDeleting] = useState<number[] | null>(null)
   useEditorUrl({ base: '/courses', rows: data, current: editing ? editing.id ?? 'new' : null, open: setEditing, openNew: canWrite ? () => setEditing(blank) : undefined })
@@ -103,6 +108,7 @@ export default function Courses() {
             value={status}
             onChange={setStatus}
             extra={[
+              { label: 'Needs fixing', value: quality.report ? data.filter((c) => mustFix.has(c.id)).length : '…', title: 'The course itself is missing something learners see (a cover, a section). Open a course for everything inside it.', onClick: () => setFix(fix ? '' : '1'), pressed: !!fix, tone: 'must' },
               { label: 'Learners', value: data.reduce((n, c) => n + c.stats.learners, 0), title: 'Learners enrolled, added up across courses' },
               { label: 'Activities', value: data.reduce((n, c) => n + c.stats.activities, 0), title: 'Activities placed in sections, added up across courses' },
             ]}
@@ -147,7 +153,10 @@ export default function Courses() {
                         <div className="cell-title">
                           {c.cover ? <img src={c.cover} alt="" /> : <span className="thumb"><BookOpen size={16} /></span>}
                           <div style={{ minWidth: 0 }}>
-                            <div style={{ fontWeight: 600 }} className="truncate">{c.title}</div>
+                            <div style={{ fontWeight: 600 }} className="truncate">
+                              {c.title}
+                              <QualityChip issues={quality.issues('course', c.id)} />
+                            </div>
                             <div className="small muted truncate">{c.tag} · {c.level}{c.hours ? ` · ${c.hours}` : ''}</div>
                           </div>
                         </div>
@@ -350,6 +359,8 @@ function CourseForm({
 }) {
   const toast = useToast()
   const isNew = !initial.id
+  // Everything in this course that still needs work: the course, its sections, activities and reels.
+  const quality = useQuality(initial.uid || undefined)
   const [c, setC] = useState<Partial<Course>>(() => structuredClone(initial))
   const [tab, setTab] = useState<'details' | 'activities' | 'about'>('details')
   const [file, setFile] = useState<File | null>(null)
@@ -465,6 +476,7 @@ function CourseForm({
         <span className="small muted">{other ? 'Optional · empty fields show English' : 'Required'}</span>
       </div>
       ) : null}
+      {!isNew && quality.report ? <NeedsAttention issues={quality.report.items} self={{ kind: 'course', id: initial.id }} /> : null}
       <Seg
         value={tab}
         onChange={setTab}

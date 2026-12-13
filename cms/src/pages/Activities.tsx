@@ -1,7 +1,7 @@
 import { Copy, Eye, EyeOff, FileText, Link2, ListChecks, Package, Pencil, PlayCircle, Plus, Trash2, Zap, type LucideIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api, type Activity, type ActivityType, type NotePart, type NoteSection, type Options, type Question } from '../api/client'
+import { api, type Activity, type ActivityType, type NotePart, type NoteSection, type Options, type QualityIssue, type Question } from '../api/client'
 import { CustomSection } from '../components/CustomSection'
 import { Drawer, DrawerCancel, Empty, Field, FormSection, RowTools, SaveButtons, Seg, Spinner, Status, StringList, SearchBox, StatusTiles } from '../components/ui'
 import { BulkBar, DeleteDialog, RowMenu, SelectAllCell, SelectCell } from '../components/list'
@@ -12,6 +12,8 @@ import { copyLink, move, openRow, plural, byStatus, type StatusFilter } from '..
 import { useToast } from '../lib/toast'
 import { useCan } from '../session/useSession'
 import { useUrlState } from '../hooks/useUrlState'
+import { useQuality } from '../hooks/useQuality'
+import { NeedsAttention, QualityChip } from '../components/Quality'
 import { useData } from '../hooks/useData'
 import { PageTitle } from '../components/Layout'
 
@@ -85,6 +87,9 @@ export default function Activities() {
   const [q, setQ] = useUrlState<string>('q', '')
   const [course, setCourse] = useUrlState<string>('course', '')
   const [type, setType] = useUrlState<'' | ActivityType>('type', '')
+  const [fix, setFix] = useUrlState<string>('fix', '')
+  const quality = useQuality()
+  const mustFix = quality.mustIds.activity
   const { data: opts } = useData<Options>('/cms/options/')
   const [editing, setEditing] = useState<Partial<Activity> | null>(null)
   const [deleting, setDeleting] = useState<number[] | null>(null)
@@ -94,9 +99,9 @@ export default function Activities() {
   const rows = useMemo(() => {
     const term = q.trim().toLowerCase()
     return byStatus(ofType, status).filter(
-      (a) => (!term || `${a.title} ${a.meta} ${a.slug}`.toLowerCase().includes(term)) && (!course || (course === '-' ? !a.course : a.course === course)),
+      (a) => (!term || `${a.title} ${a.meta} ${a.slug}`.toLowerCase().includes(term)) && (!course || (course === '-' ? !a.course : a.course === course)) && (!fix || mustFix.has(a.id)),
     )
-  }, [ofType, q, status, course])
+  }, [ofType, q, status, course, fix, mustFix])
 
   // A new activity opened from /activities/new starts on the type you're looking at, if one is picked.
   useEditorUrl({ base: '/activities', rows: data, current: editing ? editing.id ?? 'new' : null, open: setEditing, openNew: canWrite ? () => setEditing(type ? startOf(type) : blank) : undefined })
@@ -145,7 +150,11 @@ export default function Activities() {
       </div>
       {ofType.length ? (
         <>
-          <StatusTiles items={ofType} value={status} onChange={setStatus} extra={[{ label: 'Not in a section', value: ofType.filter((a) => !a.sections).length, title: 'Learners only find these in a course’s Activities tab' }]} />
+          <StatusTiles items={ofType} value={status} onChange={setStatus} extra={[
+              { label: 'Needs fixing', value: quality.report ? ofType.filter((a) => mustFix.has(a.id)).length : '…', title: 'Learners see something empty or broken. Click to show only these.', onClick: () => setFix(fix ? '' : '1'), pressed: !!fix, tone: 'must' },
+              { label: 'Not in a section', value: ofType.filter((a) => !a.sections).length, title: 'Learners only find these in a course’s Activities tab' },
+            ]}
+          />
           <div className="list-toolbar">
             <SearchBox value={q} onChange={setQ} placeholder={`Search ${type ? TYPE_LABEL[type].toLowerCase() : 'activities'}`} />
             <select className="select" style={{ width: 210 }} value={course} onChange={(e) => setCourse(e.target.value)} aria-label="Course">
@@ -189,7 +198,10 @@ export default function Activities() {
                     <tr key={a.id} {...openRow(() => setEditing(a))} aria-selected={sel.has(a.id) || undefined}>
                       {canWrite ? <SelectCell sel={sel} id={a.id} label={a.title} /> : null}
                       <td>
-                        <div style={{ fontWeight: 600 }}>{a.title}</div>
+                        <div style={{ fontWeight: 600 }}>
+                          {a.title}
+                          <QualityChip issues={quality.issues('activity', a.id)} />
+                        </div>
                         <div className="small muted">
                           <span className="show-sm">{TYPE_LABEL[a.type]} · </span>
                           {summary(a)}
@@ -251,6 +263,7 @@ export default function Activities() {
           readOnly={!canWrite}
           initial={editing}
           opts={opts}
+          issues={quality.report ? quality.issues('activity', editing.id) : null}
           onClose={() => setEditing(null)}
           onChangeType={() => setEditing(blank)}
           onOpenKind={(t) => navigate(`/activities?type=${t}`)}
@@ -272,10 +285,13 @@ function ActivityForm({
   onSaved,
   onChangeType,
   onOpenKind,
+  issues,
   readOnly,
 }: {
   initial: Partial<Activity>
   opts: Options | null
+  /** What this activity still needs (null while the report loads). */
+  issues: QualityIssue[] | null
   onClose: () => void
   /** `close` false = "Save" (stay in the editor), true = "Save & close". */
   onSaved: (saved: Activity | null, close: boolean) => void
@@ -387,6 +403,7 @@ function ActivityForm({
       status={savedAt ? `Saved at ${savedAt}` : null}
       footer={<SaveButtons isNew={isNew} busy={busy} canSave={canSave} onSave={save} onDiscard={discard} publish={{ live: !!saved.is_published, onChange: publish }} noun={TYPE_LABEL[type].toLowerCase()} />}
     >
+      {!isNew && issues ? <NeedsAttention issues={issues} self={{ kind: 'activity', id: e.id }} /> : null}
       <FormSection
         title="Basics"
         desc={typeInfo?.desc}
