@@ -227,10 +227,33 @@ class ExerciseSerializer(serializers.ModelSerializer):
     questions = QuestionSerializer(many=True)
     status = serializers.SerializerMethodField()
     bundle_url = serializers.SerializerMethodField()
+    custom = serializers.SerializerMethodField()
+    # The course this activity belongs to in the CMS, so the app can list it in that course's Activities tab
+    # even before it is placed as a lesson. Null for activities not tied to a course.
+    course = serializers.SlugRelatedField(slug_field="slug", read_only=True)
 
     class Meta:
         model = ExerciseSet
-        fields = ["id", "title", "type", "meta", "xp", "status", "questions", "bundle_url"]
+        fields = ["id", "title", "type", "meta", "xp", "status", "questions", "bundle_url", "custom", "course"]
+
+    def get_custom(self, e):
+        """A custom bundle activity: where its page is and what the app hands it in lms:init.
+        Text comes in every language ({lang: {key: value}}) so the app can switch language without a refetch;
+        the app merges bundle text, then activity text, falling back to English."""
+        c = getattr(e, "custom", None) if e.type == "custom" else None
+        if c is None:
+            return None
+        from bundles.custom import custom_url
+
+        b = c.bundle
+        return {
+            "url": custom_url(b, self.context.get("request")),
+            "bundle": b.manifest_id,
+            "version": b.version,
+            "bundle_text": b.text,
+            "text": c.text,
+            "payload": c.payload,
+        }
 
     def get_bundle_url(self, e):
         bundle = getattr(e, "bundle", None) if e.type == "web" else None

@@ -2,31 +2,11 @@ import { Download, FolderOpen, Moon, RotateCcw, Sun, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { apiDownload, type BundleInfo } from '../api/client'
 import type { PendingBundle } from '../api/bundleUpload'
+import { readDrop } from '../lib/readDrop'
 
 const MAX = 30 * 1024 * 1024
 const SANDBOX = 'allow-scripts allow-forms allow-modals allow-pointer-lock'
 const size = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`)
-
-/** Read a dropped folder (Chrome, Edge, Safari, Firefox) into files with their paths. */
-async function readDrop(items: DataTransferItemList): Promise<{ file: File; path: string }[]> {
-  const out: { file: File; path: string }[] = []
-  const walk = async (entry: FileSystemEntry, prefix: string): Promise<void> => {
-    if (entry.isFile) {
-      const file = await new Promise<File>((res, rej) => (entry as FileSystemFileEntry).file(res, rej))
-      out.push({ file, path: prefix + entry.name })
-    } else if (entry.isDirectory) {
-      const reader = (entry as FileSystemDirectoryEntry).createReader()
-      let batch: FileSystemEntry[] = []
-      do {
-        batch = await new Promise<FileSystemEntry[]>((res, rej) => reader.readEntries(res, rej))
-        for (const e of batch) await walk(e, `${prefix}${entry.name}/`)
-      } while (batch.length)
-    }
-  }
-  const entries = [...items].map((i) => i.webkitGetAsEntry?.()).filter(Boolean) as FileSystemEntry[]
-  for (const e of entries) await walk(e, '')
-  return out
-}
 
 /** Same rule as the server: index.html at the top, or inside one shared top folder. */
 function hasEntry(paths: string[]) {

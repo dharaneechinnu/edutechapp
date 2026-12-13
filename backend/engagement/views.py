@@ -279,7 +279,8 @@ class WebAttemptIn(serializers.Serializer):
 class AttemptView(APIView):
     def post(self, request, slug):
         ex = get_object_or_404(ExerciseSet.objects.live().prefetch_related("questions"), slug=slug)
-        if ex.type == "web":
+        if ex.type in ("web", "custom"):
+            # A custom bundle reports LMSBridge.submit({rawScore}); the app sends it as score out of 100.
             return self.web(request, ex)
         s = AttemptIn(data=request.data)
         s.is_valid(raise_exception=True)

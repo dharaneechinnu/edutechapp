@@ -7,6 +7,7 @@ import { Animated, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, IconButton, ProgressBar, Row, Sheet, Txt, useReducedMotion } from '@/components/ui';
 import { WebActivityScreen } from '@/activity/WebActivityScreen';
+import { CustomActivityScreen } from '@/activity/CustomActivityScreen';
 import type { ExerciseSet } from '@/data/content';
 import { useContent } from '@/store/ContentStore';
 import { useApp } from '@/store/AppStore';
@@ -16,8 +17,10 @@ export default function Exercise() {
   const { id, lesson } = useLocalSearchParams<{ id: string; lesson?: string }>();
   const { exerciseById } = useContent();
   const set = exerciseById(id ?? 'cpp');
-  // Interactive activities from the CMS play in a WebView; the rest are question sets.
-  return set.type === 'web' ? <WebActivityScreen set={set} lesson={lesson} /> : <Quiz set={set} lesson={lesson} />;
+  // Interactive activities and custom bundles from the CMS play in a WebView; the rest are question sets.
+  if (set.type === 'web') return <WebActivityScreen set={set} lesson={lesson} />;
+  if (set.type === 'custom') return <CustomActivityScreen set={set} lesson={lesson} />;
+  return <Quiz set={set} lesson={lesson} />;
 }
 
 function Quiz({ set, lesson }: { set: ExerciseSet; lesson?: string }) {

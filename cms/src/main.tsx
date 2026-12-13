@@ -6,6 +6,7 @@ import { Guard, RequireAuth } from './components/RequireAuth'
 import { applyTheme } from './lib/theme'
 import { ToastProvider } from './components/ui'
 import Activities from './pages/Activities'
+import Bundles from './pages/Bundles'
 import AiMentor from './pages/AiMentor'
 import Certificates from './pages/Certificates'
 import Cohorts from './pages/Cohorts'
@@ -43,6 +44,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="courses" element={<Courses />} />
             <Route path="reels" element={<Reels />} />
             <Route path="activities" element={<Activities />} />
+            <Route path="bundles" element={<Bundles />} />
             <Route path="certificates" element={<Certificates />} />
             <Route path="ai-mentor" element={<AiMentor />} />
             <Route path="cohorts" element={<Cohorts />} />

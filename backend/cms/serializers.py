@@ -1,5 +1,6 @@
 """CMS (staff) serializers: full editing plus engagement numbers per item."""
 
+import json
 from django.db import transaction
 from django.db.models import Q
 from rest_framework import serializers
@@ -511,11 +512,46 @@ class ExerciseCms(WhoChanged, serializers.ModelSerializer):
     questions = QuestionCms(many=True, required=False)
     stats = serializers.SerializerMethodField()
     bundle = serializers.SerializerMethodField()
+    # Custom bundle activities: {"bundle": <catalog id>, "text": {lang: {key: value}}, "payload": {...}}
+    custom = serializers.JSONField(required=False, allow_null=True)
 
     class Meta:
         model = ExerciseSet
-        fields = ["id", "slug", "title", "type", "meta", "xp", "course", "is_published", "order", "questions", "stats", "bundle", *AUDIT_FIELDS]
+        fields = ["id", "slug", "title", "type", "meta", "xp", "course", "is_published", "order", "questions", "stats", "bundle", "custom", *AUDIT_FIELDS]
         read_only_fields = ["updated"]
+
+    def to_representation(self, e):
+        data = super().to_representation(e)
+        c = getattr(e, "custom", None) if e.type == "custom" else None
+        if c is None:
+            data["custom"] = None
+        else:
+            from bundles.custom import info
+
+            data["custom"] = {"bundle": c.bundle_id, "text": c.text, "payload": c.payload, "bundle_info": info(c.bundle, self.context.get("request"), full=True)}
+        return data
+
+    def validate_custom(self, value):
+        from bundles.custom import clean_text
+        from bundles.models import CustomBundle
+
+        if value in (None, ""):
+            return None
+        if not isinstance(value, dict):
+            raise serializers.ValidationError("Send {bundle, text, payload}.")
+        bundle = CustomBundle.objects.filter(pk=value.get("bundle")).first() if str(value.get("bundle") or "").isdigit() else None
+        if not bundle:
+            raise serializers.ValidationError("Pick a bundle from the catalog.")
+        payload = value.get("payload") or {}
+        if not isinstance(payload, dict):
+            raise serializers.ValidationError("The payload must be a JSON object.")
+        if len(json.dumps(payload)) > 200_000:
+            raise serializers.ValidationError("The payload is too big (over 200 KB). Upload pictures as files in the bundle instead.")
+        schema = (bundle.manifest or {}).get("payloadSchema") or {}
+        missing = [k for k in schema.get("required") or [] if isinstance(k, str) and k not in payload]
+        if missing:
+            raise serializers.ValidationError(f"The payload needs: {', '.join(missing)}.")
+        return {"bundle": bundle, "text": clean_text(value.get("text"), "custom"), "payload": payload}
 
     def get_bundle(self, e):
         from bundles.links import bundle_info
@@ -536,27 +572,46 @@ class ExerciseCms(WhoChanged, serializers.ModelSerializer):
         # An existing interactive activity can't be shown to learners until its files are uploaded.
         if kind == "web" and inst is not None and data.get("is_published", inst.is_published) and not hasattr(inst, "bundle"):
             raise serializers.ValidationError({"is_published": "Add this activity's files before showing it to learners."})
+        if kind == "custom":
+            data["questions"] = []  # a custom activity is a catalog bundle plus its text and payload
+            if not data.get("custom") and (inst is None or not hasattr(inst, "custom")):
+                raise serializers.ValidationError({"custom": "Pick a bundle from the catalog."})
+        else:
+            data.pop("custom", None)
         if kind == "web":
             data["questions"] = []  # an Interactive activity is its own files, no questions
+        elif kind == "custom":
+            pass
         elif "questions" in data or not self.instance:
             if not data.get("questions"):
                 raise serializers.ValidationError({"questions": "Add at least one question."})
         return data
 
+    @staticmethod
+    def save_custom(ex, custom):
+        from bundles.models import CustomActivity
+
+        if custom:
+            CustomActivity.objects.update_or_create(exercise=ex, defaults=custom)
+
     @transaction.atomic
     def create(self, validated):
         qs = validated.pop("questions", [])
+        custom = validated.pop("custom", None)
         ex = super().create(validated)
         Question.objects.bulk_create([Question(exercise=ex, order=i, **q) for i, q in enumerate(qs)])
+        self.save_custom(ex, custom)
         return ex
 
     @transaction.atomic
     def update(self, ex, validated):
         qs = validated.pop("questions", None)
+        custom = validated.pop("custom", None)
         ex = super().update(ex, validated)
         if qs is not None:
             ex.questions.all().delete()
             Question.objects.bulk_create([Question(exercise=ex, order=i, **q) for i, q in enumerate(qs)])
+        self.save_custom(ex, custom)
         return ex
 
 

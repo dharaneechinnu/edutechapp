@@ -1,24 +1,31 @@
 import * as Linking from 'expo-linking';
-import React, { useMemo } from 'react';
+import React, { useImperativeHandle, useMemo, useRef } from 'react';
 import { Platform } from 'react-native';
 import { WebView } from 'react-native-webview';
-import { readMessage, type FrameProps } from './bridge';
+import { readMessage, type ActivityMessage, type FrameProps } from './bridge';
 
 /**
  * Android and iOS: the activity in a WebView. It stays on its own files; any other link opens in the browser.
  * The server sends the files with a sandbox policy, so the page can't reach this app's data either.
  */
-export function ActivityFrame({ url, config, onMessage, onLoaded, onFailed }: FrameProps) {
+export function ActivityFrame<M = ActivityMessage>({ url, config, onMessage, onLoaded, onFailed, parse, handle }: FrameProps<M>) {
   const base = useMemo(() => url.slice(0, url.lastIndexOf('/') + 1), [url]);
   const boot = `window.__CURIOMATE__ = ${JSON.stringify(config)}; true;`;
+  const view = useRef<WebView>(null);
+  // JSON is valid JavaScript, so the message goes into the page as a literal.
+  useImperativeHandle(handle, () => ({
+    send: (msg) => view.current?.injectJavaScript(`window.__lmsReceive && window.__lmsReceive(${JSON.stringify(msg)}); true;`),
+  }));
+  const read = parse ?? (readMessage as (raw: unknown) => M | null);
   return (
     <WebView
+      ref={view}
       source={{ uri: url }}
       style={{ flex: 1, backgroundColor: 'transparent' }}
       originWhitelist={['https://*', 'http://*']}
       injectedJavaScriptBeforeContentLoaded={boot}
       onMessage={(e) => {
-        const m = readMessage(e.nativeEvent.data);
+        const m = read(e.nativeEvent.data);
         if (m) onMessage(m);
       }}
       onShouldStartLoadWithRequest={(req) => {

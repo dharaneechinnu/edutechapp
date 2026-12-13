@@ -200,7 +200,7 @@ export type Exercise = {
   id: number
   slug: string
   title: string
-  type: 'quiz' | 'code' | 'cards' | 'web'
+  type: 'quiz' | 'code' | 'cards' | 'web' | 'custom'
   meta: string
   xp: number
   course: string | null
@@ -210,7 +210,53 @@ export type Exercise = {
   stats: { attempts: number; learners: number; avg_score: number | null }
   /** Interactive activities only: the uploaded web files. */
   bundle?: BundleInfo | null
+  /** When it was last saved; sent back so a stale copy can't overwrite someone else's save. */
+  updated?: string
+  /** Custom bundle activities only: the catalog bundle it runs, plus its own text and payload. */
+  custom?: CustomData | null
 }
+
+/** {language: {key: value}} */
+export type LangText = Record<string, Record<string, string>>
+
+export type CustomData = { bundle: number | null; text: LangText; payload: Record<string, unknown>; bundle_info?: CustomBundle }
+
+export type BundleManifest = {
+  id: string
+  version: string
+  name: string
+  description?: string
+  entry?: string
+  minPlayerVersion?: string
+  tags?: string[]
+  bundleTranslationKeys?: string[]
+  activityTranslationKeys?: string[]
+  payloadSchema?: { type?: string; properties?: Record<string, { title?: string; description?: string; type?: string }>; required?: string[] }
+  sampleData?: { payload?: Record<string, unknown>; text?: LangText }
+}
+
+/** A reusable activity template in the bundle catalog (manifest.json + web files). */
+export type CustomBundle = {
+  id: number
+  name: string
+  description: string
+  manifest_id: string
+  version: string
+  tags: string[]
+  url: string
+  files: number
+  size: number
+  activity_count: number
+  updated: string
+  updated_by_name: string | null
+  manifest?: BundleManifest
+  text?: LangText
+  paths?: string[]
+  linked_activities?: { id: number; title: string }[]
+}
+
+export type CheckItem = { code: string; message: string }
+export type BundleCheck = { valid: boolean; errors: CheckItem[]; warnings: CheckItem[]; info: CheckItem[]; manifest: BundleManifest | null; existing?: { id: number; name: string; version: string } | null }
 
 export type BundleInfo = { url: string; version: number; source: 'upload' | 'code'; files: number; paths: string[]; size: number; updated: string }
 

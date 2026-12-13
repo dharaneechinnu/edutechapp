@@ -52,8 +52,14 @@ def notes_qs():
 
 
 def exercises_qs():
-    # An Interactive activity shows up only once its files are uploaded.
-    return ExerciseSet.objects.live().select_related("bundle").prefetch_related("questions").exclude(type="web", bundle__isnull=True)
+    # An Interactive activity shows up only once its files are uploaded; a custom one once it has a bundle.
+    return (
+        ExerciseSet.objects.live()
+        .select_related("bundle", "custom__bundle", "course")
+        .prefetch_related("questions")
+        .exclude(type="web", bundle__isnull=True)
+        .exclude(type="custom", custom__isnull=True)
+    )
 
 
 class ContentMixin:

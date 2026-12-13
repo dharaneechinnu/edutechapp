@@ -175,7 +175,7 @@ class Reel(Base):
 
 
 class ExerciseSet(Base):
-    TYPES = [("quiz", "Quiz"), ("code", "Code"), ("cards", "Cards"), ("web", "Interactive")]
+    TYPES = [("quiz", "Quiz"), ("code", "Code"), ("cards", "Cards"), ("web", "Interactive"), ("custom", "Custom bundle")]
 
     course = models.ForeignKey(Course, related_name="exercises", null=True, blank=True, on_delete=models.SET_NULL)
     title = models.CharField(max_length=80)

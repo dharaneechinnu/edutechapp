@@ -541,13 +541,32 @@ export type Question =
 export type ExerciseSet = {
   id: string;
   title: string;
-  /** 'web' = an Interactive activity made in the CMS (HTML, CSS, JS) that opens in a WebView. */
-  type: 'quiz' | 'code' | 'cards' | 'web';
+  /**
+   * 'web' = an Interactive activity made in the CMS (HTML, CSS, JS) that opens in a WebView.
+   * 'custom' = a reusable bundle from the CMS catalog with this activity's own text and payload (LMSBridge).
+   */
+  type: 'quiz' | 'code' | 'cards' | 'web' | 'custom';
   meta: string;
   xp: number;
   status: string;
   questions: Question[];
   bundle_url?: string | null;
+  custom?: CustomActivityData | null;
+  /** The course it belongs to in the CMS (its id); listed in that course's Activities tab even if no lesson uses it. */
+  course?: string | null;
+};
+
+/** {language: {key: value}} */
+export type LangText = Record<string, Record<string, string>>;
+
+/** What the app hands a custom bundle in lms:init (see backend/bundles/lms.js). */
+export type CustomActivityData = {
+  url: string;
+  bundle: string;
+  version: string;
+  bundle_text: LangText;
+  text: LangText;
+  payload: Record<string, unknown>;
 };
 
 const cppQs: Question[] = [
