@@ -8,15 +8,14 @@ Curiomate is a mobile and web app for people learning to code and starting tech 
 | [CMS guide](cms-guide.md) | Layout and search, editing safely, keyboard shortcuts, roles, phone use | PR #2, CMS layout PR |
 | [CMS UX](cms-ux.md) | What changed in the CMS experience and why, the UX review findings, impeccable tooling | CMS layout PR #12 |
 | [In-app messages](in-app-messages.md) | Popups, banners and full pages controlled from the CMS | PR #3 |
-| [Courses, sections and activities](content-structure.md) | How a course, its shared sections and the videos, activities and notes fit together; the CMS screens; permanent IDs | Content structure |
+| [Courses, sections and activities](content-structure.md) | Course → section → activity (video, quiz, notes, custom bundle); sections that choose their courses; reel previews; message button picker | Content structure |
 | [Course structure and unlock rules](course-rules.md) | Sections and lessons, "one after another" or "all open", opening dates, finish-first and minimum-score rules | Unlock rules branch |
 | [Interactive activities](interactive-activities.md) | Coding exercises in HTML, CSS and JS, played in the app's WebView | PR #4 |
-| [Custom bundles](custom-bundles.md) | Reusable activity templates (Poornatha-style manifest + LMSBridge), the AI prompt builder, and the course Activities tab | — |
+| [Custom bundles](custom-bundles.md) | Reusable activity templates (manifest + LMSBridge) and the course Activities tab | — |
 | [Cohorts](cohorts.md) | Batches of learners taking a course together: join codes, live sessions, updates, leaderboard | Cohorts PR |
 | [AI mentor](ai-mentor.md) | The floating coding mentor, its instructions, and AI providers (Claude, ChatGPT, DeepSeek, Grok, Gemini…) | AI mentor PR |
 | [Web app](web-app.md) | The same app in the browser: desktop sidebar, wide layouts, keyboard shortcuts, install as an app (PWA), deploying | Web app PR |
 | [Design system](design.md) | The "field notebook for coders" look: colours, fonts, components and rules for new screens | Redesign PR |
-| [Certificates](certificates.md) | Course certificates: designs, auto or manual release, project review, verify page | PR #6 |
 | [Reels](reels.md) | How the animated reels are made, the feed gestures (double-tap like, drag to seek, end-of-reel quiz), testing them on your computer | Reels studio branch |
 | [Backend stability](backend-stability.md) | The sweep that calls every API route as every user, what the API answers when things go wrong, the health check | Stability branch |
 | [Test server](test-server.md) | Put the backend, CMS and portal on your own server with one script, and build the Android app against it | Staging server PR |

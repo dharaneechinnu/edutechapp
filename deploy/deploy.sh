@@ -32,10 +32,10 @@ DJANGO_SECRET_KEY=$(rand 60)
 JWT_SIGNING_KEY=$(rand 60)
 AI_KEYS_SECRET=$(rand 48)
 POSTGRES_PASSWORD=$(rand 32)
-DJANGO_ALLOWED_HOSTS=$DOMAIN,verify.$DOMAIN
+DJANGO_ALLOWED_HOSTS=$DOMAIN
 CSRF_TRUSTED_ORIGINS=https://$DOMAIN
-CORS_ALLOWED_ORIGINS=https://$DOMAIN,https://verify.$DOMAIN
-PUBLIC_SITE_URL=https://verify.$DOMAIN
+CORS_ALLOWED_ORIGINS=https://$DOMAIN
+PUBLIC_SITE_URL=https://$DOMAIN
 ADMIN_URL=team-$(rand 8 | tr 'A-Z' 'a-z')/
 NUM_PROXIES=1
 CURIOMATE_ADMIN_EMAIL=admin@curiomate.app
@@ -72,7 +72,6 @@ say "Curiomate is running"
 cat <<INFO
   App API (use in the app build):  https://$DOMAIN
   CMS:                             https://$DOMAIN
-  Certificate check:               https://verify.$DOMAIN
   Django admin:                    https://$DOMAIN/$ADMIN_URL
   Health:                          https://$DOMAIN/api/health/
 
