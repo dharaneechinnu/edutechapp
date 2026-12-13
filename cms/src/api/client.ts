@@ -28,15 +28,16 @@ export class ApiError extends Error {
   status: number
   data: unknown
   constructor(status: number, data: unknown) {
-    super(friendly(status, errorText(data)))
+    super(friendly(status, errorText(data), (data as { error_id?: string } | null)?.error_id))
     this.status = status
     this.data = data
   }
 }
 
 /** What went wrong and what to do about it, for the error box. */
-function friendly(status: number, text: string): string {
-  if (status >= 500) return `The server hit an error (${status}). Try again in a moment; if it keeps happening, check the backend log.`
+function friendly(status: number, text: string, ref?: string): string {
+  if (status >= 500) return `The server hit an error (${status}${ref ? `, reference ${ref}` : ''}). Try again in a moment; if it keeps happening, ${ref ? `give the reference to the team: it finds the exact error in the backend log` : 'check the backend log'}.`
+  if (status === 409 && text) return text
   if (text) return text
   if (status === 401) return 'Your session ended. Sign in again.'
   if (status === 403) return 'Your role cannot do this. Ask a Super admin if you need it.'
@@ -121,8 +122,34 @@ export type Stats = { lessons: number; reels: number; likes: number; shares: num
 /** Other-language text: { ta: { title: '…' } }. English stays in the main fields. */
 export type Tr<T> = Record<string, Partial<T>>
 
-export type LessonRow = { id?: number; title: string; type: 'video' | 'doc' | 'activity'; meta: string; video?: string | null; note?: string | null; exercise?: string | null; translations?: Tr<{ title: string; meta: string }> }
-export type ModuleRow = { id?: number; title: string; lessons: LessonRow[]; translations?: Tr<{ title: string }> }
+export type LessonRow = {
+  id?: number
+  title: string
+  type: 'video' | 'doc' | 'activity'
+  meta: string
+  video?: string | null
+  note?: string | null
+  exercise?: string | null
+  /** Closed until this date and time. */
+  available_from?: string | null
+  /** Id of a lesson in the same course to finish first, and the percent to reach on it. */
+  required_lesson?: number | null
+  required_min_score?: number | null
+  translations?: Tr<{ title: string; meta: string }>
+}
+/** A section. One section can sit in several courses; `courses` says which. */
+export type ModuleRow = {
+  id?: number
+  uid?: string
+  title: string
+  available_from?: string | null
+  lessons: LessonRow[]
+  translations?: Tr<{ title: string }>
+  courses?: { id: number; slug: string; title: string }[]
+}
+
+/** A section on the Sections page. */
+export type SectionRow = ModuleRow & { id: number; uid: string; lesson_count: number; updated: string; created_by_name: string | null; updated_by_name: string | null }
 
 export type Course = {
   id: number
@@ -136,6 +163,8 @@ export type Course = {
   ideas: string[]
   code_file: string
   code_lines: string[]
+  /** in_order: each lesson opens after the one before it. open: every lesson is open unless a rule says otherwise. */
+  unlock_mode?: 'in_order' | 'open'
   is_published: boolean
   order: number
   modules: ModuleRow[]
@@ -171,7 +200,7 @@ export type Exercise = {
   id: number
   slug: string
   title: string
-  type: 'quiz' | 'code' | 'cards' | 'web'
+  type: 'quiz' | 'code' | 'cards' | 'web' | 'custom'
   meta: string
   xp: number
   course: string | null
@@ -181,10 +210,55 @@ export type Exercise = {
   stats: { attempts: number; learners: number; avg_score: number | null }
   /** Interactive activities only: the uploaded web files. */
   bundle?: BundleInfo | null
+  /** When it was last saved; sent back so a stale copy can't overwrite someone else's save. */
+  updated?: string
+  /** Custom bundle activities only: the catalog bundle it runs, plus its own text and payload. */
+  custom?: CustomData | null
 }
 
+/** {language: {key: value}} */
+export type LangText = Record<string, Record<string, string>>
+
+export type CustomData = { bundle: number | null; text: LangText; payload: Record<string, unknown>; bundle_info?: CustomBundle }
+
+export type BundleManifest = {
+  id: string
+  version: string
+  name: string
+  description?: string
+  entry?: string
+  minPlayerVersion?: string
+  tags?: string[]
+  bundleTranslationKeys?: string[]
+  activityTranslationKeys?: string[]
+  payloadSchema?: { type?: string; properties?: Record<string, { title?: string; description?: string; type?: string }>; required?: string[] }
+  sampleData?: { payload?: Record<string, unknown>; text?: LangText }
+}
+
+/** A reusable activity template in the bundle catalog (manifest.json + web files). */
+export type CustomBundle = {
+  id: number
+  name: string
+  description: string
+  manifest_id: string
+  version: string
+  tags: string[]
+  url: string
+  files: number
+  size: number
+  activity_count: number
+  updated: string
+  updated_by_name: string | null
+  manifest?: BundleManifest
+  text?: LangText
+  paths?: string[]
+  linked_activities?: { id: number; title: string }[]
+}
+
+export type CheckItem = { code: string; message: string }
+export type BundleCheck = { valid: boolean; errors: CheckItem[]; warnings: CheckItem[]; info: CheckItem[]; manifest: BundleManifest | null; existing?: { id: number; name: string; version: string } | null }
+
 export type BundleInfo = { url: string; version: number; source: 'upload' | 'code'; files: number; paths: string[]; size: number; updated: string }
-export type BundleCode = { html: string; css: string; js: string }
 
 /** Download a file the API sends (e.g. a bundle .zip) with the signed-in token. */
 export async function apiDownload(path: string, filename: string) {

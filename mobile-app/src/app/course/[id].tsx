@@ -24,7 +24,7 @@ export default function CourseScreen() {
   const { toggleSave } = useActions();
   const insets = useSafeAreaInsets();
   const { wide } = useLayout();
-  const [tab, setTab] = useState<'lessons' | 'notes' | 'about'>('lessons');
+  const [tab, setTab] = useState<'lessons' | 'notes' | 'activities' | 'about'>('lessons');
   const saved = !!state.saved[`c:${course.id}`];
   const { lesson, number } = currentLesson(course);
 
@@ -65,7 +65,33 @@ export default function CourseScreen() {
       </Row>
     </FadeIn>
   );
-  const tabs = wide ? (['lessons', 'notes'] as const) : (['lessons', 'notes', 'about'] as const);
+  const tabs = wide ? (['lessons', 'notes', 'activities'] as const) : (['lessons', 'notes', 'activities', 'about'] as const);
+
+  // Every activity in the course (its lessons first, in order), once each, open for practice whatever the lesson order says (like Notes).
+  // The lesson id goes along only when that lesson is already open, so practice never marks a closed lesson done.
+  const activities = (() => {
+    const seen = new Set<string>();
+    const out: { set: (typeof exercises)[number]; lesson?: number }[] = [];
+    for (const m of course.modules) {
+      for (const l of m.lessons) {
+        if (l.type !== 'activity' || !l.exercise || seen.has(l.exercise)) continue;
+        const set = exercises.find((e) => e.id === l.exercise);
+        if (!set) continue;
+        seen.add(l.exercise);
+        out.push({ set, lesson: l.state !== 'locked' && l.id ? l.id : undefined });
+      }
+    }
+    // Then activities made for this course in the CMS that no lesson uses yet (custom bundles, Interactive, quizzes).
+    for (const set of exercises) {
+      if (set.course === course.id && !seen.has(set.id)) {
+        seen.add(set.id);
+        out.push({ set });
+      }
+    }
+    return out;
+  })();
+  const activityIcon = (t: string): IconName => (t === 'web' || t === 'custom' ? 'mouse-pointer' : t === 'code' ? 'code' : t === 'cards' ? 'layers' : 'check-square');
+  const activityKind: Record<string, string> = { quiz: 'Quiz', code: 'Code', cards: 'Cards', web: 'Interactive', custom: 'Game' };
 
   const firstNumber = course.modules.map((_, mi) => course.modules.slice(0, mi).reduce((a, m) => a + m.lessons.length, 1));
   return (
@@ -122,25 +148,37 @@ export default function CourseScreen() {
           {tab === 'lessons' && (
             <FadeIn key="lessons" style={{ gap: 18 }}>
               <CourseCertificateCard course={course} />
-              {course.modules.map((m, mi) => {
-                const stops: RouteStopData[] = m.lessons.map((l, li) => {
-                  const n = firstNumber[mi] + li;
-                  const st: RouteStopData['state'] = l.state === 'done' ? 'done' : l.state === 'current' ? 'now' : 'locked';
-                  return {
-                    key: `${mi}-${li}`,
-                    title: `${n}. ${l.title}`,
-                    meta: `${typeLabel[l.type]}${l.meta ? ` · ${l.meta}` : ''}`,
-                    state: st,
-                    onPress: st === 'locked' ? () => toast('Finish the stop before this one to unlock it', 'blocked') : () => openLesson(l),
-                  };
+              {(() => {
+                // The first open lesson is "now"; when a course lets several open at once, the rest are upcoming stops you can still tap.
+                let nowTaken = false;
+                return course.modules.map((m, mi) => {
+                  const stops: RouteStopData[] = m.lessons.map((l, li) => {
+                    const n = firstNumber[mi] + li;
+                    let st: RouteStopData['state'] = l.state === 'done' ? 'done' : l.state === 'current' ? 'now' : 'locked';
+                    if (st === 'now') {
+                      if (nowTaken) st = 'up';
+                      nowTaken = true;
+                    }
+                    const kind = `${typeLabel[l.type]}${l.meta ? ` · ${l.meta}` : ''}`;
+                    return {
+                      key: `${mi}-${li}`,
+                      title: `${n}. ${l.title}`,
+                      // A closed stop says why, e.g. when it opens, instead of a generic lock.
+                      meta: st === 'locked' && l.unlock_message ? l.unlock_message : kind,
+                      state: st,
+                      onPress: st === 'locked' ? () => toast(l.unlock_message || 'Finish the stop before this one to unlock it', 'blocked') : () => openLesson(l),
+                    };
+                  });
+                  const opens = m.opens_on && new Date(m.opens_on).getTime() > Date.now() ? new Date(m.opens_on).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : null;
+                  return (
+                    <View key={m.title}>
+                      <Txt variant="h3" style={{ marginLeft: 4, marginBottom: opens ? 0 : 4 }}>Module {mi + 1} · {m.title}</Txt>
+                      {opens ? <Txt variant="caption" muted style={{ marginLeft: 4, marginBottom: 4 }}>Opens {opens}</Txt> : null}
+                      <RouteLine stops={stops} />
+                    </View>
+                  );
                 });
-                return (
-                  <View key={m.title}>
-                    <Txt variant="h3" style={{ marginLeft: 4, marginBottom: 4 }}>Module {mi + 1} · {m.title}</Txt>
-                    <RouteLine stops={stops} />
-                  </View>
-                );
-              })}
+              })()}
             </FadeIn>
           )}
 
@@ -163,6 +201,40 @@ export default function CourseScreen() {
                   </Pressable>
                 );
               })}
+            </FadeIn>
+          )}
+
+          {tab === 'activities' && (
+            <FadeIn key="activities" style={{ gap: 10 }}>
+              {activities.length === 0 ? (
+                <Card style={{ padding: 20, alignItems: 'center', gap: 6 }}>
+                  <Feather name="zap" size={22} color={c.muted} />
+                  <Txt variant="title">No activities in this course yet</Txt>
+                  <Txt variant="caption" muted style={{ textAlign: 'center' }}>Your teacher adds them from the CMS. Check back later.</Txt>
+                </Card>
+              ) : (
+                activities.map(({ set, lesson: lid }) => (
+                  <Pressable
+                    key={set.id}
+                    onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: set.id, ...(lid ? { lesson: String(lid) } : {}) } })}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${set.title}, ${activityKind[set.type] ?? 'Activity'}`}
+                  >
+                    <Card style={{ padding: 12, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                      <View style={{ width: 46, height: 46, borderRadius: 12, backgroundColor: c.purpleSoft, alignItems: 'center', justifyContent: 'center' }}>
+                        <Feather name={activityIcon(set.type)} size={20} color={c.purpleText} />
+                      </View>
+                      <View style={{ flex: 1, gap: 3 }}>
+                        <Txt variant="title">{set.title}</Txt>
+                        <Txt variant="caption" muted>
+                          {[activityKind[set.type] ?? 'Activity', set.meta, `+${set.xp} XP`].filter(Boolean).join(' · ')}
+                        </Txt>
+                      </View>
+                      <Feather name="chevron-right" size={18} color={c.muted} />
+                    </Card>
+                  </Pressable>
+                ))
+              )}
             </FadeIn>
           )}
 

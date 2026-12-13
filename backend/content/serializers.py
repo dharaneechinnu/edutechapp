@@ -8,6 +8,7 @@ from bundles.links import bundle_url
 from i18n.lang import DEFAULT, pick
 
 from .models import Course, ExerciseSet, Note, Notification, Question, Reel, Video
+from .unlock import course_gates
 
 
 def media_url(request, field):
@@ -45,6 +46,7 @@ class Ctx:
 
         self.lang = lang
         self.authed = bool(user and user.is_authenticated)
+        self.user = user if self.authed else None
         if not self.authed:
             self.done = self.liked = self.saved = self.read = self.notif_read = self.attempted = set()
             self.progress = {}
@@ -81,7 +83,7 @@ class CourseSerializer(Translated, serializers.ModelSerializer):
         return {"mode": rule.mode, "requires_project": rule.requires_project, "project_brief": rule.project_brief}
 
     def _all_lessons(self, c):
-        return [lesson for m in c.modules.all() for lesson in m.lessons.all()]
+        return [lesson for m in c.ordered_modules() for lesson in m.lessons.all()]
 
     def to_representation(self, c):
         data = super().to_representation(c)
@@ -105,17 +107,15 @@ class CourseSerializer(Translated, serializers.ModelSerializer):
 
     def get_modules(self, c):
         ctx = self.context["ctx"]
-        current_set = False
+        modules = c.ordered_modules()
+        gates = course_gates(ctx.user, c, modules, ctx.done)
         out = []
-        for m in c.modules.all():
+        for m in modules:
             lessons = []
             for lesson in m.lessons.all():
-                if lesson.id in ctx.done:
-                    state = "done"
-                elif not current_set:
-                    state, current_set = "current", True
-                else:
-                    state = "locked"
+                gate = gates[lesson.id]
+                # Older apps know only done / current / locked, so an open lesson is "current".
+                state = "done" if lesson.id in ctx.done else "current" if gate.open else "locked"
                 text = self._tr(lesson, ["title", "meta"])
                 lessons.append({
                     "id": lesson.id,
@@ -126,8 +126,12 @@ class CourseSerializer(Translated, serializers.ModelSerializer):
                     "video": lesson.video.slug if lesson.video_id else None,
                     "note": lesson.note.slug if lesson.note_id else None,
                     "exercise": lesson.exercise.slug if lesson.exercise_id else None,
+                    # Why a lesson is closed, so every screen says the same thing (added; older apps ignore them).
+                    "locked_reason": None if gate.open else gate.reason,
+                    "unlock_message": None if gate.open else gate.message,
+                    "opens_on": gate.opens_on.isoformat() if gate.opens_on else None,
                 })
-            out.append({"title": self._tr(m, ["title"])["title"], "lessons": lessons})
+            out.append({"title": self._tr(m, ["title"])["title"], "lessons": lessons, "opens_on": m.available_from.isoformat() if m.available_from else None})
         return out
 
     def get_noteIds(self, c):
@@ -223,10 +227,33 @@ class ExerciseSerializer(serializers.ModelSerializer):
     questions = QuestionSerializer(many=True)
     status = serializers.SerializerMethodField()
     bundle_url = serializers.SerializerMethodField()
+    custom = serializers.SerializerMethodField()
+    # The course this activity belongs to in the CMS, so the app can list it in that course's Activities tab
+    # even before it is placed as a lesson. Null for activities not tied to a course.
+    course = serializers.SlugRelatedField(slug_field="slug", read_only=True)
 
     class Meta:
         model = ExerciseSet
-        fields = ["id", "title", "type", "meta", "xp", "status", "questions", "bundle_url"]
+        fields = ["id", "title", "type", "meta", "xp", "status", "questions", "bundle_url", "custom", "course"]
+
+    def get_custom(self, e):
+        """A custom bundle activity: where its page is and what the app hands it in lms:init.
+        Text comes in every language ({lang: {key: value}}) so the app can switch language without a refetch;
+        the app merges bundle text, then activity text, falling back to English."""
+        c = getattr(e, "custom", None) if e.type == "custom" else None
+        if c is None:
+            return None
+        from bundles.custom import custom_url
+
+        b = c.bundle
+        return {
+            "url": custom_url(b, self.context.get("request")),
+            "bundle": b.manifest_id,
+            "version": b.version,
+            "bundle_text": b.text,
+            "text": c.text,
+            "payload": c.payload,
+        }
 
     def get_bundle_url(self, e):
         bundle = getattr(e, "bundle", None) if e.type == "web" else None

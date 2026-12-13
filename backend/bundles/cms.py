@@ -1,4 +1,4 @@
-"""CMS: upload or write an interactive activity's files. Content admins and up."""
+"""CMS: upload an interactive activity's files. Content admins and up."""
 
 
 from django.http import HttpResponse
@@ -17,15 +17,14 @@ from .models import ActivityBundle
 
 class BundleView(Staff, APIView):
     """
-    GET   → the bundle (and its HTML/CSS/JS when it was written in the CMS). ?download=1 → .zip
+    GET   → the bundle. ?download=1 → .zip
     POST  → replace it with one of:
             multipart `zip`                     a .zip with index.html at the top
             multipart `files` + `paths`         loose files or a picked folder (paths keep sub-folders)
-            JSON {html, css, js}                code written in the CMS
     """
 
     cms_area = "content"
-    parser_classes = [parsers.MultiPartParser, parsers.FormParser, parsers.JSONParser]
+    parser_classes = [parsers.MultiPartParser, parsers.FormParser]
 
     def get(self, request, pk):
         ex = get_object_or_404(ExerciseSet, pk=pk)
@@ -34,8 +33,7 @@ class BundleView(Staff, APIView):
             r = HttpResponse(builder.zip_of(bundle), content_type="application/zip")
             r["Content-Disposition"] = f'attachment; filename="{ex.slug}-v{bundle.version}.zip"'
             return r
-        code = bundle.code if bundle and bundle.source == "code" else None
-        return Response({"bundle": bundle_info(bundle, request), "code": code})
+        return Response({"bundle": bundle_info(bundle, request)})
 
     def post(self, request, pk):
         ex = get_object_or_404(ExerciseSet, pk=pk)
@@ -47,14 +45,11 @@ class BundleView(Staff, APIView):
             elif request.FILES.getlist("files"):
                 paths = request.data.getlist("paths") if hasattr(request.data, "getlist") else []
                 built = builder.Built(builder.from_files(request.FILES.getlist("files"), paths), "upload", {})
-            elif "html" in request.data:
-                code = {k: str(request.data.get(k) or "") for k in ("html", "css", "js")}
-                built = builder.Built(builder.from_code(**code), "code", code)
             else:
-                return Response({"detail": "Send a .zip, some files, or HTML."}, status=status.HTTP_400_BAD_REQUEST)
+                return Response({"detail": "Send a .zip or the files of the activity."}, status=status.HTTP_400_BAD_REQUEST)
             bundle = builder.publish(ex, built, request.user)
         except builder.BundleError as e:
             return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
-        return Response({"bundle": bundle_info(bundle, request), "code": bundle.code if bundle.source == "code" else None}, status=status.HTTP_201_CREATED)
+        return Response({"bundle": bundle_info(bundle, request)}, status=status.HTTP_201_CREATED)
 
 

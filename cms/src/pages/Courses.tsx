@@ -1,6 +1,6 @@
-import { ArrowUpDown, BookOpen, FileText, ImagePlus, PlayCircle, Plus, Zap } from 'lucide-react'
+import { ArrowUpDown, BookOpen, ChevronDown, ChevronRight, FileText, ImagePlus, Lock, PlayCircle, Plus, Zap } from 'lucide-react'
 import { Fragment, useState } from 'react'
-import { api, type Course, type Language, type LessonRow, type ModuleRow, type Options, type Tr } from '../api/client'
+import { api, type Course, type Language, type LessonRow, type ModuleRow, type Options, type SectionRow, type Tr } from '../api/client'
 import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, FormSection, RowTools, SaveButtons, Seg, Spinner, Status, StringList, PublishPanel, SearchBox, StatusTiles, type Pager } from '../components/ui'
 import { useDirtyState } from '../hooks/useDirty'
 import { byStatus, move, openRow, plural, slugify, type StatusFilter } from '../lib/utils'
@@ -10,6 +10,8 @@ import { useUrlState } from '../hooks/useUrlState'
 import { useData } from '../hooks/useData'
 import { PageTitle } from '../components/Layout'
 import { CourseReorder } from '../components/CourseReorder'
+import { LessonRules, SectionRules } from '../components/LessonRules'
+import { dropReferences, lessonChoices, ruleChips } from '../lib/lessonRules'
 
 const LESSON_ICON = { video: PlayCircle, doc: FileText, activity: Zap } as const
 
@@ -353,6 +355,9 @@ function CourseForm({
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
+  const [folded, setFolded] = useState<Set<string>>(new Set()) // sections closed in the list
+  const [rulesOpen, setRulesOpen] = useState<Set<string>>(new Set()) // sections and lessons whose rules are showing
+  const [dropping, setDropping] = useState<number | null>(null) // section waiting for "delete?" confirmation
   const { data: langs } = useData<Language[]>('/cms/languages/')
   const [lang, setLang] = useState(EN)
   const other = lang !== EN
@@ -362,6 +367,10 @@ function CourseForm({
   const missing = missingEnglish(c)
   const modules = c.modules ?? []
   const setModules = (m: ModuleRow[]) => set({ modules: m })
+  // Sections made elsewhere that this course could use too.
+  const { data: catalog } = useData<SectionRow[] | { results: SectionRow[] }>(c.id ? `/cms/sections/?not_in_course=${c.id}` : '/cms/sections/')
+  const spare = (Array.isArray(catalog) ? catalog : catalog?.results ?? []).filter((s) => !modules.some((m) => m.id === s.id))
+  const [picking, setPicking] = useState(false)
   const setLesson = (mi: number, li: number, patch: Partial<LessonRow>) =>
     setModules(modules.map((m, i) => (i !== mi ? m : { ...m, lessons: m.lessons.map((l, k) => (k === li ? { ...l, ...patch } : l)) })))
 
@@ -379,6 +388,7 @@ function CourseForm({
       ideas: (c.ideas ?? []).filter((x) => x.trim()),
       code_file: c.code_file,
       code_lines: c.code_lines ?? [],
+      unlock_mode: c.unlock_mode ?? 'in_order',
       is_published: c.is_published,
       order: c.order ?? 0,
       translations: c.translations ?? {},
@@ -530,26 +540,79 @@ function CourseForm({
 
       {tab === 'lessons' && (
         <>
-          {modules.map((m, mi) => (
-            <div key={m.id ?? `new-${mi}`} className="box">
+          {!other ? (
+            <div className="box">
+              <Field label="How lessons open" hint={c.unlock_mode === 'open' ? 'Every lesson is open from the start. Use the lock on a lesson or section to hold one back.' : 'A learner opens each lesson after finishing the one before it. Use the lock on a lesson or section to add dates or a lesson to finish first.'}>
+                <Seg
+                  value={c.unlock_mode ?? 'in_order'}
+                  onChange={(v) => set({ unlock_mode: v })}
+                  options={[
+                    { value: 'in_order', label: 'One after another' },
+                    { value: 'open', label: 'All open' },
+                  ]}
+                />
+              </Field>
+            </div>
+          ) : null}
+          {modules.map((m, mi) => {
+            const key = m.id ? `s${m.id}` : `new-${mi}`
+            const isFolded = folded.has(key)
+            const choices = lessonChoices(modules)
+            return (
+            <div key={key} className="box">
               <div className="box-head">
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-expanded={!isFolded}
+                  aria-label={`${isFolded ? 'Show' : 'Hide'} the lessons in section ${mi + 1}`}
+                  onClick={() => setFolded((f) => { const n = new Set(f); if (n.has(key)) n.delete(key); else n.add(key); return n })}
+                >
+                  {isFolded ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
+                </button>
                 <span className="pill blue">Section {mi + 1}</span>
                 {other ? (
                   <input className="input grow" value={trGet(m, lang, 'title') ?? ''} placeholder={m.title} onChange={(e) => setModules(modules.map((x, i) => (i === mi ? trSet(x, lang, 'title', e.target.value) : x)))} aria-label="Section title" />
                 ) : (
                   <input className="input grow" value={m.title} placeholder="Section title (English)" onChange={(e) => setModules(modules.map((x, i) => (i === mi ? { ...x, title: e.target.value } : x)))} aria-label="Section title" />
                 )}
+                <span className="small muted" style={{ whiteSpace: 'nowrap' }}>{plural(m.lessons.length, 'lesson')}</span>
+                {(m.courses ?? []).filter((x) => x.id !== c.id).length ? (
+                  <span className="pill" title={`Also in: ${(m.courses ?? []).filter((x) => x.id !== c.id).map((x) => x.title).join(', ')}. Changes to this section show in every course that uses it.`}>
+                    Shared · {(m.courses ?? []).length} courses
+                  </span>
+                ) : null}
+                {!other ? (
+                  <button
+                    type="button"
+                    className={`icon-btn${m.available_from ? ' on' : ''}`}
+                    aria-pressed={rulesOpen.has(key)}
+                    aria-label={`Rules for section ${mi + 1}`}
+                    title={m.available_from ? 'This section has an opening date' : 'Opening date'}
+                    onClick={() => setRulesOpen((f) => { const n = new Set(f); if (n.has(key)) n.delete(key); else n.add(key); return n })}
+                  >
+                    <Lock size={15} />
+                  </button>
+                ) : null}
                 <RowTools
                   label="module"
                   onUp={mi ? () => setModules(move(modules, mi, -1)) : undefined}
                   onDown={mi < modules.length - 1 ? () => setModules(move(modules, mi, 1)) : undefined}
-                  onDelete={() => setModules(modules.filter((_, i) => i !== mi))}
+                  onDelete={() => (m.lessons.length ? setDropping(mi) : setModules(modules.filter((_, i) => i !== mi)))}
                 />
               </div>
-              {m.lessons.map((l, li) => {
+              {!other && rulesOpen.has(key) ? (
+                <div className="rules-panel">
+                  <SectionRules section={m} onChange={(p) => setModules(modules.map((x, i) => (i === mi ? { ...x, ...p } : x)))} />
+                </div>
+              ) : null}
+              {!isFolded && m.lessons.map((l, li) => {
                 const Icon = TYPE_ICON[l.type]
+                const lessonKey = `${key}-l${l.id ?? `n${li}`}`
+                const chips = ruleChips(l, choices)
                 return (
-                  <div key={l.id ?? `n-${li}`} className="list-row" style={{ flexWrap: 'wrap' }}>
+                  <Fragment key={l.id ?? `n-${li}`}>
+                  <div className="list-row" style={{ flexWrap: 'wrap' }}>
                     <Icon size={17} style={{ color: 'var(--muted)', flex: 'none' }} />
                     <select className="select" style={{ width: 112 }} value={l.type} onChange={(e) => setLesson(mi, li, { type: e.target.value as LessonRow['type'] })} aria-label="Type">
                       <option value="video">Video</option>
@@ -581,15 +644,36 @@ function CourseForm({
                         </option>
                       ))}
                     </select>
+                    {!other ? (
+                      <button
+                        type="button"
+                        className={`icon-btn${chips.length ? ' on' : ''}`}
+                        aria-pressed={rulesOpen.has(lessonKey)}
+                        aria-label={`Rules for lesson ${li + 1}`}
+                        title={chips.length ? chips.join(' · ') : 'Opening date or a lesson to finish first'}
+                        onClick={() => setRulesOpen((f) => { const n = new Set(f); if (n.has(lessonKey)) n.delete(lessonKey); else n.add(lessonKey); return n })}
+                      >
+                        <Lock size={15} />
+                      </button>
+                    ) : null}
                     <RowTools
                       label="lesson"
                       onUp={li ? () => setModules(modules.map((x, i) => (i === mi ? { ...x, lessons: move(x.lessons, li, -1) } : x))) : undefined}
-                      onDelete={() => setModules(modules.map((x, i) => (i === mi ? { ...x, lessons: x.lessons.filter((_, k) => k !== li) } : x)))}
+                      onDelete={() => setModules(dropReferences(modules.map((x, i) => (i === mi ? { ...x, lessons: x.lessons.filter((_, k) => k !== li) } : x)), l.id ? [l.id] : []))}
                     />
                   </div>
+                  {!other && chips.length && !rulesOpen.has(lessonKey) ? (
+                    <div className="row small muted" style={{ gap: 6, flexWrap: 'wrap', marginTop: -4 }}>
+                      {chips.map((t) => (
+                        <span key={t} className="pill">{t}</span>
+                      ))}
+                    </div>
+                  ) : null}
+                  {!other && rulesOpen.has(lessonKey) ? <LessonRules lesson={l} choices={choices} onChange={(p) => setLesson(mi, li, p)} /> : null}
+                  </Fragment>
                 )
               })}
-              {!other ? (
+              {!other && !isFolded ? (
                 <button
                   type="button"
                   className="btn ghost sm"
@@ -600,13 +684,31 @@ function CourseForm({
                 </button>
               ) : null}
             </div>
-          ))}
+            )
+          })}
           {other ? (
             <div className="small muted">Add sections and lessons in English first, then translate them here.</div>
           ) : (
-            <button type="button" className="btn outline" style={{ alignSelf: 'flex-start' }} onClick={() => setModules([...modules, { title: `Section ${modules.length + 1}`, lessons: [] }])}>
-              <Plus size={16} /> Add section
-            </button>
+            <>
+            <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+              <button type="button" className="btn outline" onClick={() => setModules([...modules, { title: `Section ${modules.length + 1}`, lessons: [] }])}>
+                <Plus size={16} /> New section
+              </button>
+              <button type="button" className="btn outline" disabled={!spare.length} title={spare.length ? undefined : 'Every section is already in this course'} onClick={() => setPicking((v) => !v)}>
+                <BookOpen size={16} /> Use an existing section
+              </button>
+            </div>
+            {picking && spare.length ? (
+              <div className="box" role="listbox" aria-label="Existing sections">
+                {spare.map((s) => (
+                  <button key={s.id} type="button" role="option" aria-selected={false} className="row click" style={{ gap: 10, width: '100%', padding: '8px 12px', textAlign: 'left' }} onClick={() => { setModules([...modules, s]); setPicking(false) }}>
+                    <b className="grow truncate">{s.title}</b>
+                    <span className="small muted">{plural(s.lesson_count, 'lesson')}{s.courses?.length ? ` · in ${plural(s.courses.length, 'course')}` : ' · not in a course yet'}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            </>
           )}
           {!isNew ? <div className="small muted">Learner progress is kept when you rename or reorder lessons.</div> : null}
         </>
@@ -642,6 +744,19 @@ function CourseForm({
         </>
       )}
 
+      {dropping !== null && modules[dropping] ? (
+        <Confirm
+          title={`Take “${modules[dropping].title || `Section ${dropping + 1}`}” out of this course?`}
+          text={`The section and its ${plural(modules[dropping].lessons.length, 'lesson')} stay in Sections, and in any other course that uses them. Only this course stops showing them. This happens when you save.`}
+          action="Take out"
+          onYes={() => {
+            const gone = modules[dropping].lessons.flatMap((l) => (l.id ? [l.id] : []))
+            setModules(dropReferences(modules.filter((_, i) => i !== dropping), gone))
+            setDropping(null)
+          }}
+          onNo={() => setDropping(null)}
+        />
+      ) : null}
       {confirm ? <Confirm title="Delete this course?" text="Its lessons, videos and reels are deleted too." onYes={remove} onNo={() => setConfirm(false)} /> : null}
     </Drawer>
   )

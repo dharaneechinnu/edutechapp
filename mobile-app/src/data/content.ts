@@ -15,8 +15,13 @@ export type Lesson = {
   video?: string | null;
   note?: string | null;
   exercise?: string | null;
+  /** Why a closed lesson is closed, from the API: order, date, prerequisite or score. */
+  locked_reason?: 'order' | 'date' | 'prerequisite' | 'score' | null;
+  /** A sentence to show the learner, e.g. "This lesson opens on 14 Dec 2026, 9:00 am." */
+  unlock_message?: string | null;
+  opens_on?: string | null;
 };
-export type Module = { title: string; lessons: Lesson[] };
+export type Module = { title: string; lessons: Lesson[]; /** When the whole section opens, if it has a date. */ opens_on?: string | null };
 export type Course = {
   id: CourseId;
   /** Cover image URL from the API; bundled covers are used when missing. */
@@ -536,13 +541,32 @@ export type Question =
 export type ExerciseSet = {
   id: string;
   title: string;
-  /** 'web' = an Interactive activity made in the CMS (HTML, CSS, JS) that opens in a WebView. */
-  type: 'quiz' | 'code' | 'cards' | 'web';
+  /**
+   * 'web' = an Interactive activity made in the CMS (HTML, CSS, JS) that opens in a WebView.
+   * 'custom' = a reusable bundle from the CMS catalog with this activity's own text and payload (LMSBridge).
+   */
+  type: 'quiz' | 'code' | 'cards' | 'web' | 'custom';
   meta: string;
   xp: number;
   status: string;
   questions: Question[];
   bundle_url?: string | null;
+  custom?: CustomActivityData | null;
+  /** The course it belongs to in the CMS (its id); listed in that course's Activities tab even if no lesson uses it. */
+  course?: string | null;
+};
+
+/** {language: {key: value}} */
+export type LangText = Record<string, Record<string, string>>;
+
+/** What the app hands a custom bundle in lms:init (see backend/bundles/lms.js). */
+export type CustomActivityData = {
+  url: string;
+  bundle: string;
+  version: string;
+  bundle_text: LangText;
+  text: LangText;
+  payload: Record<string, unknown>;
 };
 
 const cppQs: Question[] = [

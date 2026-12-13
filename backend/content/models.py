@@ -1,6 +1,14 @@
-"""Learning content managed in the CMS. Every item has a short `slug` the app uses as its id."""
+"""Learning content managed in the CMS.
 
-from django.db import models
+Every item has two names: a short `slug` the app uses in links, and a `uid` (a UUID) that is its permanent
+reference. The slug is for people and URLs; the uid never changes and means the same thing in every environment
+an item is copied to, so use it when one system needs to point at an item in another.
+"""
+
+import uuid
+
+from django.conf import settings
+from django.db import models, transaction
 
 
 class Published(models.QuerySet):
@@ -9,11 +17,14 @@ class Published(models.QuerySet):
 
 
 class Base(models.Model):
+    uid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, help_text="Permanent reference. Never changes")
     slug = models.SlugField(max_length=40, unique=True)
     is_published = models.BooleanField(default=True)
     order = models.PositiveIntegerField(default=0)
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+", editable=False)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+", editable=False)
 
     objects = Published.as_manager()
 
@@ -27,6 +38,7 @@ class Base(models.Model):
 
 class Course(Base):
     LEVELS = [("Beginner", "Beginner"), ("Beginner to pro", "Beginner to pro"), ("Intermediate", "Intermediate"), ("Advanced", "Advanced")]
+    UNLOCK_MODES = [("in_order", "In order: each lesson opens after the one before it"), ("open", "Open: every lesson is open unless a rule says otherwise")]
 
     title = models.CharField(max_length=80)
     tag = models.CharField(max_length=40, help_text="Track shown on cards, e.g. C++")
@@ -37,35 +49,79 @@ class Course(Base):
     ideas = models.JSONField(default=list, blank=True, help_text="Key ideas shown under the video")
     code_file = models.CharField(max_length=40, blank=True)
     code_lines = models.JSONField(default=list, blank=True)
+    unlock_mode = models.CharField(max_length=10, choices=UNLOCK_MODES, default="in_order", help_text="How lessons open. Rules on a section or lesson (dates, a lesson to finish first) apply in both modes")
+    # Sections are shared: one section can sit in several courses, and a course lists its sections in the order set
+    # on CourseSection. Removing a section from a course never deletes it.
+    modules = models.ManyToManyField("Module", through="CourseSection", related_name="courses", blank=True)
 
     class Meta(Base.Meta):
         pass
 
+    def ordered_modules(self) -> list["Module"]:
+        """This course's sections in the order staff set. Uses prefetched data when the caller loaded it."""
+        return [placement.module for placement in self.course_sections.all()]
+
+    def delete(self, *args, **kwargs):
+        """Deleting a course also deletes the sections only it used (and their lessons). Sections shared with other
+        courses stay: they are only taken out of this one."""
+        with transaction.atomic():
+            others = Course.objects.exclude(pk=self.pk)
+            Module.objects.filter(courses=self).exclude(courses__in=others).delete()
+            return super().delete(*args, **kwargs)
+
 
 class Module(models.Model):
-    course = models.ForeignKey(Course, related_name="modules", on_delete=models.CASCADE)
+    """A section: a titled list of lessons. Sections live in a catalog and are placed in courses (see CourseSection)."""
+
+    uid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, help_text="Permanent reference. Never changes")
     title = models.CharField(max_length=80)
-    order = models.PositiveIntegerField(default=0)
+    available_from = models.DateTimeField(null=True, blank=True, help_text="The whole section stays closed until this date and time. Empty = open now")
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+", editable=False)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+", editable=False)
 
     class Meta:
-        ordering = ["order", "id"]
+        ordering = ["id"]
 
     def __str__(self):
         return self.title
 
 
+class CourseSection(models.Model):
+    """One section placed in one course, at one position. A section can be placed in many courses."""
+
+    course = models.ForeignKey(Course, related_name="course_sections", on_delete=models.CASCADE)
+    module = models.ForeignKey(Module, related_name="module_courses", on_delete=models.CASCADE)
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["order", "id"]
+        constraints = [models.UniqueConstraint(fields=["course", "module"], name="one_place_per_section_in_course")]
+
+    def __str__(self):
+        return f"{self.course_id} / {self.module_id}"
+
+
 class Lesson(models.Model):
     TYPES = [("video", "Video"), ("doc", "Notes"), ("activity", "Activity")]
 
+    uid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, help_text="Permanent reference. Never changes")
     module = models.ForeignKey(Module, related_name="lessons", on_delete=models.CASCADE)
     title = models.CharField(max_length=80)
     type = models.CharField(max_length=10, choices=TYPES, default="video")
     meta = models.CharField(max_length=40, blank=True, help_text="e.g. 6 min or 3 pages")
     order = models.PositiveIntegerField(default=0)
-    # What the lesson opens. Set the one that matches `type`.
-    video = models.ForeignKey("Video", null=True, blank=True, related_name="lessons", on_delete=models.SET_NULL)
-    note = models.ForeignKey("Note", null=True, blank=True, related_name="lessons", on_delete=models.SET_NULL)
-    exercise = models.ForeignKey("ExerciseSet", null=True, blank=True, related_name="lessons", on_delete=models.SET_NULL)
+    # What the lesson opens. Set the one that matches `type`. RESTRICT, not SET_NULL: deleting a video, note or
+    # practice set that a lesson still opens is refused (the CMS says which lessons), instead of silently
+    # leaving those lessons with nothing to open. Deleting the whole course is still allowed.
+    video = models.ForeignKey("Video", null=True, blank=True, related_name="lessons", on_delete=models.RESTRICT)
+    note = models.ForeignKey("Note", null=True, blank=True, related_name="lessons", on_delete=models.RESTRICT)
+    exercise = models.ForeignKey("ExerciseSet", null=True, blank=True, related_name="lessons", on_delete=models.RESTRICT)
+    # Rules that keep this lesson closed (see content/unlock.py). All optional.
+    available_from = models.DateTimeField(null=True, blank=True, help_text="Closed until this date and time. Empty = open now")
+    required_lesson = models.ForeignKey("self", null=True, blank=True, related_name="unlocks", on_delete=models.SET_NULL, help_text="A lesson in the same course the learner must finish first")
+    required_min_score = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Percent (0-100) the learner must reach on that lesson's practice set. Empty = finishing is enough")
 
     class Meta:
         ordering = ["order", "id"]
@@ -119,7 +175,7 @@ class Reel(Base):
 
 
 class ExerciseSet(Base):
-    TYPES = [("quiz", "Quiz"), ("code", "Code"), ("cards", "Cards"), ("web", "Interactive")]
+    TYPES = [("quiz", "Quiz"), ("code", "Code"), ("cards", "Cards"), ("web", "Interactive"), ("custom", "Custom bundle")]
 
     course = models.ForeignKey(Course, related_name="exercises", null=True, blank=True, on_delete=models.SET_NULL)
     title = models.CharField(max_length=80)

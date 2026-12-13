@@ -6,6 +6,7 @@ from rest_framework.routers import DefaultRouter
 from security.views import StaffLoginView
 
 from bundles.cms import BundleView
+from bundles.custom import CustomBundleCheck, CustomBundleDetail, CustomBundleList, CustomBundleUpload
 from ai_providers.cms import ProviderKinds, ProviderViewSet, UsageView
 from cohorts.cms import CohortViewSet
 from certificates.cms import CertificateViewSet, DesignViewSet, RuleViewSet
@@ -16,6 +17,7 @@ from . import staff, views
 
 router = DefaultRouter()
 router.register("courses", views.CourseViewSet, basename="cms-course")
+router.register("sections", views.SectionViewSet, basename="cms-section")
 router.register("reels", views.ReelViewSet, basename="cms-reel")
 router.register("exercises", views.ExerciseViewSet, basename="cms-exercise")
 router.register("videos", views.VideoViewSet, basename="cms-video")
@@ -43,6 +45,10 @@ urlpatterns = [
     path("uploads/", MediaUploadView.as_view()),
     path("sms/", views.SmsView.as_view()),
     path("exercises/<int:pk>/bundle/", BundleView.as_view()),
+    path("custom-bundles/", CustomBundleList.as_view()),
+    path("custom-bundles/check/", CustomBundleCheck.as_view()),
+    path("custom-bundles/<int:pk>/", CustomBundleDetail.as_view()),
+    path("custom-bundles/<int:pk>/upload/", CustomBundleUpload.as_view()),
     path("ai-provider-kinds/", ProviderKinds.as_view()),
     path("ai-usage/", UsageView.as_view()),
     path("mentor/", MentorSettingsView.as_view()),

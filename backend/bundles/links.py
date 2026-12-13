@@ -1,10 +1,15 @@
 from django.conf import settings
 
 
-def bundle_url(bundle, request=None) -> str:
-    """Where the app opens an activity. BUNDLE_BASE_URL can point at a separate domain in production."""
+def base_url(request=None) -> str:
+    """BUNDLE_BASE_URL can point at a separate domain in production."""
     base = getattr(settings, "BUNDLE_BASE_URL", "") or (request.build_absolute_uri("/") if request else "/")
-    return f"{base.rstrip('/')}/api/bundles/{bundle.key}/index.html"
+    return base.rstrip("/")
+
+
+def bundle_url(bundle, request=None) -> str:
+    """Where the app opens an activity."""
+    return f"{base_url(request)}/api/bundles/{bundle.key}/index.html"
 
 
 def bundle_info(bundle, request=None) -> dict | None:

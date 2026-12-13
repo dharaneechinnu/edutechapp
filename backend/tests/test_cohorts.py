@@ -69,7 +69,7 @@ class CohortTests(TestCase):
         outsider = self.learner("9876500003", "Out Sider")
         for c in (a, b):
             c.post("/api/cohorts/join/", {"code": self.cohort["join_code"]}, format="json")
-        first_two = Lesson.objects.filter(module__course__slug="cpp").order_by("module__order", "order")[:2]
+        first_two = Lesson.objects.filter(module__courses__slug="cpp").order_by("module__module_courses__order", "order")[:2]
         for lesson in first_two:
             LessonDone.objects.create(user=b.user, lesson=lesson)
         self.assertEqual(outsider.get(f"/api/cohorts/{self.cohort['id']}/").status_code, 404)

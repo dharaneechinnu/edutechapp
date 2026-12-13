@@ -9,7 +9,7 @@ import { useCan } from '../session/useSession'
 import { useData } from '../hooks/useData'
 import { PageTitle } from '../components/Layout'
 
-export default function Videos() {
+export default function Videos({ embedded = false }: { /** Shown inside the Activities page, which supplies the title. */ embedded?: boolean }) {
   const canWrite = useCan('content', true)
   const { data, error, reload } = useData<Video[]>('/cms/videos/')
   const [status, setStatus] = useState<StatusFilter>('all')
@@ -19,7 +19,7 @@ export default function Videos() {
   return (
     <>
       <div className="page-head">
-        <PageTitle>Videos</PageTitle>
+        {embedded ? <div /> : <PageTitle>Videos</PageTitle>}
         {canWrite ? (
         <button className="btn" onClick={() => setEditing({ slug: '', title: '', duration: '5:00', video_url: '', course: opts?.courses[0]?.slug, is_published: false, order: 0 })}>
           <Plus size={17} /> New video

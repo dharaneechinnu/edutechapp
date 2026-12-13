@@ -77,6 +77,7 @@ export class ApiError extends Error {
 function messageOf(data: unknown, status: number): string {
   if (data && typeof data === 'object') {
     const d = data as Record<string, unknown>;
+    if (status >= 500) return typeof d.error_id === 'string' ? `Server problem (reference ${d.error_id}). Try again soon.` : 'Server problem. Try again soon.';
     if (typeof d.detail === 'string') return d.detail;
     const first = Object.values(d)[0];
     if (Array.isArray(first) && typeof first[0] === 'string') return first[0];

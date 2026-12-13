@@ -12,7 +12,7 @@ import { PageTitle } from '../components/Layout'
 type Section = Note['sections'][number]
 const TINT = { blue: 'blue', orange: 'orange', purple: 'purple' } as const
 
-export default function Notes() {
+export default function Notes({ embedded = false }: { /** Shown inside the Activities page, which supplies the title. */ embedded?: boolean }) {
   const canWrite = useCan('content', true)
   const { data, error, reload } = useData<Note[]>('/cms/notes/')
   const [status, setStatus] = useState<StatusFilter>('all')
@@ -22,7 +22,7 @@ export default function Notes() {
   return (
     <>
       <div className="page-head">
-        <PageTitle>Notes</PageTitle>
+        {embedded ? <div /> : <PageTitle>Notes</PageTitle>}
         {canWrite ? (
           <button
             className="btn"

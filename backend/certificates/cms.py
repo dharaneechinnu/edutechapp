@@ -13,6 +13,7 @@ from rest_framework.response import Response
 
 from cms.serializers import SlugRef
 from cms.views import Pages, Staff
+from config.parsers import ObjectJSONParser
 from content.models import Course
 
 from . import render
@@ -103,7 +104,7 @@ class DesignCms(serializers.ModelSerializer):
 class DesignViewSet(Staff, viewsets.ModelViewSet):
     cms_area = "content"
     serializer_class = DesignCms
-    parser_classes = [parsers.MultiPartParser, parsers.FormParser, parsers.JSONParser]
+    parser_classes = [parsers.MultiPartParser, parsers.FormParser, ObjectJSONParser]
     pagination_class = None
     queryset = CertificateDesign.objects.all()
 

@@ -1,9 +1,10 @@
-import { Code2, Layers, ListChecks, MousePointerClick, Plus, Zap, type LucideIcon } from 'lucide-react'
+import { Code2, Layers, ListChecks, MousePointerClick, Package, Plus, Zap, type LucideIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { api, type Exercise, type Options, type Question } from '../api/client'
 import { uploadBundle, type PendingBundle } from '../api/bundleUpload'
 import { BundleEditor } from '../components/BundleEditor'
-import { Confirm, Drawer, DrawerCancel, Empty, Field, FormSection, RowTools, SaveButtons, Spinner, Status, StringList, PublishPanel, SearchBox, StatusTiles, type Pager } from '../components/ui'
+import { CustomSection } from '../components/CustomSection'
+import { Confirm, Drawer, DrawerCancel, Empty, Field, FormSection, RowTools, SaveButtons, Seg, Spinner, Status, StringList, PublishPanel, SearchBox, StatusTiles, type Pager } from '../components/ui'
 import { useDirtyState } from '../hooks/useDirty'
 import { move, openRow, plural, slugify, byStatus, type StatusFilter } from '../lib/utils'
 import { useToast } from '../lib/toast'
@@ -11,9 +12,11 @@ import { useCan } from '../session/useSession'
 import { useUrlState } from '../hooks/useUrlState'
 import { useData } from '../hooks/useData'
 import { PageTitle } from '../components/Layout'
+import Videos from './Videos'
+import Notes from './Notes'
 
-const TYPE_PILL = { quiz: 'purple', code: 'orange', cards: 'blue', web: 'live' } as const
-const TYPE_LABEL = { quiz: 'Quiz', code: 'Code', cards: 'Cards', web: 'Interactive' } as const
+const TYPE_PILL = { quiz: 'purple', code: 'orange', cards: 'blue', web: 'live', custom: 'live' } as const
+const TYPE_LABEL = { quiz: 'Quiz', code: 'Code', cards: 'Cards', web: 'Interactive', custom: 'Custom bundle' } as const
 const newQuestion = (): Question => ({ kind: 'mcq', prompt: '', code: [], before: '', after: '', options: ['', ''], answer: 0, why: '' })
 const blank: Partial<Exercise> = { slug: '', title: '', type: undefined, meta: '', xp: 20, course: null, is_published: false, order: 0, questions: [] }
 
@@ -23,8 +26,16 @@ const TYPES: { type: Exercise['type']; icon: LucideIcon; desc: string; example: 
   { type: 'code', icon: Code2, desc: 'Questions built around code: read a snippet, fill in the missing line.', example: 'e.g. What does this loop print?' },
   { type: 'cards', icon: Layers, desc: 'Quick flash-card style checks, one idea per card.', example: 'e.g. Big-O of common operations' },
   { type: 'web', icon: MousePointerClick, desc: 'Your own HTML, CSS and JS running inside the app: games, simulations, drag and drop.', example: 'e.g. Sort the array by dragging' },
+  { type: 'custom', icon: Package, desc: 'A game from the Bundles catalog with your own topic: same game, your questions and words, in every language.', example: 'e.g. Parts of a plant, as a match-the-pairs game' },
 ]
-const startOf = (type: Exercise['type']): Partial<Exercise> => ({ ...blank, type, xp: type === 'web' ? 40 : 20, questions: type === 'web' ? [] : [newQuestion()] })
+const files = (t?: Exercise['type']) => t === 'web' || t === 'custom'
+const startOf = (type: Exercise['type']): Partial<Exercise> => ({
+  ...blank,
+  type,
+  xp: files(type) ? 40 : 20,
+  questions: files(type) ? [] : [newQuestion()],
+  custom: type === 'custom' ? { bundle: null, text: {}, payload: {} } : undefined,
+})
 
 function TypePicker({ onPick, onClose }: { onPick: (t: Exercise['type']) => void; onClose: () => void }) {
   return (
@@ -47,7 +58,7 @@ function TypePicker({ onPick, onClose }: { onPick: (t: Exercise['type']) => void
   )
 }
 
-export default function Activities() {
+function ActivityList() {
   const canWrite = useCan('content', true)
   const { data, error, reload } = useData<Exercise[]>('/cms/exercises/')
   const [status, setStatus] = useUrlState<StatusFilter>('status', 'all')
@@ -75,7 +86,7 @@ export default function Activities() {
   return (
     <>
       <div className="page-head">
-        <PageTitle>Activities</PageTitle>
+        <div />
         {canWrite ? (
         <button className="btn" onClick={() => setEditing(blank)}>
           <Plus size={17} /> New activity
@@ -140,7 +151,12 @@ export default function Activities() {
                       <div style={{ fontWeight: 600 }}>{e.title}</div>
                       <div className="small muted">
                         <span className="show-sm">{TYPE_LABEL[e.type]} · </span>
-                        {e.type === 'web' ? (e.bundle ? `v${e.bundle.version} · ${plural(e.bundle.files, 'file')}` : 'no files yet') : plural(e.questions.length, 'question')} · +{e.xp} XP
+                        {e.type === 'web'
+                          ? e.bundle ? `v${e.bundle.version} · ${plural(e.bundle.files, 'file')}` : 'no files yet'
+                          : e.type === 'custom'
+                            ? e.custom?.bundle_info ? `${e.custom.bundle_info.name} v${e.custom.bundle_info.version}` : 'no bundle'
+                            : plural(e.questions.length, 'question')}{' '}
+                        · +{e.xp} XP
                       </div>
                     </td>
                     <td className="hide-sm">
@@ -213,6 +229,10 @@ function ActivityForm({
   const { dirty: changed, markClean } = useDirtyState(e)
   const dirty = changed || !!pending
   const web = e.type === 'web'
+  const isCustom = e.type === 'custom'
+  const noQuestions = web || isCustom
+  // Set by the custom activity's payload box while its JSON doesn't parse.
+  const [payloadErr, setPayloadErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
@@ -224,10 +244,14 @@ function ActivityForm({
   const typeInfo = TYPES.find((t) => t.type === type)
 
   // What still stops a save, said in the action bar.
-  const badQ = web ? -1 : qs.findIndex((q) => !q.prompt.trim() || (q.kind !== 'tf' && q.options.filter((o) => o.trim()).length < 2))
+  const badQ = noQuestions ? -1 : qs.findIndex((q) => !q.prompt.trim() || (q.kind !== 'tf' && q.options.filter((o) => o.trim()).length < 2))
   const blocker = !e.title?.trim()
     ? 'Add a title to save.'
-    : !web && !qs.length
+    : isCustom && !e.custom?.bundle
+      ? 'Pick a bundle from the catalog.'
+      : isCustom && payloadErr
+        ? payloadErr
+    : !noQuestions && !qs.length
       ? 'Add at least one question.'
       : badQ >= 0
         ? `Question ${badQ + 1} needs ${!qs[badQ].prompt.trim() ? 'its question text' : 'at least two answers'}.`
@@ -238,28 +262,42 @@ function ActivityForm({
     if (!canSave) return
     setBusy(true)
     setErr(null)
+    // The server won't make an Interactive activity live before it has files, and the files can only go up
+    // once the activity is saved. So with new files and no saved ones yet, save it hidden first, upload,
+    // then switch it live.
+    const goLiveAfterUpload = web && !!pending && !e.bundle && !!e.is_published
     const body = {
       ...e,
       bundle: undefined,
       stats: undefined,
+      ...(goLiveAfterUpload ? { is_published: false } : {}),
+      custom: isCustom && e.custom ? { bundle: e.custom.bundle, text: e.custom.text, payload: e.custom.payload } : undefined,
       slug: e.slug || slugify(e.title ?? ''),
-      questions: web ? [] : qs.map((q) => ({ ...q, options: q.kind === 'tf' ? ['True', 'False'] : q.options.map((o) => o.trim()).filter(Boolean) })),
+      questions: noQuestions ? [] : qs.map((q) => ({ ...q, options: q.kind === 'tf' ? ['True', 'False'] : q.options.map((o) => o.trim()).filter(Boolean) })),
     }
     try {
-      const saved = await api<Exercise>(isNew ? '/cms/exercises/' : `/cms/exercises/${e.id}/`, { method: isNew ? 'POST' : 'PATCH', body })
+      let saved = await api<Exercise>(isNew ? '/cms/exercises/' : `/cms/exercises/${e.id}/`, { method: isNew ? 'POST' : 'PATCH', body })
       // Files go up after the activity exists. If they're refused, the activity stays open to fix them.
       if (web && pending) {
-        setE((x) => ({ ...x, id: saved.id, slug: saved.slug }))
+        setE((x) => ({ ...x, id: saved.id, slug: saved.slug, updated: saved.updated }))
         try {
           await uploadBundle(saved.id, pending)
           setPending(null)
         } catch (x) {
-          setErr(`Activity saved, but the files weren't: ${(x as Error).message}`)
+          setErr(`Activity saved as hidden, but the files weren't: ${(x as Error).message}`)
           return
         }
+        if (goLiveAfterUpload) {
+          saved = await api<Exercise>(`/cms/exercises/${saved.id}/`, { method: 'PATCH', body: { is_published: true, updated: saved.updated } })
+        } else {
+          saved = await api<Exercise>(`/cms/exercises/${saved.id}/`)
+        }
       }
+      // Keep the editor in step with what the server now holds (files, live state, edit time).
+      const next = { ...e, id: saved.id, slug: saved.slug, bundle: saved.bundle, custom: saved.custom ?? e.custom, updated: saved.updated, is_published: saved.is_published }
+      setE(next)
       toast(isNew ? 'Activity created' : 'Activity saved')
-      markClean(e)
+      markClean(next)
       setSavedAt(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))
       onSaved(saved, close)
     } catch (x) {
@@ -286,7 +324,7 @@ function ActivityForm({
             meta={[
               { label: 'Type', value: <span className={`pill ${TYPE_PILL[type]}`}>{TYPE_LABEL[type]}</span> },
               { label: 'ID', value: <span className="mono">{e.slug || slugify(e.title ?? '') || 'Made from the title'}</span> },
-              ...(web ? [] : [{ label: 'Questions', value: <span className="num">{qs.length}</span> }]),
+              ...(noQuestions ? [] : [{ label: 'Questions', value: <span className="num">{qs.length}</span> }]),
             ]}
           />
           {!isNew && e.stats ? (
@@ -337,7 +375,7 @@ function ActivityForm({
         </Field>
         <div className="grid grid-2">
           <Field label="Label" hint="The short line under the title in the app">
-            <input className="input" value={e.meta ?? ''} placeholder={web ? 'e.g. 5 min' : `e.g. ${qs.length || 4} Qs · 5 min`} onChange={(x) => set({ meta: x.target.value })} />
+            <input className="input" value={e.meta ?? ''} placeholder={noQuestions ? 'e.g. 5 min' : `e.g. ${qs.length || 4} Qs · 5 min`} onChange={(x) => set({ meta: x.target.value })} />
           </Field>
           <Field label="XP" hint="Earned once, when it's finished">
             <input className="input num" type="number" min={0} max={200} value={e.xp ?? 0} onChange={(x) => set({ xp: Number(x.target.value) })} />
@@ -363,8 +401,10 @@ function ActivityForm({
         </div>
       </FormSection>
 
-      {web ? (
-        <FormSection title="Activity files" desc="Upload a .zip or a folder, or write the code here.">
+      {isCustom ? (
+        <CustomSection value={e.custom ?? { bundle: null, text: {}, payload: {} }} onChange={(c) => set({ custom: c })} onPayloadError={setPayloadErr} readOnly={readOnly} title={e.title ?? ''} />
+      ) : web ? (
+        <FormSection title="Activity files" desc="Upload a .zip, a folder or the files.">
           {e.is_published && !e.bundle && !pending ? <div className="box warn small">Learners see it once its files are uploaded.</div> : null}
           <BundleEditor exerciseId={e.id} bundle={e.bundle} pending={pending} onPending={setPending} readOnly={readOnly} />
           <details className="more">
@@ -448,5 +488,31 @@ function ActivityForm({
       )}
       {confirm ? <Confirm title="Delete this activity?" text="Learner results for it are removed too." onYes={remove} onNo={() => setConfirm(false)} /> : null}
     </Drawer>
+  )
+}
+
+/**
+ * Everything a lesson can open, in one place: videos, activities (quizzes, games, bundles) and notes.
+ * Each item is made once here and can then be used in any section.
+ */
+export default function Activities() {
+  const [kind, setKind] = useUrlState<'activities' | 'videos' | 'notes'>('kind', 'activities')
+  return (
+    <>
+      <PageTitle desc="Videos, activities and notes. Make each one here, then use it in any section of any course.">Activities</PageTitle>
+      <div className="list-toolbar">
+        <Seg
+          value={kind}
+          onChange={setKind}
+          label="Kind"
+          options={[
+            { value: 'activities', label: 'Activities', title: 'Quizzes, code exercises, flashcards, games and bundles' },
+            { value: 'videos', label: 'Videos' },
+            { value: 'notes', label: 'Notes' },
+          ]}
+        />
+      </div>
+      {kind === 'videos' ? <Videos embedded /> : kind === 'notes' ? <Notes embedded /> : <ActivityList />}
+    </>
   )
 }

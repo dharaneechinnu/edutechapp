@@ -266,7 +266,7 @@ class LanguageTests(Base):
 
         cpp_course = Course.objects.get(slug="cpp")
         CourseTranslation.objects.create(course=cpp_course, language=self.ta, title="C++ & DSA அடிப்படைகள்")
-        LessonTranslation.objects.create(lesson=Lesson.objects.get(module__course=cpp_course, title="Variables & types"), language=self.ta, title="மாறிகள் & வகைகள்")
+        LessonTranslation.objects.create(lesson=Lesson.objects.get(module__courses=cpp_course, title="Variables & types"), language=self.ta, title="மாறிகள் & வகைகள்")
         data = self.c.get("/api/bootstrap/?lang=ta").data
         cpp = self.course(data)
         self.assertEqual(data["lang"], "ta")

@@ -1814,34 +1814,6 @@ details.more summary {
   text-align: center;
   padding: 24px;
 }
-.code-tabs {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.code-tabs [role='tab'] {
-  font: inherit;
-  font-weight: 700;
-  font-size: 13px;
-  padding: 6px 12px;
-  border-radius: 9px;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-.code-tabs [role='tab'][aria-selected='true'] {
-  background: var(--sel);
-  color: var(--primary-text);
-}
-.code-area {
-  min-height: 320px;
-  font-size: 13px;
-  line-height: 1.5;
-  tab-size: 2;
-  white-space: pre;
-  overflow: auto;
-}
 .dropzone {
   display: flex;
   flex-direction: column;
@@ -1889,8 +1861,7 @@ details.more summary {
   background: var(--danger-soft);
   color: var(--danger);
 }
-.ro .dropzone,
-.ro .code-tabs .btn {
+.ro .dropzone {
   pointer-events: none;
 }
 @media (max-width: 900px) {
@@ -2870,3 +2841,20 @@ details.more summary {
 .type-icon.orange { background: var(--orange-soft); color: var(--orange-text); }
 .type-icon.blue { background: color-mix(in srgb, var(--blue-text) 12%, transparent); color: var(--blue-text); }
 .type-icon.live { background: var(--green-soft); color: var(--green-text); }
+
+/* ---------- lesson and section rules ---------- */
+.rules-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  margin: 0 0 var(--s-2);
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: var(--surface-2, transparent);
+}
+.rules-panel .grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--s-3);
+}

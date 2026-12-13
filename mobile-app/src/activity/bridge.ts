@@ -1,3 +1,5 @@
+import type React from 'react';
+
 /** Messages an interactive activity sends through Curiomate.* (see backend/bundles/sdk.js). */
 export type ActivityMessage =
   | { type: 'ready' }
@@ -35,11 +37,17 @@ export function readMessage(raw: unknown): ActivityMessage | null {
   }
 }
 
-export type FrameProps = {
+/** Lets the screen talk to the page: custom bundles get lms:init and lifecycle events this way. */
+export type FrameHandle = { send: (msg: Record<string, unknown>) => void };
+
+export type FrameProps<M = ActivityMessage> = {
   url: string;
   /** Learner name, language and theme for Curiomate.user / Curiomate.theme. */
   config: { name: string; language: string; theme: 'light' | 'dark' };
-  onMessage: (m: ActivityMessage) => void;
+  onMessage: (m: M) => void;
   onLoaded: () => void;
   onFailed: () => void;
+  /** Reads a raw message from the page; Interactive activities use readMessage. */
+  parse?: (raw: unknown) => M | null;
+  handle?: React.RefObject<FrameHandle | null>;
 };

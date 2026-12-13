@@ -7,6 +7,7 @@ from rest_framework import parsers, serializers, viewsets
 
 from cms.serializers import FlagCms
 from cms.views import Staff
+from config.parsers import ObjectJSONParser
 from i18n.lang import DEFAULT, active_codes
 
 from .models import Message
@@ -116,7 +117,7 @@ class MessageCms(serializers.ModelSerializer):
 class MessageViewSet(Staff, viewsets.ModelViewSet):
     cms_area = "content"
     serializer_class = MessageCms
-    parser_classes = [parsers.JSONParser, parsers.MultiPartParser, parsers.FormParser]
+    parser_classes = [ObjectJSONParser, parsers.MultiPartParser, parsers.FormParser]
     pagination_class = None
 
     def get_queryset(self):

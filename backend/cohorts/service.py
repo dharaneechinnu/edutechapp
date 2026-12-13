@@ -16,10 +16,10 @@ def display_name(user) -> str:
 
 def leaderboard(cohort: Cohort) -> list[dict]:
     """Members ranked by lessons done in the cohort's course (ties: who joined first)."""
-    total = Lesson.objects.filter(module__course=cohort.course).count()
+    total = Lesson.objects.filter(module__courses=cohort.course).count()
     members = (
         cohort.members.select_related("user")
-        .annotate(done=Count("user__lessons_done", filter=Q(user__lessons_done__lesson__module__course=cohort.course), distinct=True))
+        .annotate(done=Count("user__lessons_done", filter=Q(user__lessons_done__lesson__module__courses=cohort.course), distinct=True))
         .order_by("-done", "joined_at")
     )
     out, rank, last = [], 0, None
@@ -34,6 +34,6 @@ def leaderboard(cohort: Cohort) -> list[dict]:
 
 
 def progress_of(user, cohort: Cohort) -> dict:
-    total = Lesson.objects.filter(module__course=cohort.course).count()
-    done = LessonDone.objects.filter(user=user, lesson__module__course=cohort.course).count()
+    total = Lesson.objects.filter(module__courses=cohort.course).count()
+    done = LessonDone.objects.filter(user=user, lesson__module__courses=cohort.course).count()
     return {"done": done, "total": total, "percent": round(100 * done / total) if total else 0}

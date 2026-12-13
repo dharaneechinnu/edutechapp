@@ -1,4 +1,4 @@
-"""Turn an upload (zip, a folder of files, or HTML/CSS/JS typed in the CMS) into a safe, checked bundle."""
+"""Turn an upload (a zip, or a folder of files) into a safe, checked bundle."""
 
 import io
 import posixpath
@@ -114,59 +114,30 @@ def from_files(uploads, paths) -> dict[str, bytes]:
     return out
 
 
-PAGE = """<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Activity</title>
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-{html}
-<script src="script.js"></script>
-</body>
-</html>
-"""
-
-
-def from_code(html: str, css: str, js: str) -> dict[str, bytes]:
-    """HTML, CSS and JS typed in the CMS. A page fragment gets a full page around it."""
-    if not html.strip():
-        raise BundleError("Add some HTML.")
-    if re.search(r"<html[\s>]", html, re.I):
-        page = html
-        if css.strip() and "style.css" not in page:
-            page = re.sub(r"</head>", '<link rel="stylesheet" href="style.css">\n</head>', page, count=1, flags=re.I)
-        if js.strip() and "script.js" not in page:
-            page = re.sub(r"</body>", '<script src="script.js"></script>\n</body>', page, count=1, flags=re.I)
-    else:
-        page = PAGE.replace("{html}", html)
-    files = {ENTRY: page.encode(), "style.css": css.encode(), "script.js": js.encode()}
-    if sum(len(b) for b in files.values()) > MAX_TOTAL:
-        raise BundleError("The code is too big.")
-    return files
-
-
 @transaction.atomic
 def publish(exercise, built: Built, user=None) -> ActivityBundle:
     """Write the files under a fresh key, then point the activity at them and remove the old version."""
     files = check(built.files)
     old = ActivityBundle.objects.select_for_update().filter(exercise=exercise).first()
     key = new_key()
-    for path, data in files.items():
-        default_storage.save(f"bundles/{key}/{path}", ContentFile(data))
+    written = [default_storage.save(f"bundles/{key}/{path}", ContentFile(data)) for path, data in files.items()]
     manifest = sorted(({"path": p, "size": len(b)} for p, b in files.items()), key=lambda x: (x["path"] != ENTRY, x["path"]))
     fields = dict(key=key, source=built.source, files=manifest, size=sum(len(b) for b in files.values()), code=built.code, updated_by=user)
-    if old:
-        old_paths = [old.storage_path(f["path"]) for f in old.files]
-        for k, v in fields.items():
-            setattr(old, k, v)
-        old.version += 1
-        old.save()
-        transaction.on_commit(lambda: [default_storage.delete(p) for p in old_paths if default_storage.exists(p)])
-        return old
-    return ActivityBundle.objects.create(exercise=exercise, **fields)
+    try:
+        if old:
+            old_paths = [old.storage_path(f["path"]) for f in old.files]
+            for k, v in fields.items():
+                setattr(old, k, v)
+            old.version += 1
+            old.save()
+            transaction.on_commit(lambda: [default_storage.delete(p) for p in old_paths if default_storage.exists(p)])
+            return old
+        return ActivityBundle.objects.create(exercise=exercise, **fields)
+    except Exception:
+        # The files were written before the database row; don't leave them with nothing pointing to them.
+        for path in written:
+            default_storage.delete(path)
+        raise
 
 
 def read_text(bundle: ActivityBundle, path: str) -> str:

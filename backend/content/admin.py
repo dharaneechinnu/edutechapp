@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Course, ExerciseSet, Lesson, Module, Note, Notification, Question, Reel, ReelTranslation, Video, VideoTranslation
+from .models import Course, CourseSection, ExerciseSet, Lesson, Module, Note, Notification, Question, Reel, ReelTranslation, Video, VideoTranslation
 
 
 class LessonInline(admin.TabularInline):
@@ -10,21 +10,26 @@ class LessonInline(admin.TabularInline):
 
 @admin.register(Module)
 class ModuleAdmin(admin.ModelAdmin):
-    list_display = ["title", "course", "order"]
+    search_fields = ["title"]
+    list_display = ["title", "used_in", "updated"]
     inlines = [LessonInline]
 
+    @admin.display(description="Courses")
+    def used_in(self, m):
+        return ", ".join(c.title for c in m.courses.all()) or "none"
 
-class ModuleInline(admin.TabularInline):
-    model = Module
+
+class SectionInline(admin.TabularInline):
+    model = CourseSection
     extra = 0
-    show_change_link = True
+    autocomplete_fields = ["module"]
 
 
 @admin.register(Course)
 class CourseAdmin(admin.ModelAdmin):
     list_display = ["title", "slug", "tag", "level", "is_published", "order"]
     list_editable = ["is_published", "order"]
-    inlines = [ModuleInline]
+    inlines = [SectionInline]
 
 
 class ReelTranslationInline(admin.StackedInline):

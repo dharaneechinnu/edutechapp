@@ -1,53 +1,18 @@
-import { Code2, Download, FolderOpen, Moon, RotateCcw, Sun, Upload, X } from 'lucide-react'
+import { Download, FolderOpen, Moon, RotateCcw, Sun, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { api, API_BASE, apiDownload, type BundleCode, type BundleInfo } from '../api/client'
+import { apiDownload, type BundleInfo } from '../api/client'
 import type { PendingBundle } from '../api/bundleUpload'
-import { EXAMPLE } from '../config/bundleExample'
-import { Seg } from './ui'
+import { readDrop } from '../lib/readDrop'
 
 const MAX = 30 * 1024 * 1024
 const SANDBOX = 'allow-scripts allow-forms allow-modals allow-pointer-lock'
 const size = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`)
-
-/** Read a dropped folder (Chrome, Edge, Safari, Firefox) into files with their paths. */
-async function readDrop(items: DataTransferItemList): Promise<{ file: File; path: string }[]> {
-  const out: { file: File; path: string }[] = []
-  const walk = async (entry: FileSystemEntry, prefix: string): Promise<void> => {
-    if (entry.isFile) {
-      const file = await new Promise<File>((res, rej) => (entry as FileSystemFileEntry).file(res, rej))
-      out.push({ file, path: prefix + entry.name })
-    } else if (entry.isDirectory) {
-      const reader = (entry as FileSystemDirectoryEntry).createReader()
-      let batch: FileSystemEntry[] = []
-      do {
-        batch = await new Promise<FileSystemEntry[]>((res, rej) => reader.readEntries(res, rej))
-        for (const e of batch) await walk(e, `${prefix}${entry.name}/`)
-      } while (batch.length)
-    }
-  }
-  const entries = [...items].map((i) => i.webkitGetAsEntry?.()).filter(Boolean) as FileSystemEntry[]
-  for (const e of entries) await walk(e, '')
-  return out
-}
 
 /** Same rule as the server: index.html at the top, or inside one shared top folder. */
 function hasEntry(paths: string[]) {
   if (paths.includes('index.html')) return true
   const tops = new Set(paths.map((p) => p.split('/')[0]))
   return tops.size === 1 && paths.every((p) => p.includes('/')) && paths.some((p) => p.split('/').slice(1).join('/') === 'index.html')
-}
-
-/** A whole HTML page for the live preview of code that isn't saved yet. */
-function pageFor(code: BundleCode, sdk: string, theme: string) {
-  const safe = (s: string) => s.replace(/<\/script/gi, '<\\/script')
-  const boot = `<script>window.__CURIOMATE__=${JSON.stringify({ name: 'Preview', language: 'en', theme })}</script><script>${safe(sdk)}</script>`
-  if (/<html[\s>]/i.test(code.html)) {
-    return code.html
-      .replace(/<head[^>]*>/i, (m) => m + boot)
-      .replace(/<\/head>/i, `<style>${code.css}</style></head>`)
-      .replace(/<\/body>/i, `<script>${safe(code.js)}</script></body>`)
-  }
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${boot}<style>${code.css}</style></head><body>${code.html}<script>${safe(code.js)}</script></body></html>`
 }
 
 type Event = { at: string; text: string; kind: 'ok' | 'err' | 'info' }
@@ -65,10 +30,6 @@ export function BundleEditor({
   onPending: (p: PendingBundle | null) => void
   readOnly?: boolean
 }) {
-  const [mode, setMode] = useState<'code' | 'upload'>(bundle?.source === 'upload' ? 'upload' : 'code')
-  const [code, setCode] = useState<BundleCode>({ html: '', css: '', js: '' })
-  const [tab, setTab] = useState<keyof BundleCode>('html')
-  const [sdk, setSdk] = useState('')
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
   const [run, setRun] = useState(0)
   const [events, setEvents] = useState<Event[]>([])
@@ -77,21 +38,6 @@ export function BundleEditor({
   const zipInput = useRef<HTMLInputElement>(null)
   const folderInput = useRef<HTMLInputElement>(null)
   const filesInput = useRef<HTMLInputElement>(null)
-
-  // Code written in the CMS comes back so it can be edited again.
-  useEffect(() => {
-    if (!exerciseId || bundle?.source !== 'code') return
-    api<{ code: BundleCode | null }>(`/cms/exercises/${exerciseId}/bundle/`)
-      .then((r) => r.code && setCode(r.code))
-      .catch(() => {})
-  }, [exerciseId, bundle?.source])
-
-  useEffect(() => {
-    fetch(`${API_BASE}/api/bundles/sdk.js`)
-      .then((r) => r.text())
-      .then(setSdk)
-      .catch(() => {})
-  }, [])
 
   // What the activity tells the app, shown under the preview so editors can check it.
   useEffect(() => {
@@ -118,29 +64,14 @@ export function BundleEditor({
     return () => window.removeEventListener('message', onMsg)
   }, [])
 
-  const editCode = (patch: Partial<BundleCode>) => {
-    const next = { ...code, ...patch }
-    setCode(next)
-    onPending({ kind: 'code', code: next })
-  }
-
   const pickFiles = (list: { file: File; path: string }[]) => {
     if (!list.length) return
     const zip = list.length === 1 && /\.zip$/i.test(list[0].file.name) ? list[0].file : null
     onPending(zip ? { kind: 'zip', file: zip } : { kind: 'files', files: list })
   }
 
-  // Live preview of unsaved code (debounced), else the saved version from the server.
-  const [doc, setDoc] = useState('')
-  const showCode = mode === 'code' && !!code.html.trim()
-  useEffect(() => {
-    if (!showCode) return
-    const t = setTimeout(() => setDoc(pageFor(code, sdk, theme)), 400)
-    return () => clearTimeout(t)
-  }, [code, sdk, theme, showCode])
-
   const pendingInfo = useMemo(() => {
-    if (!pending || pending.kind === 'code') return null
+    if (!pending) return null
     if (pending.kind === 'zip') return { label: pending.file.name, total: pending.file.size, ok: true }
     const total = pending.files.reduce((n, f) => n + f.file.size, 0)
     return { label: `${pending.files.length} files`, total, ok: hasEntry(pending.files.map((f) => f.path)) }
@@ -150,17 +81,7 @@ export function BundleEditor({
     <div className="bundle">
       <div className="stack" style={{ gap: 12, minWidth: 0 }}>
         <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
-          <Seg
-            value={mode}
-            onChange={(m) => {
-              setMode(m)
-              if (pending && pending.kind !== (m === 'code' ? 'code' : pending.kind)) onPending(null)
-            }}
-            options={[
-              { value: 'code', label: <span className="row" style={{ gap: 6 }}><Code2 size={15} /> Write code</span> },
-              { value: 'upload', label: <span className="row" style={{ gap: 6 }}><Upload size={15} /> Upload files</span> },
-            ]}
-          />
+          <b>Files</b>
           {bundle ? (
             <span className="small muted">
               Saved v{bundle.version} · {bundle.files} files · {size(bundle.size)}
@@ -170,43 +91,7 @@ export function BundleEditor({
           )}
         </div>
 
-        {mode === 'code' ? (
-          <>
-            <div className="code-tabs" role="tablist">
-              {(['html', 'css', 'js'] as const).map((k) => (
-                <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
-                  {k.toUpperCase()}
-                </button>
-              ))}
-              <div className="grow" />
-              {!readOnly ? (
-                <button type="button" className="btn ghost sm" onClick={() => editCode(EXAMPLE)} title="Replace the code with a working example">
-                  Start from example
-                </button>
-              ) : null}
-            </div>
-            <textarea
-              className="textarea mono code-area"
-              spellCheck={false}
-              value={code[tab]}
-              placeholder={tab === 'html' ? '<h1>Hello</h1>\n<button onclick="Curiomate.complete({score: 1, total: 1})">Finish</button>' : tab === 'css' ? 'h1 { color: #2f5bea; }' : 'Curiomate.ready();'}
-              onChange={(e) => editCode({ [tab]: e.target.value })}
-              onKeyDown={(e) => {
-                if (e.key !== 'Tab') return
-                e.preventDefault()
-                const t = e.currentTarget
-                const [a, b] = [t.selectionStart, t.selectionEnd]
-                editCode({ [tab]: `${t.value.slice(0, a)}  ${t.value.slice(b)}` })
-                requestAnimationFrame(() => t.setSelectionRange(a + 2, a + 2))
-              }}
-              aria-label={`${tab.toUpperCase()} code`}
-            />
-            <div className="small muted">
-              HTML can be the page body or a whole page. The CMS saves it as <span className="mono">index.html</span>, <span className="mono">style.css</span> and <span className="mono">script.js</span>.
-            </div>
-          </>
-        ) : (
-          <>
+        <>
             <div
               className={`dropzone ${dragging ? 'over' : ''}`}
               onDragOver={(e) => {
@@ -257,8 +142,7 @@ export function BundleEditor({
                 </ul>
               </details>
             ) : null}
-          </>
-        )}
+        </>
         {bundle && exerciseId ? (
           <button type="button" className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={() => apiDownload(`/cms/exercises/${exerciseId}/bundle/?download=1`, `activity-v${bundle.version}.zip`)}>
             <Download size={15} /> Download v{bundle.version} as .zip
@@ -268,7 +152,7 @@ export function BundleEditor({
 
       <div className="bundle-preview">
         <div className="row" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
-          <span className="section-title">{showCode && pending ? 'Live preview' : 'Preview'}</span>
+          <span className="section-title">Preview</span>
           <div className="row" style={{ gap: 2 }}>
             <button type="button" className="icon-btn" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} aria-label={`Preview in ${theme === 'light' ? 'dark' : 'light'} mode`} title="Light / dark">
               {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
@@ -280,12 +164,10 @@ export function BundleEditor({
         </div>
         <div className="phone">
           <div className="phone-screen" style={{ background: theme === 'dark' ? '#0b1220' : '#fff' }}>
-            {showCode && doc ? (
-              <iframe key={`doc${run}`} ref={frame} title="Activity preview" sandbox={SANDBOX} srcDoc={doc} />
-            ) : bundle && !(mode === 'upload' && pending) ? (
+            {bundle && !pending ? (
               <iframe key={`url${run}${bundle.version}${theme}`} ref={frame} title="Activity preview" sandbox={SANDBOX} src={`${bundle.url}#cm_name=Preview&cm_theme=${theme}`} />
             ) : (
-              <div className="phone-empty small muted">{mode === 'upload' && pending ? 'Save to upload, then it plays here.' : 'Write some HTML or upload files to see it here.'}</div>
+              <div className="phone-empty small muted">{pending ? 'Save to upload, then it plays here.' : 'Upload files to see them here.'}</div>
             )}
           </div>
         </div>

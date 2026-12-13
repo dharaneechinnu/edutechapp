@@ -3,7 +3,9 @@ from datetime import timedelta
 from django.db.models import Avg, Count, ExpressionWrapper, F, FloatField, IntegerField, OuterRef, Q, Subquery
 from django.db.models.functions import Coalesce, TruncDate
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from rest_framework import mixins, parsers, viewsets
+from rest_framework.exceptions import APIException
 from rest_framework.decorators import action
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
@@ -18,8 +20,10 @@ from security.models import AuthEvent, SmsSettings
 from security.services import audit
 from security.sms import PROVIDERS
 from security.views import revoke_all
-from content.models import Course, ExerciseSet, Lesson, Note, Notification, Reel, Video
+from content.models import Course, ExerciseSet, Lesson, Module, Note, Notification, Reel, Video
 from engagement.models import Attempt, Comment, LessonDone, Like, NoteRead, NotificationRead, QuizAnswer, ReelView, Save, Share, VideoProgress
+
+from config.parsers import ObjectJSONParser
 
 from . import serializers as s
 from .permissions import CmsArea
@@ -47,23 +51,57 @@ class Pages(PageNumberPagination):
 
 # ---------- content ----------
 
-class CourseViewSet(Staff, viewsets.ModelViewSet):
+class StaleCopy(APIException):
+    status_code = 409
+    default_detail = "Someone else saved this while you had it open. Reload to see their changes, then make your edit again."
+    default_code = "stale"
+
+
+class Audited:
+    """For content that staff create and edit: remember who made and last changed it, start new items as drafts,
+    and refuse a save made from an out-of-date copy.
+
+    The edit form sends back the `updated` time it was opened with. If the item was saved by someone else since,
+    the save is refused (409) instead of silently overwriting their work. A course save replaces its whole list of
+    sections and lessons, so a stale copy would delete lessons another editor just added, with learners' progress.
+    A caller that sends no `updated` is not checked, so scripts and older screens keep working.
+    """
+
+    def _check_fresh(self, instance):
+        sent = self.request.data.get("updated") if hasattr(self.request.data, "get") else None
+        opened = parse_datetime(str(sent)) if sent else None
+        if opened and instance.updated and abs((instance.updated - opened).total_seconds()) > 0.001:
+            raise StaleCopy()
+
+    def perform_create(self, serializer):
+        has_published = any(f.name == "is_published" for f in serializer.Meta.model._meta.get_fields())
+        # a new item is a draft until someone publishes it
+        extra = {"is_published": False} if has_published and "is_published" not in self.request.data else {}
+        serializer.save(created_by=self.request.user, updated_by=self.request.user, **extra)
+
+    def perform_update(self, serializer):
+        self._check_fresh(serializer.instance)
+        serializer.save(updated_by=self.request.user)
+
+
+class CourseViewSet(Audited, Staff, viewsets.ModelViewSet):
     serializer_class = s.CourseCms
-    parser_classes = [parsers.JSONParser, parsers.MultiPartParser, parsers.FormParser]
+    parser_classes = [ObjectJSONParser, parsers.MultiPartParser, parsers.FormParser]
     search_fields = ["title", "tag"]
 
     def get_queryset(self):
         ref = OuterRef("pk")
         qs = Course.objects.prefetch_related(
-            "translations__language", "modules__translations__language", "modules__lessons__translations__language",
-            "modules__lessons__video", "modules__lessons__note", "modules__lessons__exercise",
+            "translations__language", "course_sections__module__translations__language", "course_sections__module__lessons__translations__language",
+            "course_sections__module__lessons__video", "course_sections__module__lessons__note", "course_sections__module__lessons__exercise",
+            "course_sections__module__module_courses__course",
         ).annotate(
-            n_lessons=sub_count(Lesson.objects.filter(module__course=ref), "module__course"),
+            n_lessons=sub_count(Lesson.objects.filter(module__courses=ref), "module__courses"),
             n_reels=sub_count(Reel.objects.filter(course=ref), "course"),
             n_likes=sub_count(Like.objects.filter(reel__course=ref), "reel__course"),
             n_shares=sub_count(Share.objects.filter(reel__course=ref), "reel__course"),
             n_comments=sub_count(Comment.objects.filter(reel__course=ref, is_hidden=False), "reel__course"),
-            n_learners=sub_count(LessonDone.objects.filter(lesson__module__course=ref), "lesson__module__course", "user"),
+            n_learners=sub_count(LessonDone.objects.filter(lesson__module__courses=ref), "lesson__module__courses", "user"),
         )
         q = self.request.query_params.get("q")
         return qs.filter(Q(title__icontains=q) | Q(tag__icontains=q)) if q else qs
@@ -84,7 +122,37 @@ class CourseViewSet(Staff, viewsets.ModelViewSet):
         return Response({"order": slugs})
 
 
-class ReelViewSet(Staff, viewsets.ModelViewSet):
+class SectionViewSet(Audited, Staff, viewsets.ModelViewSet):
+    """The catalog of sections. A section is a titled list of lessons that any number of courses can use."""
+
+    serializer_class = s.SectionCms
+    parser_classes = [ObjectJSONParser, parsers.MultiPartParser, parsers.FormParser]
+
+    def get_queryset(self):
+        qs = Module.objects.prefetch_related(
+            "translations__language", "lessons__translations__language", "lessons__video", "lessons__note", "lessons__exercise", "module_courses__course"
+        ).annotate(lesson_count=Count("lessons", distinct=True))
+        params = self.request.query_params
+        if params.get("q"):
+            qs = qs.filter(title__icontains=params["q"])
+        if params.get("course"):  # sections in this course (slug)
+            qs = qs.filter(courses__slug=params["course"])
+        if params.get("not_in_course"):  # sections still free to add to this course (id)
+            qs = qs.exclude(courses__id=params["not_in_course"]) if params["not_in_course"].isdigit() else qs
+        if params.get("unused") == "1":
+            qs = qs.filter(courses__isnull=True)
+        return qs.order_by("-updated", "-id")
+
+    def destroy(self, request, *args, **kwargs):
+        mod = self.get_object()
+        used = [p.course.title for p in mod.module_courses.select_related("course")]
+        if used:
+            more = f" and {len(used) - 3} more" if len(used) > 3 else ""
+            return Response({"detail": f"This section is used by {', '.join(used[:3])}{more}. Take it out of those courses first."}, status=409)
+        return super().destroy(request, *args, **kwargs)
+
+
+class ReelViewSet(Audited, Staff, viewsets.ModelViewSet):
     serializer_class = s.ReelCms
     filterset_fields = ["course__slug", "is_published"]
 
@@ -180,14 +248,14 @@ class ReelViewSet(Staff, viewsets.ModelViewSet):
         return resp
 
 
-class ExerciseViewSet(Staff, viewsets.ModelViewSet):
+class ExerciseViewSet(Audited, Staff, viewsets.ModelViewSet):
     serializer_class = s.ExerciseCms
 
     def get_queryset(self):
         ref = OuterRef("pk")
         pct = ExpressionWrapper(100.0 * F("score") / F("total"), output_field=FloatField())
         avg = Attempt.objects.filter(exercise=ref).order_by().values("exercise").annotate(a=Avg(pct)).values("a")[:1]
-        qs = ExerciseSet.objects.select_related("course", "bundle").prefetch_related("questions").annotate(
+        qs = ExerciseSet.objects.select_related("course", "bundle", "custom__bundle").prefetch_related("questions").annotate(
             n_attempts=sub_count(Attempt.objects.filter(exercise=ref), "exercise"),
             n_learners=sub_count(Attempt.objects.filter(exercise=ref), "exercise", "user"),
             avg_pct=Subquery(avg, output_field=FloatField()),
@@ -196,7 +264,7 @@ class ExerciseViewSet(Staff, viewsets.ModelViewSet):
         return qs.filter(title__icontains=q) if q else qs
 
 
-class VideoViewSet(Staff, viewsets.ModelViewSet):
+class VideoViewSet(Audited, Staff, viewsets.ModelViewSet):
     serializer_class = s.VideoCms
     filterset_fields = ["course__slug"]
 
@@ -208,7 +276,7 @@ class VideoViewSet(Staff, viewsets.ModelViewSet):
         )
 
 
-class NoteViewSet(Staff, viewsets.ModelViewSet):
+class NoteViewSet(Audited, Staff, viewsets.ModelViewSet):
     serializer_class = s.NoteCms
     filterset_fields = ["course__slug"]
 
@@ -300,7 +368,7 @@ class StatsView(Staff, APIView):
             .order_by("-n_likes", "-n_comments")[:5]
         )
         top_courses = (
-            Course.objects.annotate(learners=sub_count(LessonDone.objects.filter(lesson__module__course=ref), "lesson__module__course", "user"))
+            Course.objects.annotate(learners=sub_count(LessonDone.objects.filter(lesson__module__courses=ref), "lesson__module__courses", "user"))
             .order_by("-learners", "order")[:5]
         )
         return Response({
