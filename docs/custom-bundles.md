@@ -2,7 +2,7 @@
 
 A **custom bundle** is a game or activity made once and reused for many topics. Upload it to the catalog in **CMS → Bundles**, then make activities from it in **Activities → New activity → Custom bundle**. Each activity gives the bundle its own topic: its own text (in every language) and its own content (questions, cards, steps). Learners play it in the app on Android, iOS and the web. No app release is needed.
 
-It works like the bundles in the Poornatha Learning App: the same `manifest.json` and the same `LMSBridge` calls, so their bundles upload here as they are.
+A bundle is a folder with a `manifest.json` and web files that talk to the app through `LMSBridge` calls.
 
 Custom bundle or Interactive activity?
 - **Custom bundle**: one game, many topics. Example: a flashcard game used for "Parts of a plant", "Newton's laws" and "SQL joins". Change the content, not the code.
@@ -48,12 +48,6 @@ LMSBridge.submit({ status: 'completed', rawScore: 80, timeSpentMs: 0, responses:
 Also available: `LMSBridge.haptic('selection')`, `playSound('correctAnswer')` (a vibration in the app for now), `exitReview()`, and the events `lms:reset`, `lms:pause` and `lms:resume`. `ready()` is sent automatically when the page loads.
 
 `submit` sends the score to the server as a score out of 100. The learner gets the activity's XP once, and the lesson is marked done if it is open.
-
-## Make one with AI
-
-**Bundles → Make one with AI.** Enter the topic, the learners, the kind of game, the number of items and the languages. Copy the prompt into Claude, ChatGPT or Gemini, save the four files it returns in one folder, and upload the folder. If the check finds a problem, paste its message back to the AI.
-
-Leave **Reusable for any topic** on. The AI then puts the questions in `payload` and the words in `text`, so later topics need no new code.
 
 ## Change the topic of an activity
 

@@ -17,7 +17,7 @@ const READY_TIMEOUT_MS = 10000;
 
 /**
  * A custom bundle activity: a reusable template from the CMS catalog, handed this activity's text,
- * payload and the app's theme in lms:init (the same LMSBridge contract as Poornatha's bundles).
+ * payload and the app's theme in lms:init (the LMSBridge contract).
  */
 export function CustomActivityScreen({ set, lesson }: { set: ExerciseSet; lesson?: string }) {
   const { colors: c, isDark, state, update } = useApp();

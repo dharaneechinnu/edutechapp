@@ -24,7 +24,6 @@ Team guides are in [`docs/`](docs/README.md).
 | Web app | `mobile-app/` (same code) | The mobile app in the browser, with a desktop layout and PWA install. See [docs/web-app.md](docs/web-app.md) |
 | API | `backend/` | Django 5.2 + Django REST Framework, JWT |
 | CMS | `cms/` | React + Vite + TypeScript |
-| Certificate verify portal | `portal/` | React + Vite, static site (public) |
 | Reels studio | `reels-studio/` | React + Remotion. Animated explainer reels rendered to MP4. See [reels-studio/README.md](reels-studio/README.md) |
 | Server setup | `deploy/` | Docker Compose + Caddy. See [docs/test-server.md](docs/test-server.md) |
 | Team guides | `docs/` | Markdown. Start at [docs/README.md](docs/README.md) |
@@ -73,7 +72,6 @@ If you already have a local database, run `python manage.py seed_demo` again to 
 - Content made in the CMS (courses, reels, activities, videos, notes, notifications) shows in the app on next refresh.
 - **Cohorts:** join a batch with a code from your mentor or college, then see live sessions (with a Join button when it's live), updates and a leaderboard. Find it in **Settings › Cohorts** and on Home. See [docs/cohorts.md](docs/cohorts.md).
 - **AI mentor:** a floating button (bottom-right) opens Curio, an AI coding mentor that knows which course or note you're on and answers with runnable code. The team sets its instructions and AI provider in the CMS. See [docs/ai-mentor.md](docs/ai-mentor.md).
-- **Certificates:** finishing a course that has one gives a certificate (straight away, or after the team reviews a project). See them in **Settings › Certificates**, share the verify link or download the PDF. See [docs/certificates.md](docs/certificates.md).
 - **Languages:** pick English or Tamil in Settings. Courses show in that language, and anything untranslated shows in English.
 - **Feature flags** from the CMS turn features on or off: reel comments, Ask AI, downloads, streak freeze. See [docs/feature-flags.md](docs/feature-flags.md).
 
@@ -93,7 +91,7 @@ cd backend && python manage.py test tests            # API
 | Onboarding | Name, stage, interests, daily goal and reminder, then plan ready |
 | Tabs | Home, Courses, Practise (centre button), Reels, Settings |
 | Courses | The list of courses. Each course holds its own videos, documents, quizzes and interactive activities. A Notes tab appears when the `notes` flag is on |
-| Settings | Profile, theme, cohorts, certificates, Saved (bookmarked courses, videos, notes and reels) |
+| Settings | Profile, theme, cohorts, Saved (bookmarked courses, videos, notes and reels) |
 | Learning | Course, video player, note reader (code samples), exercise (MCQ, fill in the code, true/false), result |
 | More | Notifications, Streak, Privacy, Search |
 

@@ -1,4 +1,4 @@
-/* LMSBridge for custom bundles (the same calls as Poornatha's bundles). Added to every page of a custom bundle.
+/* LMSBridge for custom bundles. Added to every page of a custom bundle.
  *
  * The page calls:                       The app sends (as window events):
  *   LMSBridge.ready()                     lms:init   { text, payload, media, theme, mode, language, resumeState }

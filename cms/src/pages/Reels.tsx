@@ -1,10 +1,14 @@
-import { Bookmark, CheckCircle2, Film, Plus } from 'lucide-react'
+import { Bookmark, CheckCircle2, Eye, EyeOff, Film, Link2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { api, type Options, type Reel } from '../api/client'
-import { Confirm, Counts, Drawer, Empty, Field, FormSection, SaveButtons, RowTools, SearchBox, Seg, Spinner, Status, PublishPanel, StatusTiles, type Pager } from '../components/ui'
+import { Counts, Drawer, Empty, Field, FormSection, SaveButtons, RowTools, SearchBox, Seg, Spinner, Status, StatusTiles } from '../components/ui'
+import { BulkBar, DeleteDialog, RowMenu, SelectAllCell, SelectCell } from '../components/list'
+import { useEditorUrl, usePublishRows, useSelection } from '../hooks/useListActions'
+import { usePublish } from '../hooks/usePublish'
 import { useDirtyState } from '../hooks/useDirty'
+import { ReelPreview } from '../components/ReelPreview'
 import { VideoField } from '../components/VideoField'
-import { openRow, slugify, byStatus, type StatusFilter } from '../lib/utils'
+import { copyLink, openRow, byStatus, type StatusFilter } from '../lib/utils'
 import { useToast } from '../lib/toast'
 import { useCan } from '../session/useSession'
 import { useUrlState } from '../hooks/useUrlState'
@@ -45,11 +49,13 @@ export default function Reels() {
     return byStatus(data ?? [], status).filter((r) => !term || `${r.title} ${r.topic} ${r.course_title}`.toLowerCase().includes(term))
   }, [data, q, status])
 
-  // Previous / next in the list as it is filtered and sorted now.
-  const pagerFor = (e: Partial<Reel>): Pager | undefined => {
-    const at = e.id ? rows.findIndex((x) => x.id === e.id) : -1
-    return at < 0 ? undefined : { index: at, total: rows.length, onGo: (step) => setEditing(rows[at + step]) }
-  }
+  const toast = useToast()
+  const [deleting, setDeleting] = useState<number[] | null>(null)
+  useEditorUrl({ base: '/reels', rows: data, current: editing ? editing.id ?? 'new' : null, open: setEditing, openNew: canWrite ? () => setEditing(blank(opts?.courses[0]?.slug)) : undefined })
+  const sel = useSelection(rows.map((r) => r.id))
+  const { publish, busy: publishing } = usePublishRows<number>((id) => `/cms/reels/${id}/`, reload)
+  const liveOf = (ids: number[]) => ids.map((id) => ({ id, live: !!data?.find((x) => x.id === id)?.is_published }))
+
 
   return (
     <>
@@ -108,6 +114,9 @@ export default function Reels() {
         />
       </div>
 
+      {canWrite ? (
+        <BulkBar count={sel.count} noun={['reel', 'reels']} busy={publishing} onClear={sel.clear} onPublish={(v) => publish(liveOf(sel.ids), v).then(sel.clear)} onDelete={() => setDeleting(sel.ids)} />
+      ) : null}
       <div className="card">
         {error ? <div className="error-box">{error}</div> : !data ? <Spinner /> : rows.length === 0 ? (
           <Empty icon={<Film size={30} />} title="No reels" />
@@ -116,17 +125,20 @@ export default function Reels() {
             <table className="table">
               <thead>
                 <tr>
+                  {canWrite ? <SelectAllCell sel={sel} /> : null}
                   <th>Reel</th>
                   <th className="hide-sm" style={{ textAlign: 'right' }} title="Watches of a second or more">Views</th>
                   <th className="hide-sm">Engagement</th>
                   <th className="hide-sm">Saves</th>
                   <th className="hide-sm" title="How many learners got the reel's quick check right">Quiz right</th>
                   <th>Status</th>
+                  <th className="menu-cell"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.id} {...openRow(() => setEditing(r))}>
+                  <tr key={r.id} {...openRow(() => setEditing(r))} aria-selected={sel.has(r.id) || undefined}>
+                    {canWrite ? <SelectCell sel={sel} id={r.id} label={r.title} /> : null}
                     <td>
                       <div className="row">
                         {r.cover ? <img className="thumb tall" src={r.cover} alt="" /> : <div className="thumb tall"><Film size={18} /></div>}
@@ -168,6 +180,15 @@ export default function Reels() {
                     <td>
                       <Status live={r.is_published} />
                     </td>
+                    <RowMenu
+                      label={r.title}
+                      items={[
+                        { label: canWrite ? 'Edit' : 'View', icon: Pencil, onClick: () => setEditing(r) },
+                        ...(canWrite ? [{ label: r.is_published ? 'Unpublish' : 'Publish', icon: r.is_published ? EyeOff : Eye, onClick: () => publish([{ id: r.id, live: r.is_published }], !r.is_published) },] : []),
+                        { label: 'Copy link', icon: Link2, onClick: () => copyLink(`/reels/${r.uid}/edit`, toast) },
+                        ...(canWrite ? ['sep' as const, { label: 'Delete', icon: Trash2, danger: true, onClick: () => setDeleting([r.id]) }] : []),
+                      ]}
+                    />
                   </tr>
                 ))}
               </tbody>
@@ -178,10 +199,22 @@ export default function Reels() {
         </>
       )}
 
+      {deleting ? (
+        <DeleteDialog
+          kind="reel"
+          ids={deleting}
+          noun={['reel', 'reels']}
+          path={(id) => `/cms/reels/${id}/`}
+          onClose={() => setDeleting(null)}
+          onDeleted={() => {
+            sel.clear()
+            reload()
+          }}
+        />
+      ) : null}
       {editing ? (
         <ReelForm
           key={editing.id ?? 'new'}
-          pager={pagerFor(editing)}
           readOnly={!canWrite}
           initial={editing}
           opts={opts}
@@ -203,9 +236,7 @@ function ReelForm({
   onClose,
   onSaved,
   readOnly,
-  pager,
 }: {
-  pager?: Pager
   initial: Partial<Reel>
   opts: Options | null
   onClose: () => void
@@ -218,12 +249,11 @@ function ReelForm({
   const { dirty, markClean } = useDirtyState(r)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  const [confirm, setConfirm] = useState(false)
   const [savedAt, setSavedAt] = useState<string | null>(null)
+  const [saved, setSaved] = useState<Partial<Reel>>(() => structuredClone(r))
   const isNew = !initial.id
   const set = (patch: Partial<Reel>) => setR((x) => ({ ...x, ...patch }))
   const opts2 = r.quiz_options ?? []
-  const course = opts?.courses.find((c) => c.slug === r.course)
 
   // What still stops a save, said in the action bar instead of a silently greyed button.
   const missing = [!r.title?.trim() && 'a title', !r.course && 'a course'].filter(Boolean) as string[]
@@ -239,14 +269,15 @@ function ReelForm({
     setErr(null)
     const body = {
       ...r,
-      slug: r.slug || slugify(r.title ?? ''),
+      slug: r.slug || undefined, // the server makes it from the title
       quiz_options: hasQuiz ? opts2.map((o) => o.trim()).filter(Boolean) : [],
       quiz_answer: hasQuiz ? r.quiz_answer : 0,
     }
     try {
       const saved = await api<Reel>(isNew ? '/cms/reels/' : `/cms/reels/${r.id}/`, { method: isNew ? 'POST' : 'PATCH', body })
-      toast(isNew ? 'Reel created' : 'Reel saved')
+      toast(isNew ? 'Reel created' : saved.is_published !== r.is_published ? (r.is_published ? 'Published. Learners can see it now.' : 'Unpublished. Only your team can see it.') : 'Reel saved')
       markClean(r)
+      setSaved(structuredClone(r))
       setSavedAt(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))
       onSaved(saved ?? null, close)
     } catch (e) {
@@ -256,52 +287,15 @@ function ReelForm({
     }
   }
 
-  const remove = async () => {
-    await api(`/cms/reels/${r.id}/`, { method: 'DELETE' })
-    toast('Reel deleted')
-    onSaved(null, true)
+  const publish = usePublish(!!r.is_published, (v) => set({ is_published: v }), save)
+  const discard = () => {
+    setR(structuredClone(saved))
+    setErr(null)
   }
 
   return (
     <Drawer
-      pager={pager}
-      aside={
-        <>
-          <PublishPanel
-            live={!!r.is_published}
-            onChange={(v) => set({ is_published: v })}
-            meta={[
-              { label: 'ID', value: <span className="mono">{r.slug || slugify(r.title ?? '') || 'Made from the title'}</span> },
-              ...(course ? [{ label: 'Course', value: course.title }] : []),
-              { label: 'Length', value: <span className="num">{r.duration || '—'}</span> },
-            ]}
-          />
-          {!isNew && r.stats ? (
-            <div className="card panel">
-              <div className="panel-head">
-                <h3>Engagement</h3>
-              </div>
-              <dl className="meta">
-                {(
-                  [
-                    ['Views', r.stats.views],
-                    ['Watched to the end', r.stats.completed],
-                    ['Likes', r.stats.likes],
-                    ['Saves', r.stats.saves],
-                    ['Shares', r.stats.shares],
-                    ['Comments', r.stats.comments],
-                  ] as const
-                ).map(([k, v]) => (
-                  <div key={k}>
-                    <dt>{k}</dt>
-                    <dd className="num">{v ?? 0}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          ) : null}
-        </>
-      }
+      live={isNew ? undefined : !!saved.is_published}
       dirty={dirty}
       onSave={canSave ? () => save(false) : undefined}
       readOnly={readOnly}
@@ -309,7 +303,8 @@ function ReelForm({
       onClose={onClose}
       error={err ?? (dirty ? blocker : null)}
       status={savedAt ? `Saved at ${savedAt}` : isNew ? 'Ctrl + S creates the reel' : null}
-      footer={<SaveButtons isNew={isNew} busy={busy} canSave={canSave} onSave={save} onDelete={() => setConfirm(true)} noun="reel" />}
+      footer={<SaveButtons isNew={isNew} busy={busy} canSave={canSave} onSave={save} onDiscard={discard} publish={{ live: !!saved.is_published, onChange: publish }} noun="reel" />}
+      aside={<ReelPreview r={r} courseTitle={opts?.courses.find((c) => c.slug === r.course)?.title ?? r.course_title} />}
     >
       <FormSection title="Video" desc="Upload the clip or paste a link. Vertical 9:16 fills the phone screen.">
         <VideoField
@@ -322,7 +317,7 @@ function ReelForm({
 
       <FormSection title="Details" desc="What learners see under the video.">
         <Field label="Title">
-          <input className="input" value={r.title ?? ''} onChange={(e) => set({ title: e.target.value, ...(isNew ? { slug: slugify(e.target.value) } : {}) })} maxLength={80} placeholder="e.g. Pointers in 45 seconds" />
+          <input className="input" value={r.title ?? ''} onChange={(e) => set({ title: e.target.value })} maxLength={80} placeholder="e.g. Pointers in 45 seconds" />
         </Field>
         <Field label="Description" hint="Shown when the caption is opened. Keep it to two or three lines.">
           <textarea className="textarea" value={r.description ?? ''} onChange={(e) => set({ description: e.target.value })} rows={3} />
@@ -345,9 +340,6 @@ function ReelForm({
           </Field>
           <Field label="Length" hint={r.video_url ? 'Read from the video · m:ss' : 'm:ss · filled in from the video'}>
             <input className="input num" value={r.duration ?? ''} onChange={(e) => set({ duration: e.target.value })} pattern="\d{1,2}:\d{2}" placeholder="0:45" />
-          </Field>
-          <Field label="ID" hint={r.id ? 'Fixed once created · the app links to it' : 'Made from the title; change it if you like'}>
-            <input className="input mono" value={r.slug ?? ''} readOnly={!!r.id} placeholder={slugify(r.title ?? '') || 'auto'} onChange={(e) => set({ slug: slugify(e.target.value) })} />
           </Field>
         </div>
       </FormSection>
@@ -400,7 +392,6 @@ function ReelForm({
         ) : null}
       </FormSection>
 
-      {confirm ? <Confirm title="Delete this reel?" text="Its likes, shares and comments go too." onYes={remove} onNo={() => setConfirm(false)} /> : null}
     </Drawer>
   )
 }

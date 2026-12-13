@@ -3,7 +3,7 @@
 from django.utils import timezone
 
 from ai_providers.client import AIUnavailable, chat
-from content.models import Course, ExerciseSet, Note, Video
+from content.models import Activity, Course
 
 from .models import Conversation, MentorMessage, MentorSettings
 
@@ -24,9 +24,9 @@ def context_text(user, ctx: dict) -> str:
         c = Course.objects.filter(slug=ctx["course"]).first()
         if c:
             lines.append(f"Current course: {c.title} ({c.level})")
-    for key, model, label in (("note", Note, "Reading note"), ("video", Video, "Watching video"), ("exercise", ExerciseSet, "Practice set")):
+    for key, label in (("note", "Reading note"), ("video", "Watching video"), ("exercise", "Practice set")):
         if ctx.get(key):
-            item = model.objects.filter(slug=ctx[key]).first()
+            item = Activity.objects.filter(slug=ctx[key]).first()
             if item:
                 lines.append(f"{label}: {item.title}")
     if ctx.get("lesson"):

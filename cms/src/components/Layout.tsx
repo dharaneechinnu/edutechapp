@@ -17,13 +17,10 @@ import { auth } from '../api/client'
 import { applyTheme, readTheme, THEME_KEY, type Theme } from '../lib/theme'
 import { matchRoute, NAV, type NavItem } from '../config/nav'
 import { useSession } from '../session/useSession'
-import { useAttention } from '../hooks/useAttention'
 import { EditorBar, type OpenEditor } from '../lib/editorBar'
 import { Confirm, Seg } from './ui'
 
 const RAIL_KEY = 'curiomate.cms.rail'
-/** Pages whose waiting work shows as a count in the sidebar (cheap checks only). */
-const BADGE_PAGES = ['/certificates']
 
 /** Page title and one-line description, taken from the navigation so every page explains itself the same way. */
 export function PageTitle({ children, desc }: { children: ReactNode; /** A longer explanation, in place of the navigation's one-liner. */ desc?: ReactNode }) {
@@ -69,9 +66,6 @@ export function Layout() {
   const [editor, setEditor] = useState<OpenEditor | null>(null)
   const [leaveTo, setLeaveTo] = useState<string | null>(null)
   const here = matchRoute(pathname)
-  // Waiting work, counted again on every page change so the badges stay current.
-  const attention = useAttention(can, `${me.role}:${pathname}`, BADGE_PAGES)
-  const badge = (to: string) => attention?.find((a) => a.to === to)?.count ?? 0
   const nav = useMemo(() => NAV.map((g) => ({ ...g, items: g.items.filter((i) => can(i.area)) })).filter((g) => g.items.length), [can])
   const initials = (me.name || me.email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('')
 
@@ -117,14 +111,16 @@ export function Layout() {
     }
   }, [rail])
 
-  // ⌘K / Ctrl K opens search, [ collapses the sidebar, Esc closes whatever is open.
+  // ⌘K / Ctrl K opens search, [ or Ctrl B folds the sidebar, Esc closes whatever is open.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         setCmd((v) => !v)
-      } else if (e.key === '[' && !typing && !e.metaKey && !e.ctrlKey) {
+      } else if ((e.key === '[' && !typing && !e.metaKey && !e.ctrlKey) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b' && !(e.target instanceof HTMLElement && e.target.isContentEditable))) {
+        // Ctrl/⌘ B as well as [, so the sidebar folds from inside a text field too.
+        e.preventDefault()
         setRail((v) => !v)
       } else if (e.key === 'Escape') {
         setMenu(false)
@@ -168,7 +164,6 @@ export function Layout() {
                   <NavLink key={to} to={to} end={to === '/'} title={rail ? label : undefined} onClick={(e) => go(to, e)}>
                     <Icon size={16} />
                     <span>{label}</span>
-                    {badge(to) ? <span className="nav-badge" aria-label={`${badge(to)} waiting`}>{badge(to)}</span> : null}
                   </NavLink>
                 ))}
               </div>
@@ -219,7 +214,7 @@ export function Layout() {
             <button className="icon-btn menu-btn" onClick={() => setMenu(true)} aria-label="Open menu" aria-expanded={menu} aria-controls="sidebar">
               <Menu size={18} />
             </button>
-            <button className="icon-btn collapse-btn" onClick={() => setRail((v) => !v)} aria-label={rail ? 'Expand sidebar' : 'Collapse sidebar'} title={`${rail ? 'Expand' : 'Collapse'} sidebar  [`}>
+            <button className="icon-btn collapse-btn" onClick={() => setRail((v) => !v)} aria-label={rail ? 'Expand sidebar' : 'Collapse sidebar'} title={`${rail ? 'Expand' : 'Collapse'} sidebar  (Ctrl B)`}>
               <PanelLeft size={17} />
             </button>
             <nav className="crumbs grow" aria-label="Breadcrumb">
@@ -235,6 +230,14 @@ export function Layout() {
                     {here?.label}
                   </button>
                   <ChevronRight size={14} className="hide-sm" />
+                  {editor.crumb ? (
+                    <>
+                      <button className="crumb-link hide-sm" onClick={editor.crumb.go}>
+                        {editor.crumb.label}
+                      </button>
+                      <ChevronRight size={14} className="hide-sm" />
+                    </>
+                  ) : null}
                   <b className="truncate hide-sm" aria-current="page">{editor.title}</b>
                 </>
               ) : (

@@ -49,7 +49,7 @@ FIXED_ROLES = {SUPER_ADMIN, ADMIN}
 MAX_LEVEL = {"dashboard": VIEW, "team": VIEW}
 AREA_INFO = [
     {"key": "dashboard", "label": "Dashboard", "desc": "Numbers and charts"},
-    {"key": "content", "label": "Content", "desc": "Courses, reels, activities, certificates, videos, notes, cohorts, messages, AI mentor"},
+    {"key": "content", "label": "Content", "desc": "Courses, sections, activities, reels, cohorts, messages, AI mentor"},
     {"key": "comments", "label": "Comments", "desc": "Read, hide and delete learner comments"},
     {"key": "learners", "label": "Learners", "desc": "Names, phone numbers and progress"},
     {"key": "settings", "label": "Settings", "desc": "Feature flags, languages, login and SMS"},

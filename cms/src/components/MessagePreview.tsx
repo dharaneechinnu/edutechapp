@@ -1,11 +1,14 @@
 import { X } from 'lucide-react'
 import type { InAppMessage, MessageText } from '../api/client'
 import { MESSAGE_COLORS, MESSAGE_ICONS } from '../config/messageLook'
+import { DeviceFrame, OsSwitch } from './DeviceFrame'
+import { useDeviceOs } from '../hooks/useDeviceOs'
 
-type Props = { m: Partial<InAppMessage>; text: MessageText; image: string | null }
+type Props = { m: Partial<InAppMessage>; text: MessageText; image: string | null; heading?: string }
 
-/** A phone showing the message the way the app draws it. */
-export function MessagePreview({ m, text, image }: Props) {
+/** The message on an iPhone or an Android phone, the way the app draws it. */
+export function MessagePreview({ m, text, image, heading = 'Preview' }: Props) {
+  const [os, setOs] = useDeviceOs()
   const color = MESSAGE_COLORS[m.color ?? 'blue']
   const Icon = MESSAGE_ICONS[m.icon ?? 'none']?.Icon
   const title = text.title || 'Your title'
@@ -31,8 +34,12 @@ export function MessagePreview({ m, text, image }: Props) {
   )
 
   return (
-    <div className="phone" aria-label="Preview on a phone">
-      <div className="phone-screen">
+    <div>
+      <div className="preview-head">
+        <h3 className="section-title">{heading}</h3>
+        <OsSwitch value={os} onChange={setOs} />
+      </div>
+      <DeviceFrame os={os} label={`${title}, previewed on ${os === 'ios' ? 'an iPhone' : 'an Android phone'}`}>
         {/* A rough Home screen behind the message */}
         <div className="mp-app" aria-hidden>
           <div className="mp-bar" />
@@ -87,7 +94,7 @@ export function MessagePreview({ m, text, image }: Props) {
             </div>
           </>
         )}
-      </div>
+      </DeviceFrame>
     </div>
   )
 }

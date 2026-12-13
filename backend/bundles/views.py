@@ -7,11 +7,9 @@ from django.http import Http404, HttpResponse
 from django.views.decorators.clickjacking import xframe_options_exempt
 from django.views.decorators.http import require_GET
 
-from .models import ActivityBundle, CustomBundle
+from .models import CustomBundle
 
-SDK_NAME = "__curiomate.js"
-SDK = (Path(__file__).parent / "sdk.js").read_bytes()
-# Custom bundles (reusable templates from the catalog) get LMSBridge instead of Curiomate.*
+# Custom bundles get the LMSBridge script, loaded before the page's own scripts.
 LMS_NAME = "__lms.js"
 LMS = (Path(__file__).parent / "lms.js").read_bytes()
 TYPES = {"js": "text/javascript", "mjs": "text/javascript", "wasm": "application/wasm", "json": "application/json", "svg": "image/svg+xml", "webp": "image/webp", "woff2": "font/woff2", "map": "application/json"}
@@ -26,7 +24,7 @@ POLICY = (
 )
 
 
-def add_sdk(html: bytes, depth: int, name: str = SDK_NAME) -> bytes:
+def add_sdk(html: bytes, depth: int, name: str = LMS_NAME) -> bytes:
     """Load the bridge before the activity's own scripts."""
     tag = f'<script src="{"../" * depth}{name}"></script>'.encode()
     m = re.search(rb"<head[^>]*>", html, re.I)
@@ -35,29 +33,14 @@ def add_sdk(html: bytes, depth: int, name: str = SDK_NAME) -> bytes:
     return tag + html
 
 
-@require_GET
-def sdk(request):
-    """The bridge on its own, for the CMS live preview of code that isn't saved yet."""
-    r = HttpResponse(SDK, content_type="text/javascript; charset=utf-8")
-    r["Access-Control-Allow-Origin"] = "*"
-    r["Cache-Control"] = "public, max-age=3600"
-    return r
-
-
 @xframe_options_exempt
 @require_GET
 def serve(request, key, path=""):
-    bundle = ActivityBundle.objects.filter(key=key).only("key", "files").first()
-    custom = False
-    if not bundle:
-        bundle = CustomBundle.objects.filter(key=key).only("key", "files", "manifest").first()
-        custom = True
+    bundle = CustomBundle.objects.filter(key=key).only("key", "files", "manifest").first()
     if not bundle:
         raise Http404
-    path = path or (bundle.entry if custom else "index.html")
-    if path == SDK_NAME and not custom:
-        data, ext = SDK, "js"
-    elif path == LMS_NAME and custom:
+    path = path or bundle.entry
+    if path == LMS_NAME:
         data, ext = LMS, "js"
     else:
         if path not in {f["path"] for f in bundle.files}:
@@ -69,7 +52,7 @@ def serve(request, key, path=""):
             raise Http404 from None
         ext = path.rsplit(".", 1)[-1].lower()
         if ext in ("html", "htm"):
-            data = add_sdk(data, path.count("/"), LMS_NAME if custom else SDK_NAME)
+            data = add_sdk(data, path.count("/"))
     ctype = TYPES.get(ext) or mimetypes.guess_type(path)[0] or "application/octet-stream"
     if ext in TEXT:
         ctype += "; charset=utf-8"

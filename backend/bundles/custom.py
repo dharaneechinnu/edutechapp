@@ -1,6 +1,6 @@
 """
-CMS: the custom bundle catalog (reusable templates with a manifest.json), after Poornatha's
-CMSCustomBundleViewSet. Content admins and up can change it; other content roles can read it.
+CMS: the custom bundle catalog (reusable templates with a manifest.json).
+Content admins and up can change it; other content roles can read it.
 
     GET    /cms/custom-bundles/                the catalog
     POST   /cms/custom-bundles/                upload a new bundle (multipart `zip`, or `files` + `paths`)
@@ -109,6 +109,7 @@ def info(bundle: CustomBundle, request=None, full=False) -> dict:
     used = getattr(bundle, "n_activities", None)
     data = {
         "id": bundle.id,
+        "uid": str(bundle.uid),
         "name": bundle.name,
         "description": bundle.description,
         "manifest_id": bundle.manifest_id,

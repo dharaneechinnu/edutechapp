@@ -8,7 +8,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from content.models import Course, ExerciseSet, Lesson, Note, Notification, Reel, Video
+from content.models import Activity, Course, Notification, Reel, SectionActivity
 from content.serializers import ago
 from content.unlock import is_open
 
@@ -26,13 +26,13 @@ def live_reel(slug):
 # ---------- lesson order ----------
 # A lesson counts as done only when it is open: in order, past its dates, and with what it needs finished first.
 
-def unlocked(user, lesson: Lesson, course=None) -> bool:
+def unlocked(user, lesson: SectionActivity, course=None) -> bool:
     """Whether the learner may open (and so finish) this lesson now. The rules are in content/unlock.py.
     A lesson shared by several courses is open if it is open in the given course, or (none given) in any of them."""
     return is_open(user, lesson, course)
 
 
-def complete(user, lesson: Lesson, course=None) -> bool:
+def complete(user, lesson: SectionActivity, course=None) -> bool:
     """Mark a lesson done if it's unlocked. Returns True when it's newly done."""
     if LessonDone.objects.filter(user=user, lesson=lesson).exists() or not unlocked(user, lesson, course):
         return False
@@ -172,7 +172,8 @@ class CommentDelete(APIView):
 
 # ---------- saves (My List) ----------
 
-SAVE_KINDS = {"c": Course, "v": Video, "n": Note, "r": Reel}
+# v: and n: are video and notes activities; the keys stay as the app sends them.
+SAVE_KINDS = {"c": Course.objects, "v": Activity.objects.filter(type="video"), "n": Activity.objects.filter(type="notes"), "r": Reel.objects}
 
 
 class SaveView(APIView):
@@ -184,8 +185,8 @@ class SaveView(APIView):
     def post(self, request):
         key = str(request.data.get("key", ""))
         kind, _, slug = key.partition(":")
-        model = SAVE_KINDS.get(kind)
-        if not model or not model.objects.filter(slug=slug).exists():
+        items = SAVE_KINDS.get(kind)
+        if items is None or not items.filter(slug=slug).exists():
             return Response({"detail": "Unknown item."}, status=status.HTTP_400_BAD_REQUEST)
         want = request.data.get("saved", True)
         if want in (False, "false", "0", 0):
@@ -199,11 +200,11 @@ class SaveView(APIView):
 
 class NoteReadView(APIView):
     def post(self, request, slug):
-        note = get_object_or_404(Note.objects.live(), slug=slug)
-        _, first = NoteRead.objects.get_or_create(user=request.user, note=note)
+        note = get_object_or_404(Activity.objects.live(), slug=slug, type="notes")
+        _, first = NoteRead.objects.get_or_create(user=request.user, activity=note)
         earned = XP_NOTE if first else 0
         if first:
-            for lesson in note.lessons.select_related("module"):
+            for lesson in note.placements.select_related("module"):
                 complete(request.user, lesson)
         request.user.mark_active(earned)
         return Response({"read": True, "xp_earned": earned, "xp": request.user.xp, "streak": request.user.streak})
@@ -213,19 +214,19 @@ class VideoProgressView(APIView):
     """POST {percent: 0-100}. Reaching 100 completes the linked lesson."""
 
     def post(self, request, slug):
-        video = get_object_or_404(Video.objects.live(), slug=slug)
+        video = get_object_or_404(Activity.objects.live(), slug=slug, type="video")
         try:
             percent = max(0, min(100, int(request.data.get("percent", 0))))
         except (TypeError, ValueError):
             return Response({"detail": "percent must be a number."}, status=status.HTTP_400_BAD_REQUEST)
         earned = 0
         with transaction.atomic():
-            row, _ = VideoProgress.objects.select_for_update().get_or_create(user=request.user, video=video)
+            row, _ = VideoProgress.objects.select_for_update().get_or_create(user=request.user, activity=video)
             finished_now = percent == 100 and row.percent < 100
             row.percent = max(row.percent, percent)
             row.save(update_fields=["percent", "updated"])
             if finished_now:
-                for lesson in video.lessons.select_related("module"):
+                for lesson in video.placements.select_related("module"):
                     earned += XP_LESSON if complete(request.user, lesson) else 0
         request.user.mark_active(earned)
         return Response({"percent": row.percent, "xp_earned": earned, "xp": request.user.xp, "streak": request.user.streak})
@@ -236,18 +237,18 @@ class LessonDoneView(APIView):
     one they were in (otherwise the first live course that has it is used)."""
 
     def post(self, request, pk):
-        courses = Course.objects.live().filter(modules__lessons=pk).distinct()
+        courses = Course.objects.live().filter(modules__items=pk).distinct()
         if "course" in request.data:
             courses = courses.filter(slug=str(request.data.get("course")))
         course = courses.first()
         if course is None:
             raise Http404
-        lesson = get_object_or_404(Lesson, pk=pk)
+        lesson = get_object_or_404(SectionActivity, pk=pk)
         if not LessonDone.objects.filter(user=request.user, lesson=lesson).exists() and not unlocked(request.user, lesson, course):
             return Response({"detail": "Finish the lessons before this one first."}, status=status.HTTP_403_FORBIDDEN)
         earned = XP_LESSON if complete(request.user, lesson, course) else 0
         request.user.mark_active(earned)
-        total = Lesson.objects.filter(module__courses=course).count()
+        total = SectionActivity.objects.filter(module__courses=course).count()
         done = LessonDone.objects.filter(user=request.user, lesson__module__courses=course).count()
         # course_done lets the app show a "course finished" message set up in the CMS.
         return Response({
@@ -264,7 +265,7 @@ class AttemptIn(serializers.Serializer):
 
 
 class WebAttemptIn(serializers.Serializer):
-    """What an Interactive activity reports through Curiomate.complete()."""
+    """What a custom bundle activity reports (LMSBridge.submit, sent by the app as a score)."""
 
     score = serializers.IntegerField(min_value=0, max_value=1000)
     total = serializers.IntegerField(min_value=1, max_value=1000)
@@ -278,8 +279,8 @@ class WebAttemptIn(serializers.Serializer):
 
 class AttemptView(APIView):
     def post(self, request, slug):
-        ex = get_object_or_404(ExerciseSet.objects.live().prefetch_related("questions"), slug=slug)
-        if ex.type in ("web", "custom"):
+        ex = get_object_or_404(Activity.objects.live().filter(type__in=["quiz", "custom"]).prefetch_related("questions"), slug=slug)
+        if ex.type == "custom":
             # A custom bundle reports LMSBridge.submit({rawScore}); the app sends it as score out of 100.
             return self.web(request, ex)
         s = AttemptIn(data=request.data)
@@ -296,7 +297,7 @@ class AttemptView(APIView):
         best = Attempt.objects.filter(user=request.user, exercise=ex).aggregate(m=Max("xp_earned"))["m"] or 0
         earned = max(0, round(ex.xp * score / total) - best)
         Attempt.objects.create(user=request.user, exercise=ex, score=score, total=total, seconds=d["seconds"], xp_earned=earned)
-        for lesson in ex.lessons.select_related("module"):
+        for lesson in ex.placements.select_related("module"):
             complete(request.user, lesson)
         request.user.mark_active(earned)
         return Response({"score": score, "total": total, "xp_earned": earned, "xp": request.user.xp, "streak": request.user.streak})
@@ -310,7 +311,7 @@ class AttemptView(APIView):
         done_before = Attempt.objects.filter(user=request.user, exercise=ex).exists()
         earned = 0 if done_before else ex.xp
         Attempt.objects.create(user=request.user, exercise=ex, score=d["score"], total=d["total"], seconds=d["seconds"], xp_earned=earned)
-        for lesson in ex.lessons.select_related("module"):
+        for lesson in ex.placements.select_related("module"):
             complete(request.user, lesson)
         request.user.mark_active(earned)
         return Response({"score": d["score"], "total": d["total"], "xp_earned": earned, "xp": request.user.xp, "streak": request.user.streak})

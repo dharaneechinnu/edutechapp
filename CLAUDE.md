@@ -1,6 +1,6 @@
 # Curiomate
 
-An **LMS for school and college students, across every subject** (coding is one track among many), run by schools, colleges and coaching institutes. Students learn on the mobile/web app; teachers and staff run everything from the CMS; anyone can verify a certificate on the portal. Full context: `.claude/skills/_shared/lms-context.md`. It overrides older "learn to code" wording in `README.md` and `PRODUCT.md`.
+An **LMS for school and college students, across every subject** (coding is one track among many), run by schools, colleges and coaching institutes. Students learn on the mobile/web app; teachers and staff run everything from the CMS. Full context: `.claude/skills/_shared/lms-context.md`. It overrides older "learn to code" wording in `README.md` and `PRODUCT.md`.
 
 ## Map
 
@@ -9,7 +9,6 @@ An **LMS for school and college students, across every subject** (coding is one 
 | Student app (Android, iOS, web) | `mobile-app/` | Expo SDK 57, Expo Router, TS. Must run in Expo Go. Read `mobile-app/AGENTS.md` | `npm run typecheck && npm run lint` |
 | API | `backend/` | Django 5.2 + DRF, JWT | `python manage.py makemigrations --check --dry-run && python manage.py test tests` |
 | CMS (staff) | `cms/` | React + Vite + TS | `npm run build && npm run lint` |
-| Certificate portal | `portal/` | React + Vite, static | `npm run build` |
 | Deploy | `deploy/` | Docker Compose + Caddy | see `docs/test-server.md` |
 
 Design source of truth: **`DESIGN.md`** (the Route Board system). `docs/design.md` describes an older look; where they differ, `DESIGN.md` wins. Product principles: `PRODUCT.md`. Team guides: `docs/`.
@@ -19,7 +18,7 @@ Design source of truth: **`DESIGN.md`** (the Route Board system). `docs/design.m
 | Rule file | Applies to |
 |---|---|
 | `product-experience.md` | Every feature: who it's for, success measure, the student/teacher journey, states, rollout |
-| `ui-ux.md` | `mobile-app/src`, `cms/src`, `portal/src`: design system, accessibility (WCAG 2.2 AA), mobile UX, i18n, performance |
+| `ui-ux.md` | `mobile-app/src`, `cms/src`: design system, accessibility (WCAG 2.2 AA), mobile UX, i18n, performance |
 | `backend-api.md` | `backend/`: API design, roles, migrations, performance, tests |
 | `security-privacy.md` | Everything: students' data (many under 18), secrets, auth, uploads |
 | `engineering.md` | Everything: code quality, tests, docs, commits |
@@ -45,4 +44,4 @@ Design source of truth: **`DESIGN.md`** (the Route Board system). `docs/design.m
 
 Commit style: `Area: what changed` (e.g. `CMS: reel analytics tab`, `App reels: no double tap`). Branches `feature/<slug>`. Don't push, open PRs or merge unless asked. Never force-push `main`.
 
-PRs to `main` are **squash and merge** only (merge commits and rebase merges are turned off in the repo). `main` is protected: the 4 CI checks in `.github/workflows/ci.yml` (`Backend tests`, `cms checks`, `portal checks`, `mobile-app checks`) must pass before anything lands. Once the user asks for a PR, open it and turn on auto-merge with `gh pr merge <n> --auto --squash`: GitHub squash-merges it into `main` by itself when CI is green. If a check fails, fix it on the branch; never bypass protection or merge by hand around a red check.
+PRs to `main` are **squash and merge** only (merge commits and rebase merges are turned off in the repo). `main` is protected: the 3 CI checks in `.github/workflows/ci.yml` (`Backend tests`, `cms checks`, `mobile-app checks`) must pass before anything lands. Once the user asks for a PR, open it and turn on auto-merge with `gh pr merge <n> --auto --squash`: GitHub squash-merges it into `main` by itself when CI is green. If a check fails, fix it on the branch; never bypass protection or merge by hand around a red check.

@@ -3,11 +3,9 @@
 from django.utils import timezone
 from rest_framework import serializers
 
-from bundles.links import bundle_url
-
 from i18n.lang import DEFAULT, pick
 
-from .models import Course, ExerciseSet, Note, Notification, Question, Reel, Video
+from .models import Activity, Course, Notification, Question, Reel
 from .unlock import course_gates
 
 
@@ -54,10 +52,15 @@ class Ctx:
         self.done = set(LessonDone.objects.filter(user=user).values_list("lesson_id", flat=True))
         self.liked = set(Like.objects.filter(user=user).values_list("reel_id", flat=True))
         self.saved = set(Save.objects.filter(user=user).values_list("key", flat=True))
-        self.read = set(NoteRead.objects.filter(user=user).values_list("note__slug", flat=True))
+        self.read = set(NoteRead.objects.filter(user=user).values_list("activity__slug", flat=True))
         self.notif_read = set(NotificationRead.objects.filter(user=user).values_list("notification_id", flat=True))
         self.attempted = set(Attempt.objects.filter(user=user).values_list("exercise_id", flat=True))
-        self.progress = dict(VideoProgress.objects.filter(user=user).values_list("video_id", "percent"))
+        self.progress = dict(VideoProgress.objects.filter(user=user).values_list("activity_id", "percent"))
+
+
+def lesson_type(activity) -> str:
+    """The app's lesson types: video, doc (notes) and activity (quiz or custom bundle)."""
+    return {"video": "video", "notes": "doc"}.get(activity.type, "activity")
 
 
 class CourseSerializer(Translated, serializers.ModelSerializer):
@@ -69,21 +72,14 @@ class CourseSerializer(Translated, serializers.ModelSerializer):
     modules = serializers.SerializerMethodField()
     noteIds = serializers.SerializerMethodField()
     code = serializers.SerializerMethodField()
-    certificate = serializers.SerializerMethodField()
 
     class Meta:
         model = Course
-        fields = ["id", "title", "tag", "level", "hours", "cover", "lessons", "done", "mix", "modules", "outcomes", "noteIds", "ideas", "code", "certificate"]
-
-    def get_certificate(self, c):
-        """How this course's certificate is released, or None when it has none."""
-        rule = getattr(c, "certificate_rule", None)
-        if not rule or not rule.is_active:
-            return None
-        return {"mode": rule.mode, "requires_project": rule.requires_project, "project_brief": rule.project_brief}
+        fields = ["id", "title", "tag", "level", "hours", "cover", "lessons", "done", "mix", "modules", "outcomes", "noteIds", "ideas", "code"]
 
     def _all_lessons(self, c):
-        return [lesson for m in c.ordered_modules() for lesson in m.lessons.all()]
+        """Every activity placement in the course, in order. The app calls each one a lesson."""
+        return [item for m in c.ordered_modules() for item in m.items.all()]
 
     def to_representation(self, c):
         data = super().to_representation(c)
@@ -103,7 +99,7 @@ class CourseSerializer(Translated, serializers.ModelSerializer):
 
     def get_mix(self, c):
         ls = self._all_lessons(c)
-        return [sum(1 for x in ls if x.type == t) for t in ("video", "doc", "activity")]
+        return [sum(1 for x in ls if lesson_type(x.activity) == t) for t in ("video", "doc", "activity")]
 
     def get_modules(self, c):
         ctx = self.context["ctx"]
@@ -112,20 +108,21 @@ class CourseSerializer(Translated, serializers.ModelSerializer):
         out = []
         for m in modules:
             lessons = []
-            for lesson in m.lessons.all():
-                gate = gates[lesson.id]
+            for item in m.items.all():
+                a = item.activity
+                gate = gates[item.id]
                 # Older apps know only done / current / locked, so an open lesson is "current".
-                state = "done" if lesson.id in ctx.done else "current" if gate.open else "locked"
-                text = self._tr(lesson, ["title", "meta"])
+                state = "done" if item.id in ctx.done else "current" if gate.open else "locked"
+                kind = lesson_type(a)
                 lessons.append({
-                    "id": lesson.id,
-                    "title": text["title"],
-                    "type": lesson.type,
-                    "meta": text["meta"],
+                    "id": item.id,
+                    "title": self._tr(a, ["title"])["title"],
+                    "type": kind,
+                    "meta": a.meta,
                     "state": state,
-                    "video": lesson.video.slug if lesson.video_id else None,
-                    "note": lesson.note.slug if lesson.note_id else None,
-                    "exercise": lesson.exercise.slug if lesson.exercise_id else None,
+                    "video": a.slug if kind == "video" else None,
+                    "note": a.slug if kind == "doc" else None,
+                    "exercise": a.slug if kind == "activity" else None,
                     # Why a lesson is closed, so every screen says the same thing (added; older apps ignore them).
                     "locked_reason": None if gate.open else gate.reason,
                     "unlock_message": None if gate.open else gate.message,
@@ -135,39 +132,55 @@ class CourseSerializer(Translated, serializers.ModelSerializer):
         return out
 
     def get_noteIds(self, c):
-        return [n.slug for n in c.notes.all() if n.is_published]
+        return [a.slug for a in c.activities.all() if a.type == "notes" and a.is_published]
 
     def get_code(self, c):
         return {"file": c.code_file, "lines": c.code_lines}
 
 
 class VideoSerializer(Translated, serializers.ModelSerializer):
+    """A video activity, shaped like the app's Video."""
+
     id = serializers.CharField(source="slug")
-    course = serializers.CharField(source="course.slug")
+    course = serializers.SerializerMethodField()
+    duration = serializers.CharField(source="video.duration")
     progress = serializers.SerializerMethodField()
 
     class Meta:
-        model = Video
+        model = Activity
         fields = ["id", "title", "course", "duration", "progress"]
 
     def to_representation(self, v):
         data = super().to_representation(v)
-        text = self._tr(v, ["title", "video_url"])
+        base = {"title": v.title, "video_url": v.video.video_url}
+        lang = self.context["ctx"].lang
+        t = next((t for t in v.translations.all() if t.language.code == lang), None) if lang != DEFAULT else None
+        text = pick(base, {"title": t.title, "video_url": t.video_url} if t else None)
         data["title"] = text["title"]
         data["url"] = link_url(self.context.get("request"), text["video_url"])
         return data
+
+    def get_course(self, v):
+        return v.course.slug if v.course_id else None
 
     def get_progress(self, v):
         return self.context["ctx"].progress.get(v.id, 0)
 
 
 class NoteSerializer(serializers.ModelSerializer):
+    """A notes activity, shaped like the app's Note."""
+
     id = serializers.CharField(source="slug")
-    read = serializers.CharField(source="read_time")
+    kind = serializers.CharField(source="note.kind")
+    read = serializers.CharField(source="note.read_time")
+    tint = serializers.CharField(source="note.tint")
+    sections = serializers.JSONField(source="note.sections")
+    takeaway = serializers.CharField(source="note.takeaway")
+    ai = serializers.JSONField(source="note.ai")
     course = serializers.SerializerMethodField()
 
     class Meta:
-        model = Note
+        model = Activity
         fields = ["id", "title", "kind", "meta", "read", "tint", "sections", "takeaway", "ai", "course"]
 
     def get_course(self, n):
@@ -223,6 +236,8 @@ class QuestionSerializer(serializers.ModelSerializer):
 
 
 class ExerciseSerializer(serializers.ModelSerializer):
+    """A quiz or custom bundle activity, shaped like the app's Exercise."""
+
     id = serializers.CharField(source="slug")
     questions = QuestionSerializer(many=True)
     status = serializers.SerializerMethodField()
@@ -233,7 +248,7 @@ class ExerciseSerializer(serializers.ModelSerializer):
     course = serializers.SlugRelatedField(slug_field="slug", read_only=True)
 
     class Meta:
-        model = ExerciseSet
+        model = Activity
         fields = ["id", "title", "type", "meta", "xp", "status", "questions", "bundle_url", "custom", "course"]
 
     def get_custom(self, e):
@@ -256,8 +271,7 @@ class ExerciseSerializer(serializers.ModelSerializer):
         }
 
     def get_bundle_url(self, e):
-        bundle = getattr(e, "bundle", None) if e.type == "web" else None
-        return bundle_url(bundle, self.context.get("request")) if bundle else None
+        return None  # was for interactive activities, which are gone; kept so older apps read the same shape
 
     def get_status(self, e):
         return "Done" if e.id in self.context["ctx"].attempted else "New"

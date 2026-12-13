@@ -1,8 +1,8 @@
 """
-Checks for a custom bundle (a reusable template with a manifest.json), ported from Poornatha's
-cms/bundles/validators.py. Codes match theirs (B1…B29) so a bundle built for one reads the same here.
+Checks for a custom bundle (a reusable template with a manifest.json). Each problem has a code (B1–B29)
+so staff and bundle authors can look it up.
 
-Differences, on purpose:
+Choices, on purpose:
 - Works on the files already read by builder.from_zip / from_files (path-escape, type and size checks run there).
 - A minimal manifest is enough: id, version, name. Translation keys, payloadSchema and the lms:init
   listener are recommended, not required, so a self-contained game with its own text still uploads.

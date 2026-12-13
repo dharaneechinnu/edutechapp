@@ -6,7 +6,7 @@ from django.db.models import Count, Q
 from rest_framework import parsers, serializers, viewsets
 
 from cms.serializers import FlagCms
-from cms.views import Staff
+from cms.views import Staff, UidLookup
 from config.parsers import ObjectJSONParser
 from i18n.lang import DEFAULT, active_codes
 
@@ -24,7 +24,7 @@ class MessageCms(serializers.ModelSerializer):
     class Meta:
         model = Message
         fields = [
-            "id", "name", "style", "trigger", "trigger_value", "title", "body", "button_label", "button_link", "dismiss_label",
+            "id", "uid", "name", "style", "trigger", "trigger_value", "title", "body", "button_label", "button_link", "dismiss_label",
             "translations", "icon", "image", "remove_image", "color", "audience", "platforms", "min_app_version", "testers",
             "frequency", "priority", "starts_at", "ends_at", "is_active", "status", "stats", "updated",
         ]
@@ -114,7 +114,7 @@ class MessageCms(serializers.ModelSerializer):
         return super().create(validated)
 
 
-class MessageViewSet(Staff, viewsets.ModelViewSet):
+class MessageViewSet(UidLookup, Staff, viewsets.ModelViewSet):
     cms_area = "content"
     serializer_class = MessageCms
     parser_classes = [ObjectJSONParser, parsers.MultiPartParser, parsers.FormParser]

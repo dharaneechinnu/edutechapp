@@ -1,25 +1,27 @@
-import { ArrowUpDown, BookOpen, ChevronDown, ChevronRight, FileText, ImagePlus, Lock, PlayCircle, Plus, Zap } from 'lucide-react'
+import { ArrowUpDown, BookOpen, ChevronDown, ChevronRight, Eye, EyeOff, FileText, ImagePlus, Link2, ListChecks, Lock, Package, Pencil, PlayCircle, Plus, Trash2 } from 'lucide-react'
 import { Fragment, useState } from 'react'
-import { api, type Course, type Language, type LessonRow, type ModuleRow, type Options, type SectionRow, type Tr } from '../api/client'
-import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, FormSection, RowTools, SaveButtons, Seg, Spinner, Status, StringList, PublishPanel, SearchBox, StatusTiles, type Pager } from '../components/ui'
+import { useNavigate } from 'react-router-dom'
+import { api, type Course, type Language, type ModuleRow, type SectionRow, type Tr } from '../api/client'
+import { Confirm, Counts, Drawer, DrawerCancel, Empty, Field, FormSection, RowTools, SaveButtons, Seg, Spinner, Status, StringList, SearchBox, StatusTiles } from '../components/ui'
+import { BulkBar, DeleteDialog, RowMenu, SelectAllCell, SelectCell } from '../components/list'
+import { useEditorUrl, usePublishRows, useSelection } from '../hooks/useListActions'
+import { usePublish } from '../hooks/usePublish'
 import { useDirtyState } from '../hooks/useDirty'
-import { byStatus, move, openRow, plural, slugify, type StatusFilter } from '../lib/utils'
+import { byStatus, copyLink, move, openRow, plural, type StatusFilter } from '../lib/utils'
 import { useToast } from '../lib/toast'
 import { useCan } from '../session/useSession'
 import { useUrlState } from '../hooks/useUrlState'
 import { useData } from '../hooks/useData'
 import { PageTitle } from '../components/Layout'
 import { CourseReorder } from '../components/CourseReorder'
-import { LessonRules, SectionRules } from '../components/LessonRules'
+import { SectionRules } from '../components/LessonRules'
 import { dropReferences, lessonChoices, ruleChips } from '../lib/lessonRules'
 
-const LESSON_ICON = { video: PlayCircle, doc: FileText, activity: Zap } as const
-
 const LEVELS = ['Beginner', 'Beginner to pro', 'Intermediate', 'Advanced']
-const TYPE_ICON = { video: PlayCircle, doc: FileText, activity: Zap }
+const TYPE_ICON = { video: PlayCircle, notes: FileText, quiz: ListChecks, custom: Package } as const
 const EN = 'en'
 
-/** Read / write one field of another language on a course, section or lesson. */
+/** Read / write one field of another language on a course or section. */
 function trGet<T, K extends keyof T>(obj: { translations?: Tr<T> }, lang: string, key: K): T[K] | undefined {
   return obj.translations?.[lang]?.[key]
 }
@@ -35,7 +37,6 @@ function missingEnglish(c: Partial<Course>): string[] {
   if (!c.tag?.trim()) out.push('Track')
   ;(c.modules ?? []).forEach((m, mi) => {
     if (!m.title.trim()) out.push(`Section ${mi + 1} title`)
-    m.lessons.forEach((l, li) => !l.title.trim() && out.push(`Section ${mi + 1}, lesson ${li + 1} title`))
   })
   return out
 }
@@ -53,26 +54,26 @@ const blank: Partial<Course> = {
   code_lines: [],
   is_published: false,
   order: 0,
-  modules: [{ title: 'Section 1', lessons: [] }],
+  modules: [{ title: 'Section 1', items: [] }],
 }
 
 export default function Courses() {
   const canWrite = useCan('content', true)
   const { data, error, reload } = useData<Course[]>('/cms/courses/')
-  const { data: opts, reload: reloadOpts } = useData<Options>('/cms/options/')
   const [editing, setEditing] = useState<Partial<Course> | null>(null)
   const [status, setStatus] = useUrlState<StatusFilter>('status', 'all')
   const [q, setQ] = useUrlState<string>('q', '')
-  const [depth, setDepth] = useUrlState<'courses' | 'sections' | 'lessons'>('show', 'courses')
+  const [depth, setDepth] = useUrlState<'courses' | 'sections' | 'activities'>('show', 'courses')
   const [reordering, setReordering] = useState(false)
   const term = q.trim().toLowerCase()
   const shown = byStatus(data ?? [], status).filter((c) => !term || `${c.title} ${c.tag} ${c.level}`.toLowerCase().includes(term))
+  const toast = useToast()
+  const [deleting, setDeleting] = useState<number[] | null>(null)
+  useEditorUrl({ base: '/courses', rows: data, current: editing ? editing.id ?? 'new' : null, open: setEditing, openNew: canWrite ? () => setEditing(blank) : undefined })
+  const sel = useSelection(shown.map((c) => c.id))
+  const { publish, busy: publishing } = usePublishRows<number>((id) => `/cms/courses/${id}/`, reload)
+  const liveOf = (ids: number[]) => ids.map((id) => ({ id, live: !!data?.find((x) => x.id === id)?.is_published }))
 
-  // Previous / next in the list as it is filtered and sorted now.
-  const pagerFor = (e: Partial<Course>): Pager | undefined => {
-    const at = e.id ? shown.findIndex((x) => x.id === e.id) : -1
-    return at < 0 ? undefined : { index: at, total: shown.length, onGo: (step) => setEditing(shown[at + step]) }
-  }
 
   return (
     <>
@@ -103,7 +104,7 @@ export default function Courses() {
             onChange={setStatus}
             extra={[
               { label: 'Learners', value: data.reduce((n, c) => n + c.stats.learners, 0), title: 'Learners enrolled, added up across courses' },
-              { label: 'Lessons', value: data.reduce((n, c) => n + c.stats.lessons, 0) },
+              { label: 'Activities', value: data.reduce((n, c) => n + c.stats.activities, 0), title: 'Activities placed in sections, added up across courses' },
             ]}
           />
           <div className="list-toolbar">
@@ -116,26 +117,32 @@ export default function Courses() {
               options={[
                 { value: 'courses', label: 'Courses', title: 'Show the course list only' },
                 { value: 'sections', label: 'Sections', title: 'Show the sections in each course' },
-                { value: 'lessons', label: 'Lessons', title: 'Show every lesson in each section' },
+                { value: 'activities', label: 'Activities', title: 'Show every activity in each section' },
               ]}
             />
           </div>
+          {canWrite ? (
+            <BulkBar count={sel.count} noun={['course', 'courses']} busy={publishing} onClear={sel.clear} onPublish={(v) => publish(liveOf(sel.ids), v).then(sel.clear)} onDelete={() => setDeleting(sel.ids)} />
+          ) : null}
           <div className="card">
             <div className="table-wrap">
               <table className="table">
                 <thead>
                   <tr>
+                    {canWrite ? <SelectAllCell sel={sel} /> : null}
                     <th>Course</th>
-                    <th style={{ textAlign: 'right' }} className="hide-sm">Lessons</th>
+                    <th style={{ textAlign: 'right' }} className="hide-sm">Activities</th>
                     <th style={{ textAlign: 'right' }} className="hide-sm">Learners</th>
                     <th className="hide-sm">Engagement</th>
                     <th>Status</th>
+                    <th className="menu-cell"><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   {shown.map((c) => (
                     <Fragment key={c.id}>
-                    <tr {...openRow(() => setEditing(c))}>
+                    <tr {...openRow(() => setEditing(c))} aria-selected={sel.has(c.id) || undefined}>
+                      {canWrite ? <SelectCell sel={sel} id={c.id} label={c.title} /> : null}
                       <td>
                         <div className="cell-title">
                           {c.cover ? <img src={c.cover} alt="" /> : <span className="thumb"><BookOpen size={16} /></span>}
@@ -145,7 +152,7 @@ export default function Courses() {
                           </div>
                         </div>
                       </td>
-                      <td className="hide-sm num" style={{ textAlign: 'right' }}>{c.stats.lessons}</td>
+                      <td className="hide-sm num" style={{ textAlign: 'right' }}>{c.stats.activities}</td>
                       <td className="hide-sm num" style={{ textAlign: 'right' }}>{c.stats.learners}</td>
                       <td className="hide-sm">
                         <div className="row" style={{ gap: 10 }}>
@@ -154,29 +161,38 @@ export default function Courses() {
                         </div>
                       </td>
                       <td><Status live={c.is_published} /></td>
+                      <RowMenu
+                        label={c.title}
+                        items={[
+                          { label: canWrite ? 'Edit' : 'View', icon: Pencil, onClick: () => setEditing(c) },
+                          ...(canWrite ? [{ label: c.is_published ? 'Unpublish' : 'Publish', icon: c.is_published ? EyeOff : Eye, onClick: () => publish([{ id: c.id, live: c.is_published }], !c.is_published) }] : []),
+                          { label: 'Copy link', icon: Link2, onClick: () => copyLink(`/courses/${c.uid}/edit`, toast) },
+                          ...(canWrite ? ['sep' as const, { label: 'Delete', icon: Trash2, danger: true, onClick: () => setDeleting([c.id]) }] : []),
+                        ]}
+                      />
                     </tr>
                     {depth !== 'courses'
                       ? c.modules.map((m, mi) => (
                           <Fragment key={m.id ?? `m${mi}`}>
                             <tr className="click tree-row" onClick={() => setEditing(c)}>
-                              <td colSpan={5}>
+                              <td colSpan={canWrite ? 7 : 6}>
                                 <div className="tree-cell" style={{ paddingLeft: 24 }}>
                                   <span className="tree-n num">{mi + 1}</span>
                                   <b className="truncate">{m.title || 'Untitled section'}</b>
-                                  <span className="small muted">{plural(m.lessons.length, 'lesson')}</span>
+                                  <span className="small muted">{plural(m.items.length, 'activity', 'activities')}</span>
                                 </div>
                               </td>
                             </tr>
-                            {depth === 'lessons'
-                              ? m.lessons.map((l, li) => {
-                                  const Icon = LESSON_ICON[l.type]
+                            {depth === 'activities'
+                              ? m.items.map((l, li) => {
+                                  const Icon = TYPE_ICON[l.type ?? 'quiz']
                                   return (
                                     <tr key={l.id ?? `l${li}`} className="click tree-row lesson" onClick={() => setEditing(c)}>
-                                      <td colSpan={5}>
+                                      <td colSpan={canWrite ? 7 : 6}>
                                         <div className="tree-cell" style={{ paddingLeft: 56 }}>
                                           <Icon size={15} className="muted" aria-hidden />
-                                          <span className="truncate">{l.title || 'Untitled lesson'}</span>
-                                          {l.meta ? <span className="small muted">{l.meta}</span> : null}
+                                          <span className="truncate">{l.title || 'Untitled activity'}</span>
+                                          {l.is_published === false ? <span className="small muted">Draft</span> : null}
                                         </div>
                                       </td>
                                     </tr>
@@ -195,6 +211,19 @@ export default function Courses() {
           </div>
         </>
       )}
+      {deleting ? (
+        <DeleteDialog
+          kind="course"
+          ids={deleting}
+          noun={['course', 'courses']}
+          path={(id) => `/cms/courses/${id}/`}
+          onClose={() => setDeleting(null)}
+          onDeleted={() => {
+            sel.clear()
+            reload()
+          }}
+        />
+      ) : null}
       {reordering && data ? (
         <CourseReorder
           courses={data}
@@ -207,28 +236,23 @@ export default function Courses() {
       ) : null}
       {editing && !editing.id ? (
         <CourseCreate
-          opts={opts}
           tracks={[...new Set((data ?? []).map((x) => x.tag).filter(Boolean))]}
           onClose={() => setEditing(null)}
           onCreated={(saved) => {
-            // Straight on to the full editor for lessons, cover and the rest.
+            // Straight on to the full editor for activities, cover and the rest.
             setEditing(saved)
             reload()
-            reloadOpts()
           }}
         />
       ) : editing ? (
         <CourseForm
           key={editing.id ?? 'new'}
-          pager={pagerFor(editing)}
           readOnly={!canWrite}
           initial={editing}
-          opts={opts}
           onClose={() => setEditing(null)}
           onSaved={(saved, close) => {
             setEditing(close || !saved ? null : saved)
             reload()
-            reloadOpts()
           }}
         />
       ) : null}
@@ -238,18 +262,15 @@ export default function Courses() {
 
 /**
  * Step one of a new course: just what identifies it.
- * It's created as a draft, then the full editor opens for the cover, lessons and the rest.
+ * It's created as a draft, then the full editor opens for the cover, activities and the rest.
  */
-function CourseCreate({ opts, tracks, onClose, onCreated }: { opts: Options | null; tracks: string[]; onClose: () => void; onCreated: (c: Course) => void }) {
+function CourseCreate({ tracks, onClose, onCreated }: { tracks: string[]; onClose: () => void; onCreated: (c: Course) => void }) {
   const toast = useToast()
-  const [c, setC] = useState({ title: '', tag: '', level: LEVELS[0], hours: '', slug: '' })
-  const [slugEdited, setSlugEdited] = useState(false)
+  const [c, setC] = useState({ title: '', tag: '', level: LEVELS[0], hours: '' })
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  const slug = slugEdited ? c.slug : slugify(c.title)
-  const taken = !!slug && (opts?.courses ?? []).some((x) => x.slug === slug)
   const dirty = !!(c.title || c.tag || c.hours)
-  const blocker = !c.title.trim() ? 'Add a title to continue.' : !c.tag.trim() ? 'Add a track to continue.' : taken ? 'That ID is already used by another course.' : null
+  const blocker = !c.title.trim() ? 'Add a title to continue.' : !c.tag.trim() ? 'Add a track to continue.' : null
 
   const create = async () => {
     if (busy || blocker) return
@@ -259,7 +280,7 @@ function CourseCreate({ opts, tracks, onClose, onCreated }: { opts: Options | nu
       const saved = await api<Course>('/cms/courses/', {
         method: 'POST',
         // Same fields the full editor sends; the cover is added there (it goes up as a file).
-        body: { ...c, slug, outcomes: [], ideas: [], code_file: '', code_lines: [], order: 0, translations: {}, is_published: false, modules: [{ title: 'Section 1', lessons: [] }] },
+        body: { ...c, outcomes: [], ideas: [], code_file: '', code_lines: [], order: 0, translations: {}, is_published: false, modules: [{ title: 'Section 1', items: [] }] },
       })
       toast('Course created as a draft')
       onCreated(saved)
@@ -276,12 +297,12 @@ function CourseCreate({ opts, tracks, onClose, onCreated }: { opts: Options | nu
       dirty={dirty}
       onSave={blocker ? undefined : create}
       error={err ?? (dirty ? blocker : null)}
-      status="Step 1 of 2 · then add the cover and lessons"
+      status="Step 1 of 2 · then add the cover and activities"
       footer={
         <>
           <DrawerCancel />
           <button className="btn" onClick={create} disabled={busy || !!blocker}>
-            {busy ? 'Creating…' : 'Create and add lessons'}
+            {busy ? 'Creating…' : 'Create and add activities'}
           </button>
         </>
       }
@@ -309,17 +330,6 @@ function CourseCreate({ opts, tracks, onClose, onCreated }: { opts: Options | nu
           <Field label="Total time" hint="Optional · e.g. 3h 20m">
             <input className="input" value={c.hours} onChange={(e) => setC({ ...c, hours: e.target.value })} />
           </Field>
-          <Field label="ID" hint="Made from the title · the app links to it and it can't change later">
-            <input
-              className="input mono"
-              value={slug}
-              placeholder="auto"
-              onChange={(e) => {
-                setSlugEdited(true)
-                setC({ ...c, slug: slugify(e.target.value) })
-              }}
-            />
-          </Field>
         </div>
       </FormSection>
     </Drawer>
@@ -328,15 +338,11 @@ function CourseCreate({ opts, tracks, onClose, onCreated }: { opts: Options | nu
 
 function CourseForm({
   initial,
-  opts,
   onClose,
   onSaved,
   readOnly,
-  pager,
 }: {
-  pager?: Pager
   initial: Partial<Course>
-  opts: Options | null
   onClose: () => void
   /** `close` false = "Save" (stay in the editor), true = "Save & close". */
   onSaved: (saved: Course | null, close: boolean) => void
@@ -345,7 +351,7 @@ function CourseForm({
   const toast = useToast()
   const isNew = !initial.id
   const [c, setC] = useState<Partial<Course>>(() => structuredClone(initial))
-  const [tab, setTab] = useState<'details' | 'lessons' | 'about'>('details')
+  const [tab, setTab] = useState<'details' | 'activities' | 'about'>('details')
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(initial.cover ?? null)
   const [removeCover, setRemoveCover] = useState(false)
@@ -354,9 +360,9 @@ function CourseForm({
   const [savedAt, setSavedAt] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  const [confirm, setConfirm] = useState(false)
+  const [saved, setSaved] = useState<Partial<Course>>(() => structuredClone(initial))
   const [folded, setFolded] = useState<Set<string>>(new Set()) // sections closed in the list
-  const [rulesOpen, setRulesOpen] = useState<Set<string>>(new Set()) // sections and lessons whose rules are showing
+  const [rulesOpen, setRulesOpen] = useState<Set<string>>(new Set()) // sections and activities whose rules are showing
   const [dropping, setDropping] = useState<number | null>(null) // section waiting for "delete?" confirmation
   const { data: langs } = useData<Language[]>('/cms/languages/')
   const [lang, setLang] = useState(EN)
@@ -371,15 +377,18 @@ function CourseForm({
   const { data: catalog } = useData<SectionRow[] | { results: SectionRow[] }>(c.id ? `/cms/sections/?not_in_course=${c.id}` : '/cms/sections/')
   const spare = (Array.isArray(catalog) ? catalog : catalog?.results ?? []).filter((s) => !modules.some((m) => m.id === s.id))
   const [picking, setPicking] = useState(false)
-  const setLesson = (mi: number, li: number, patch: Partial<LessonRow>) =>
-    setModules(modules.map((m, i) => (i !== mi ? m : { ...m, lessons: m.lessons.map((l, k) => (k === li ? { ...l, ...patch } : l)) })))
+  // A section's activities are edited in the section editor. Unsaved course changes ask first.
+  const navigate = useNavigate()
+  const [leaving, setLeaving] = useState<string | null>(null)
+  const openSection = (uid: string) => (dirty ? setLeaving(uid) : navigate(`/sections/${uid}/edit`))
+  const total = modules.reduce((n, m) => n + m.items.length, 0)
 
   const save = async (close = false) => {
     if (busy || missing.length) return
     setBusy(true)
     setErr(null)
     const fields = {
-      slug: c.slug || slugify(c.title ?? ''),
+      slug: c.slug || undefined, // the server makes it from the title
       title: c.title,
       tag: c.tag,
       level: c.level,
@@ -392,14 +401,10 @@ function CourseForm({
       is_published: c.is_published,
       order: c.order ?? 0,
       translations: c.translations ?? {},
+      // Each placement sends only what it owns; the activity's own text is edited on the Activities page.
       modules: modules.map((m) => ({
         ...m,
-        lessons: m.lessons.map((l) => ({
-          ...l,
-          video: l.type === 'video' ? l.video || null : null,
-          note: l.type === 'doc' ? l.note || null : null,
-          exercise: l.type === 'activity' ? l.exercise || null : null,
-        })),
+        items: m.items.map(({ id, activity, available_from, required_item, required_min_score }) => ({ id, activity, available_from, required_item, required_min_score })),
       })),
     }
     let body: unknown = { ...fields, remove_cover: removeCover }
@@ -411,8 +416,9 @@ function CourseForm({
     }
     try {
       const saved = await api<Course>(isNew ? '/cms/courses/' : `/cms/courses/${c.id}/`, { method: isNew ? 'POST' : 'PATCH', body })
-      toast(isNew ? 'Course added' : 'Course saved')
+      toast(isNew ? 'Course added' : saved.is_published !== c.is_published ? (c.is_published ? 'Published. Learners can see it now.' : 'Unpublished. Only your team can see it.') : 'Course saved')
       markClean(c)
+      setSaved(structuredClone(c))
       setFile(null)
       setRemoveCover(false)
       setSavedAt(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))
@@ -424,19 +430,19 @@ function CourseForm({
     }
   }
 
-  const remove = async () => {
-    await api(`/cms/courses/${c.id}/`, { method: 'DELETE' })
-    toast('Course deleted')
-    onSaved(null, true)
+  const publish = usePublish(!!c.is_published, (v) => set({ is_published: v }), save)
+  const discard = () => {
+    setC(structuredClone(saved))
+    setFile(null)
+    setRemoveCover(false)
+    setPreview(saved.cover ?? null)
+    setErr(null)
   }
-
-  const courseVideos = (opts?.videos ?? []).filter((v) => !c.slug || v.course__slug === c.slug)
 
   const canSave = !(busy || missing.length > 0)
   return (
     <Drawer
-      pager={pager}
-      aside={<PublishPanel live={!!c.is_published} onChange={(v) => set({ is_published: v })} meta={[{ label: 'ID', value: <span className="mono">{c.slug || 'Made from the title'}</span> }, { label: 'Lessons', value: modules.reduce((n, m) => n + m.lessons.length, 0) }, ...(c.stats ? [{ label: 'Learners', value: c.stats.learners }, { label: 'Reels', value: c.stats.reels }] : [])]} />}
+      live={isNew ? undefined : !!saved.is_published}
       dirty={dirty}
       onSave={canSave ? () => save(false) : undefined}
       readOnly={readOnly}
@@ -444,7 +450,7 @@ function CourseForm({
       onClose={onClose}
       error={err ?? (missing.length ? `Add ${extraLangs.length ? 'the English ' : ''}${missing[0].toLowerCase()}${missing.length > 1 ? ` (and ${missing.length - 1} more)` : ''} to save.` : null)}
       status={savedAt ? `Saved at ${savedAt}` : null}
-      footer={<SaveButtons isNew={isNew} busy={busy} canSave={canSave} onSave={save} onDelete={() => setConfirm(true)} noun="course" />}
+      footer={<SaveButtons isNew={isNew} busy={busy} canSave={canSave} onSave={save} onDiscard={discard} publish={{ live: !!saved.is_published, onChange: publish }} noun="course" />}
     >
       {extraLangs.length ? (
       <div className="row" style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
@@ -464,7 +470,7 @@ function CourseForm({
         onChange={setTab}
         options={[
           { value: 'details', label: 'Details' },
-          { value: 'lessons', label: `Lessons · ${modules.reduce((n, m) => n + m.lessons.length, 0)}` },
+          { value: 'activities', label: `Activities · ${total}` },
           { value: 'about', label: 'About' },
         ]}
       />
@@ -510,7 +516,7 @@ function CourseForm({
             {other ? (
               <input className="input" value={trGet(c, lang, 'title') ?? ''} placeholder={c.title} maxLength={120} onChange={(e) => setC((x) => trSet(x, lang, 'title', e.target.value))} />
             ) : (
-              <input className="input" value={c.title} maxLength={80} onChange={(e) => set({ title: e.target.value, ...(isNew ? { slug: slugify(e.target.value) } : {}) })} />
+              <input className="input" value={c.title} maxLength={80} onChange={(e) => set({ title: e.target.value })} />
             )}
           </Field>
           <div className="grid grid-2">
@@ -531,18 +537,15 @@ function CourseForm({
             <Field label="Total time" hint="e.g. 3h 20m">
               <input className="input" value={c.hours} onChange={(e) => set({ hours: e.target.value })} />
             </Field>
-            <Field label="ID" hint={c.id ? 'Fixed once created · the app links to it' : 'Leave empty to make one from the title'}>
-              <input className="input mono" value={c.slug} readOnly={!!c.id} placeholder={slugify(c.title ?? '') || 'auto'} onChange={(e) => set({ slug: slugify(e.target.value) })} />
-            </Field>
           </div>
         </>
       )}
 
-      {tab === 'lessons' && (
+      {tab === 'activities' && (
         <>
           {!other ? (
             <div className="box">
-              <Field label="How lessons open" hint={c.unlock_mode === 'open' ? 'Every lesson is open from the start. Use the lock on a lesson or section to hold one back.' : 'A learner opens each lesson after finishing the one before it. Use the lock on a lesson or section to add dates or a lesson to finish first.'}>
+              <Field label="How activities open" hint={c.unlock_mode === 'open' ? 'Every activity is open from the start. Use the lock on an activity or section to hold one back.' : 'A learner opens each activity after finishing the one before it. Use the lock on an activity or section to add dates or one to finish first.'}>
                 <Seg
                   value={c.unlock_mode ?? 'in_order'}
                   onChange={(v) => set({ unlock_mode: v })}
@@ -565,7 +568,7 @@ function CourseForm({
                   type="button"
                   className="icon-btn"
                   aria-expanded={!isFolded}
-                  aria-label={`${isFolded ? 'Show' : 'Hide'} the lessons in section ${mi + 1}`}
+                  aria-label={`${isFolded ? 'Show' : 'Hide'} the activities in section ${mi + 1}`}
                   onClick={() => setFolded((f) => { const n = new Set(f); if (n.has(key)) n.delete(key); else n.add(key); return n })}
                 >
                   {isFolded ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
@@ -576,7 +579,7 @@ function CourseForm({
                 ) : (
                   <input className="input grow" value={m.title} placeholder="Section title (English)" onChange={(e) => setModules(modules.map((x, i) => (i === mi ? { ...x, title: e.target.value } : x)))} aria-label="Section title" />
                 )}
-                <span className="small muted" style={{ whiteSpace: 'nowrap' }}>{plural(m.lessons.length, 'lesson')}</span>
+                <span className="small muted" style={{ whiteSpace: 'nowrap' }}>{plural(m.items.length, 'activity', 'activities')}</span>
                 {(m.courses ?? []).filter((x) => x.id !== c.id).length ? (
                   <span className="pill" title={`Also in: ${(m.courses ?? []).filter((x) => x.id !== c.id).map((x) => x.title).join(', ')}. Changes to this section show in every course that uses it.`}>
                     Shared · {(m.courses ?? []).length} courses
@@ -598,7 +601,7 @@ function CourseForm({
                   label="module"
                   onUp={mi ? () => setModules(move(modules, mi, -1)) : undefined}
                   onDown={mi < modules.length - 1 ? () => setModules(move(modules, mi, 1)) : undefined}
-                  onDelete={() => (m.lessons.length ? setDropping(mi) : setModules(modules.filter((_, i) => i !== mi)))}
+                  onDelete={() => (m.items.length ? setDropping(mi) : setModules(modules.filter((_, i) => i !== mi)))}
                 />
               </div>
               {!other && rulesOpen.has(key) ? (
@@ -606,92 +609,44 @@ function CourseForm({
                   <SectionRules section={m} onChange={(p) => setModules(modules.map((x, i) => (i === mi ? { ...x, ...p } : x)))} />
                 </div>
               ) : null}
-              {!isFolded && m.lessons.map((l, li) => {
-                const Icon = TYPE_ICON[l.type]
-                const lessonKey = `${key}-l${l.id ?? `n${li}`}`
-                const chips = ruleChips(l, choices)
-                return (
-                  <Fragment key={l.id ?? `n-${li}`}>
-                  <div className="list-row" style={{ flexWrap: 'wrap' }}>
-                    <Icon size={17} style={{ color: 'var(--muted)', flex: 'none' }} />
-                    <select className="select" style={{ width: 112 }} value={l.type} onChange={(e) => setLesson(mi, li, { type: e.target.value as LessonRow['type'] })} aria-label="Type">
-                      <option value="video">Video</option>
-                      <option value="doc">Notes</option>
-                      <option value="activity">Activity</option>
-                    </select>
-                    {other ? (
-                      <>
-                        <input className="input grow" style={{ minWidth: 160 }} value={trGet(l, lang, 'title') ?? ''} placeholder={l.title} onChange={(e) => setModules(modules.map((x, i) => (i !== mi ? x : { ...x, lessons: x.lessons.map((y, k) => (k === li ? trSet(y, lang, 'title', e.target.value) : y)) })))} aria-label="Lesson title" />
-                        <input className="input" style={{ width: 96 }} value={trGet(l, lang, 'meta') ?? ''} placeholder={l.meta} onChange={(e) => setModules(modules.map((x, i) => (i !== mi ? x : { ...x, lessons: x.lessons.map((y, k) => (k === li ? trSet(y, lang, 'meta', e.target.value) : y)) })))} aria-label="Length" />
-                      </>
-                    ) : (
-                      <>
-                        <input className="input grow" style={{ minWidth: 160 }} value={l.title} placeholder="Lesson title (English)" onChange={(e) => setLesson(mi, li, { title: e.target.value })} aria-label="Lesson title" />
-                        <input className="input" style={{ width: 96 }} value={l.meta} placeholder="6 min" onChange={(e) => setLesson(mi, li, { meta: e.target.value })} aria-label="Length" />
-                      </>
-                    )}
-                    <select
-                      className="select"
-                      style={{ width: 170 }}
-                      aria-label="Opens"
-                      value={(l.type === 'video' ? l.video : l.type === 'doc' ? l.note : l.exercise) ?? ''}
-                      onChange={(e) => setLesson(mi, li, l.type === 'video' ? { video: e.target.value } : l.type === 'doc' ? { note: e.target.value } : { exercise: e.target.value })}
-                    >
-                      <option value="">Opens…</option>
-                      {(l.type === 'video' ? courseVideos : l.type === 'doc' ? opts?.notes ?? [] : opts?.exercises ?? []).map((o) => (
-                        <option key={o.slug} value={o.slug}>
-                          {o.title}
-                        </option>
-                      ))}
-                    </select>
-                    {!other ? (
-                      <button
-                        type="button"
-                        className={`icon-btn${chips.length ? ' on' : ''}`}
-                        aria-pressed={rulesOpen.has(lessonKey)}
-                        aria-label={`Rules for lesson ${li + 1}`}
-                        title={chips.length ? chips.join(' · ') : 'Opening date or a lesson to finish first'}
-                        onClick={() => setRulesOpen((f) => { const n = new Set(f); if (n.has(lessonKey)) n.delete(lessonKey); else n.add(lessonKey); return n })}
-                      >
-                        <Lock size={15} />
-                      </button>
-                    ) : null}
-                    <RowTools
-                      label="lesson"
-                      onUp={li ? () => setModules(modules.map((x, i) => (i === mi ? { ...x, lessons: move(x.lessons, li, -1) } : x))) : undefined}
-                      onDelete={() => setModules(dropReferences(modules.map((x, i) => (i === mi ? { ...x, lessons: x.lessons.filter((_, k) => k !== li) } : x)), l.id ? [l.id] : []))}
-                    />
-                  </div>
-                  {!other && chips.length && !rulesOpen.has(lessonKey) ? (
-                    <div className="row small muted" style={{ gap: 6, flexWrap: 'wrap', marginTop: -4 }}>
-                      {chips.map((t) => (
-                        <span key={t} className="pill">{t}</span>
-                      ))}
-                    </div>
-                  ) : null}
-                  {!other && rulesOpen.has(lessonKey) ? <LessonRules lesson={l} choices={choices} onChange={(p) => setLesson(mi, li, p)} /> : null}
-                  </Fragment>
+              {!isFolded ? (
+                m.items.length ? (
+                  <ol className="stack" style={{ gap: 2, margin: 0, padding: 0, listStyle: 'none' }}>
+                    {m.items.map((l, li) => {
+                      const Icon = TYPE_ICON[l.type ?? 'quiz']
+                      const chips = ruleChips(l, choices)
+                      return (
+                        <li key={l.id ?? `n-${li}`} className="list-row" style={{ flexWrap: 'wrap', paddingLeft: 36 }}>
+                          <Icon size={16} style={{ color: 'var(--muted)', flex: 'none' }} aria-hidden />
+                          <span className="grow truncate">{l.title || 'Untitled activity'}</span>
+                          {chips.length ? <Lock size={13} className="muted" aria-label={chips.join(' · ')} /> : null}
+                          {l.is_published === false ? <span className="pill draft">Draft</span> : null}
+                        </li>
+                      )
+                    })}
+                  </ol>
+                ) : (
+                  <div className="small muted" style={{ paddingLeft: 36 }}>No activities yet.</div>
                 )
-              })}
+              ) : null}
               {!other && !isFolded ? (
-                <button
-                  type="button"
-                  className="btn ghost sm"
-                  style={{ alignSelf: 'flex-start' }}
-                  onClick={() => setModules(modules.map((x, i) => (i === mi ? { ...x, lessons: [...x.lessons, { title: '', type: 'video', meta: '' }] } : x)))}
-                >
-                  <Plus size={15} /> Add lesson
-                </button>
+                m.uid ? (
+                  <button type="button" className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={() => openSection(m.uid as string)}>
+                    <Pencil size={14} /> Edit section and its activities
+                  </button>
+                ) : (
+                  <div className="small muted">Save the course, then edit this section to add its activities.</div>
+                )
               ) : null}
             </div>
             )
           })}
           {other ? (
-            <div className="small muted">Add sections and lessons in English first, then translate them here.</div>
+            <div className="small muted">Translate section titles here. Activity titles are translated on the Activities page.</div>
           ) : (
             <>
             <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-              <button type="button" className="btn outline" onClick={() => setModules([...modules, { title: `Section ${modules.length + 1}`, lessons: [] }])}>
+              <button type="button" className="btn outline" onClick={() => setModules([...modules, { title: `Section ${modules.length + 1}`, items: [] }])}>
                 <Plus size={16} /> New section
               </button>
               <button type="button" className="btn outline" disabled={!spare.length} title={spare.length ? undefined : 'Every section is already in this course'} onClick={() => setPicking((v) => !v)}>
@@ -703,14 +658,14 @@ function CourseForm({
                 {spare.map((s) => (
                   <button key={s.id} type="button" role="option" aria-selected={false} className="row click" style={{ gap: 10, width: '100%', padding: '8px 12px', textAlign: 'left' }} onClick={() => { setModules([...modules, s]); setPicking(false) }}>
                     <b className="grow truncate">{s.title}</b>
-                    <span className="small muted">{plural(s.lesson_count, 'lesson')}{s.courses?.length ? ` · in ${plural(s.courses.length, 'course')}` : ' · not in a course yet'}</span>
+                    <span className="small muted">{plural(s.item_count, 'activity', 'activities')}{s.courses?.length ? ` · in ${plural(s.courses.length, 'course')}` : ' · not in a course yet'}</span>
                   </button>
                 ))}
               </div>
             ) : null}
             </>
           )}
-          {!isNew ? <div className="small muted">Learner progress is kept when you rename or reorder lessons.</div> : null}
+          {!isNew ? <div className="small muted">Learner progress is kept when you rename or reorder activities.</div> : null}
         </>
       )}
 
@@ -744,20 +699,28 @@ function CourseForm({
         </>
       )}
 
+      {leaving ? (
+        <Confirm
+          title="Leave without saving?"
+          text="This course has unsaved changes. Save first to keep them, or leave and lose them."
+          action="Leave"
+          onYes={() => navigate(`/sections/${leaving}/edit`)}
+          onNo={() => setLeaving(null)}
+        />
+      ) : null}
       {dropping !== null && modules[dropping] ? (
         <Confirm
           title={`Take “${modules[dropping].title || `Section ${dropping + 1}`}” out of this course?`}
-          text={`The section and its ${plural(modules[dropping].lessons.length, 'lesson')} stay in Sections, and in any other course that uses them. Only this course stops showing them. This happens when you save.`}
+          text={`The section and its ${plural(modules[dropping].items.length, 'activity', 'activities')} stay in Sections, and in any other course that uses them. Only this course stops showing them. This happens when you save.`}
           action="Take out"
           onYes={() => {
-            const gone = modules[dropping].lessons.flatMap((l) => (l.id ? [l.id] : []))
+            const gone = modules[dropping].items.flatMap((l) => (l.id ? [l.id] : []))
             setModules(dropReferences(modules.filter((_, i) => i !== dropping), gone))
             setDropping(null)
           }}
           onNo={() => setDropping(null)}
         />
       ) : null}
-      {confirm ? <Confirm title="Delete this course?" text="Its lessons, videos and reels are deleted too." onYes={remove} onNo={() => setConfirm(false)} /> : null}
     </Drawer>
   )
 }

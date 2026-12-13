@@ -6,11 +6,7 @@ import re
 import zipfile
 from dataclasses import dataclass
 
-from django.core.files.base import ContentFile
-from django.core.files.storage import default_storage
-from django.db import transaction
 
-from .models import ActivityBundle, new_key
 
 MAX_FILES = 400
 MAX_FILE = 15 * 1024 * 1024
@@ -112,43 +108,3 @@ def from_files(uploads, paths) -> dict[str, bytes]:
             raise BundleError(f"{path} is over {MAX_FILE // 1024 // 1024} MB.")
         out[path] = f.read()
     return out
-
-
-@transaction.atomic
-def publish(exercise, built: Built, user=None) -> ActivityBundle:
-    """Write the files under a fresh key, then point the activity at them and remove the old version."""
-    files = check(built.files)
-    old = ActivityBundle.objects.select_for_update().filter(exercise=exercise).first()
-    key = new_key()
-    written = [default_storage.save(f"bundles/{key}/{path}", ContentFile(data)) for path, data in files.items()]
-    manifest = sorted(({"path": p, "size": len(b)} for p, b in files.items()), key=lambda x: (x["path"] != ENTRY, x["path"]))
-    fields = dict(key=key, source=built.source, files=manifest, size=sum(len(b) for b in files.values()), code=built.code, updated_by=user)
-    try:
-        if old:
-            old_paths = [old.storage_path(f["path"]) for f in old.files]
-            for k, v in fields.items():
-                setattr(old, k, v)
-            old.version += 1
-            old.save()
-            transaction.on_commit(lambda: [default_storage.delete(p) for p in old_paths if default_storage.exists(p)])
-            return old
-        return ActivityBundle.objects.create(exercise=exercise, **fields)
-    except Exception:
-        # The files were written before the database row; don't leave them with nothing pointing to them.
-        for path in written:
-            default_storage.delete(path)
-        raise
-
-
-def read_text(bundle: ActivityBundle, path: str) -> str:
-    with default_storage.open(bundle.storage_path(path)) as f:
-        return f.read().decode("utf-8", "replace")
-
-
-def zip_of(bundle: ActivityBundle) -> bytes:
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        for f in bundle.files:
-            with default_storage.open(bundle.storage_path(f["path"])) as src:
-                z.writestr(f["path"], src.read())
-    return buf.getvalue()

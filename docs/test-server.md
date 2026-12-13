@@ -1,6 +1,6 @@
 # Test server
 
-Put the backend, the CMS and the certificate portal on your own server, then build the Android app against it to test on real phones.
+Put the backend, and the CMS on your own server, then build the Android app against it to test on real phones.
 
 **Everything runs on one Linux server with Docker:**
 
@@ -9,7 +9,7 @@ Put the backend, the CMS and the certificate portal on your own server, then bui
 | `api` | Django API (gunicorn), the image in `backend/Dockerfile` |
 | `db` | Postgres 16 |
 | `redis` | Shared rate limits and lockouts |
-| `web` | Caddy: automatic HTTPS, the CMS, the certificate portal and uploaded files |
+| `web` | Caddy: automatic HTTPS, the CMS and uploaded files |
 
 The server runs in **staging** mode (`DJANGO_ENV=staging`). It has production's security: HTTPS only, Postgres, a hidden admin path, separate signing keys, and codes never returned by the API. Two things differ:
 
@@ -47,7 +47,6 @@ At the end it prints the addresses:
 ```
 App API (use in the app build):  https://203-0-113-7.sslip.io
 CMS:                             https://203-0-113-7.sslip.io
-Certificate check:               https://verify.203-0-113-7.sslip.io
 Django admin:                    https://203-0-113-7.sslip.io/team-xxxxxxxx/
 ```
 
@@ -74,7 +73,7 @@ How it works:
 
 | Who | Number | Code |
 | --- | --- | --- |
-| Demo learner, with progress, a cohort and a certificate | 90000 00001 | `123456` |
+| Demo learner, with progress and a cohort | 90000 00001 | `123456` |
 | Store review account | 90000 00002 | any 6 digits |
 
 Codes are 6 digits on a server; on your laptop they are 4. To let real phone numbers sign in, add MSG91 or Message Central keys to `deploy/.env` (see `backend/.env.example`) and run `./deploy.sh` again.

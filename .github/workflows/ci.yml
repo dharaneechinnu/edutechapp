@@ -1,5 +1,5 @@
 # Checks every push to main and every pull request with the same commands as CLAUDE.md:
-# backend tests and the missing-migration check, then the CMS, certificate portal and
+# backend tests and the missing-migration check, then the CMS and
 # student app checks from the table there.
 name: CI
 
@@ -45,8 +45,6 @@ jobs:
         include:
           - app: cms
             check: npm run build && npm run lint
-          - app: portal
-            check: npm run build
           - app: mobile-app
             check: npm run typecheck && npm run lint
     defaults:
