@@ -8,6 +8,105 @@
         "value": "sfmono-regular",
         "createdAt": "2026-12-03T12:59:08.947Z",
         "reason": "Claude triage: .mono is the system monospace stack for code and slugs in CMS fields; the app's own tokens use monospace for code (font.mono)"
+      },
+      {
+        "rule": "overused-font",
+        "value": "*",
+        "files": [
+          "backend/media/bundles/aggqSY8PQ9w9gJv3/fonts.css"
+        ],
+        "createdAt": "2026-12-12T18:59:09.012Z",
+        "reason": "Claude: uploaded third-party bundle in runtime media storage, not project UI"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "backend/media/bundles/aggqSY8PQ9w9gJv3/fonts.css"
+        ],
+        "createdAt": "2026-12-12T18:59:09.172Z",
+        "reason": "Claude: uploaded third-party bundle in runtime media storage, not project UI"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "backend/media/bundles/g-mxZaYvkf-H_qoT/style.css"
+        ],
+        "createdAt": "2026-12-12T18:59:27.848Z",
+        "reason": "Claude: user's uploaded rag bundle in runtime media storage, not project UI"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "backend/media/bundles/g-mxZaYvkf-H_qoT/style.css"
+        ],
+        "createdAt": "2026-12-12T18:59:27.981Z",
+        "reason": "Claude: user's uploaded rag bundle in runtime media storage, not project UI"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "backend/media/bundles/g-mxZaYvkf-H_qoT/index.html"
+        ],
+        "createdAt": "2026-12-12T18:59:35.970Z",
+        "reason": "Claude: user's uploaded rag bundle in runtime media storage, not project UI"
+      },
+      {
+        "rule": "hard-offset-shadow",
+        "value": "*",
+        "files": [
+          "backend/media/bundles/g-mxZaYvkf-H_qoT/index.html"
+        ],
+        "createdAt": "2026-12-12T18:59:36.108Z",
+        "reason": "Claude: user's uploaded rag bundle in runtime media storage, not project UI"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "backend/media/bundles/CP2eUJyUNyP6cUMv/style.css"
+        ],
+        "createdAt": "2026-12-13T05:02:40.041Z",
+        "reason": "Claude: uploaded third-party bundle in runtime media storage (gitignored), not project UI"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "backend/media/bundles/CP2eUJyUNyP6cUMv/style.css"
+        ],
+        "createdAt": "2026-12-13T05:02:40.168Z",
+        "reason": "Claude: uploaded third-party bundle in runtime media storage (gitignored), not project UI"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "backend/media/bundles/CP2eUJyUNyP6cUMv/index.html"
+        ],
+        "createdAt": "2026-12-13T05:02:40.338Z",
+        "reason": "Claude: uploaded third-party bundle in runtime media storage (gitignored), not project UI"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "backend/media/bundles/CP2eUJyUNyP6cUMv/index.html"
+        ],
+        "createdAt": "2026-12-13T05:02:40.493Z",
+        "reason": "Claude: uploaded third-party bundle in runtime media storage (gitignored), not project UI"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "docs/plans/cms-structure/index.html"
+        ],
+        "createdAt": "2026-12-13T05:17:19.988Z",
+        "reason": "Claude: Mukta Malar is DESIGN.md's declared typeface; detector misreads the quoted family stack"
       }
     ]
   }

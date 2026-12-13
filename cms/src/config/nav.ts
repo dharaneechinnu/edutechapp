@@ -1,5 +1,4 @@
 import {
-  Award,
   Bell,
   BookOpen,
   Bot,
@@ -27,12 +26,11 @@ export const NAV: { group: string; items: NavItem[] }[] = [
   {
     group: 'Content',
     items: [
-      { to: '/courses', label: 'Courses', icon: BookOpen, area: 'content', desc: 'Courses, their modules and lessons, in every language.' },
-      { to: '/sections', label: 'Sections', icon: Layers, area: 'content', desc: 'Sections group lessons. One section can be used in many courses.' },
+      { to: '/courses', label: 'Courses', icon: BookOpen, area: 'content', desc: 'Courses and their sections, in every language.' },
+      { to: '/sections', label: 'Sections', icon: Layers, area: 'content', desc: 'Sections group activities. One section can be used in many courses.' },
       { to: '/reels', label: 'Reels', icon: Film, area: 'content', desc: 'Short videos in the Reels feed.' },
-      { to: '/activities', label: 'Activities', icon: Zap, area: 'content', desc: 'Videos, activities and notes. Make each once, use it in any section.' },
+      { to: '/activities', label: 'Activities', icon: Zap, area: 'content', desc: 'Videos, quizzes, notes and custom games. Make each once, use it in any section.' },
       { to: '/bundles', label: 'Bundles', icon: Package, area: 'content', desc: 'Reusable activity templates (custom bundles). Upload once, use for any topic.' },
-      { to: '/certificates', label: 'Certificates', icon: Award, area: 'content', desc: 'Certificate designs and the certificates learners have earned.' },
     ],
   },
   {

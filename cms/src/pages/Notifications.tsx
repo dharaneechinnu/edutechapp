@@ -1,13 +1,18 @@
-import { Award, Bell, Code, Film, Flame, PlayCircle, Plus } from 'lucide-react'
+import { Award, Bell, Code, Eye, EyeOff, Film, Flame, Link2, Pencil, PlayCircle, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { api, type Notice } from '../api/client'
-import { Confirm, Drawer, DrawerCancel, Empty, Field, Spinner, Status, Switch } from '../components/ui'
-import { useDirty } from '../hooks/useDirty'
-import { openRow } from '../lib/utils'
+import { Drawer, Empty, Field, SaveButtons, Spinner, Status, StatusTiles } from '../components/ui'
+import { BulkBar, DeleteDialog, RowMenu, SelectAllCell, SelectCell } from '../components/list'
+import { useEditorUrl, usePublishRows, useSelection } from '../hooks/useListActions'
+import { usePublish } from '../hooks/usePublish'
+import { useDirtyState } from '../hooks/useDirty'
+import { useUrlState } from '../hooks/useUrlState'
+import { byStatus, copyLink, openRow, type StatusFilter } from '../lib/utils'
 import { useToast } from '../lib/toast'
 import { useCan } from '../session/useSession'
 import { useData } from '../hooks/useData'
 import { PageTitle } from '../components/Layout'
+import { NoticePreview } from '../components/NoticePreview'
 
 const ICONS = { code: Code, flame: Flame, reel: Film, play: PlayCircle, badge: Award }
 const LINKS = [
@@ -23,17 +28,29 @@ export default function Notifications() {
   const canWrite = useCan('content', true)
   const { data, error, reload } = useData<Notice[]>('/cms/notifications/')
   const [editing, setEditing] = useState<Partial<Notice> | null>(null)
+  const [status, setStatus] = useUrlState<StatusFilter>('status', 'all')
+  const toast = useToast()
+  const [deleting, setDeleting] = useState<number[] | null>(null)
+  const shown = byStatus(data ?? [], status)
+  const sel = useSelection(shown.map((n) => n.id))
+  const { publish, busy: publishing } = usePublishRows<number>((id) => `/cms/notifications/${id}/`, reload)
+  const liveOf = (ids: number[]) => ids.map((id) => ({ id, live: !!data?.find((x) => x.id === id)?.is_published }))
+  useEditorUrl({ base: '/notifications', rows: data, current: editing ? editing.id ?? 'new' : null, open: setEditing, openNew: canWrite ? () => setEditing({ title: '', sub: '', icon: 'play', link: '/home', is_published: false }) : undefined })
 
   return (
     <>
       <div className="page-head">
         <PageTitle>Notifications</PageTitle>
         {canWrite ? (
-        <button className="btn" onClick={() => setEditing({ title: '', sub: '', icon: 'play', link: '/home', is_published: true })}>
+        <button className="btn" onClick={() => setEditing({ title: '', sub: '', icon: 'play', link: '/home', is_published: false })}>
           <Plus size={17} /> New notification
         </button>
         ) : null}
       </div>
+      {data && data.length ? <StatusTiles items={data} value={status} onChange={setStatus} /> : null}
+      {canWrite ? (
+        <BulkBar count={sel.count} noun={['notification', 'notifications']} busy={publishing} onClear={sel.clear} onPublish={(v) => publish(liveOf(sel.ids), v).then(sel.clear)} onDelete={() => setDeleting(sel.ids)} />
+      ) : null}
       <div className="card">
         {error ? <div className="error-box">{error}</div> : !data ? <Spinner /> : data.length === 0 ? (
           <Empty icon={<Bell size={30} />} title="Nothing sent yet" />
@@ -42,16 +59,19 @@ export default function Notifications() {
             <table className="table">
               <thead>
                 <tr>
+                  {canWrite ? <SelectAllCell sel={sel} /> : null}
                   <th>Message</th>
                   <th style={{ textAlign: 'right' }}>Opened</th>
                   <th>Status</th>
+                  <th className="menu-cell"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
-                {data.map((n) => {
+                {shown.map((n) => {
                   const Icon = ICONS[n.icon as keyof typeof ICONS] ?? Bell
                   return (
-                    <tr key={n.id} {...openRow(() => setEditing(n))}>
+                    <tr key={n.id} {...openRow(() => setEditing(n))} aria-selected={sel.has(n.id) || undefined}>
+                      {canWrite ? <SelectCell sel={sel} id={n.id} label={n.title} /> : null}
                       <td>
                         <div className="row">
                           <div className="thumb" style={{ width: 38, height: 38 }}>
@@ -71,6 +91,15 @@ export default function Notifications() {
                       <td>
                         <Status live={n.is_published} />
                       </td>
+                      <RowMenu
+                      label={n.title}
+                      items={[
+                        { label: canWrite ? 'Edit' : 'View', icon: Pencil, onClick: () => setEditing(n) },
+                        ...(canWrite ? [{ label: n.is_published ? 'Unpublish' : 'Publish', icon: n.is_published ? EyeOff : Eye, onClick: () => publish([{ id: n.id, live: n.is_published }], !n.is_published) },] : []),
+                        { label: 'Copy link', icon: Link2, onClick: () => copyLink(`/notifications/${n.uid}/edit`, toast) },
+                        ...(canWrite ? ['sep' as const, { label: 'Delete', icon: Trash2, danger: true, onClick: () => setDeleting([n.id]) }] : []),
+                      ]}
+                    />
                     </tr>
                   )
                 })}
@@ -79,28 +108,45 @@ export default function Notifications() {
           </div>
         )}
       </div>
-      {editing ? <NoticeForm readOnly={!canWrite} initial={editing} onClose={() => setEditing(null)} onSaved={() => (setEditing(null), reload())} /> : null}
+      {deleting ? (
+        <DeleteDialog
+          kind="notification"
+          ids={deleting}
+          noun={['notification', 'notifications']}
+          path={(id) => `/cms/notifications/${id}/`}
+          onClose={() => setDeleting(null)}
+          onDeleted={() => {
+            sel.clear()
+            reload()
+          }}
+        />
+      ) : null}
+      {editing ? <NoticeForm key={editing.id ?? 'new'} readOnly={!canWrite} initial={editing} onClose={() => setEditing(null)} onSaved={(next) => (setEditing(next), reload())} /> : null}
     </>
   )
 }
 
-function NoticeForm({ initial, onClose, onSaved, readOnly }: { initial: Partial<Notice>; onClose: () => void; onSaved: () => void; readOnly?: boolean }) {
+function NoticeForm({ initial, onClose, onSaved, readOnly }: { initial: Partial<Notice>; onClose: () => void; onSaved: (next: Notice | null) => void; readOnly?: boolean }) {
   const toast = useToast()
   const isNew = !initial.id
   const [n, setN] = useState(initial)
-  const dirty = useDirty(n)
+  const { dirty, markClean } = useDirtyState(n)
+  const [saved, setSaved] = useState<Partial<Notice>>(() => structuredClone(initial))
+  const [savedAt, setSavedAt] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  const [confirm, setConfirm] = useState(false)
   const set = (p: Partial<Notice>) => setN((x) => ({ ...x, ...p }))
 
-  const save = async () => {
+  const save = async (close = false) => {
     setBusy(true)
     setErr(null)
     try {
-      await api(isNew ? '/cms/notifications/' : `/cms/notifications/${n.id}/`, { method: isNew ? 'POST' : 'PATCH', body: n })
-      toast(isNew ? 'Notification sent' : 'Saved')
-      onSaved()
+      const out = await api<Notice>(isNew ? '/cms/notifications/' : `/cms/notifications/${n.id}/`, { method: isNew ? 'POST' : 'PATCH', body: n })
+      toast(n.is_published && !saved.is_published ? 'Sent. Learners see it in their inbox now.' : !n.is_published && saved.is_published ? 'Hidden from learners' : isNew ? 'Saved as a draft' : 'Saved')
+      markClean(n)
+      setSaved(structuredClone(n))
+      setSavedAt(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))
+      onSaved(close || !out ? null : out)
     } catch (e) {
       setErr((e as Error).message)
     } finally {
@@ -109,31 +155,23 @@ function NoticeForm({ initial, onClose, onSaved, readOnly }: { initial: Partial<
   }
 
   const canSave = !(busy || !n.title?.trim())
+  const publish = usePublish(!!n.is_published, (x) => set({ is_published: x }), save)
+  const discard = () => {
+    setN(structuredClone(saved))
+    setErr(null)
+  }
   return (
     <Drawer
       dirty={dirty}
-      onSave={canSave ? save : undefined}
+      onSave={canSave ? () => save(false) : undefined}
+      live={isNew ? undefined : !!saved.is_published}
+      status={savedAt ? `Saved at ${savedAt}` : isNew ? 'Saved as a draft until you send it' : null}
       readOnly={readOnly}
       title={isNew ? 'New notification' : 'Notification'}
       onClose={onClose}
-      footer={
-        <>
-          {!isNew ? (
-            <button className="btn outline" style={{ marginRight: 'auto', color: 'var(--danger)' }} onClick={() => setConfirm(true)}>
-              Delete
-            </button>
-          ) : null}
-          <DrawerCancel />
-          <button className="btn" onClick={save} disabled={!canSave}>
-            {busy ? 'Saving…' : isNew ? 'Send' : 'Save'}
-          </button>
-        </>
-      }
+      aside={<NoticePreview n={n} opens={LINKS.find((l) => l.value === n.link)?.label ?? n.link ?? 'Home'} />}
+      footer={<SaveButtons isNew={isNew} busy={busy} canSave={canSave} onSave={save} onDiscard={discard} publish={{ live: !!saved.is_published, onChange: publish, labels: ['Send', 'Hide'] }} noun="notification" />}
     >
-      <div className="row" style={{ justifyContent: 'space-between' }}>
-        <span style={{ fontWeight: 600 }}>Show in app</span>
-        <Switch checked={!!n.is_published} onChange={(x) => set({ is_published: x })} label="Show in app" />
-      </div>
       <Field label="Title">
         <input className="input" maxLength={80} value={n.title} onChange={(e) => set({ title: e.target.value })} placeholder="New reel: Binary search" />
       </Field>
@@ -170,17 +208,6 @@ function NoticeForm({ initial, onClose, onSaved, readOnly }: { initial: Partial<
         </select>
       </Field>
       {err ? <div className="error-box">{err}</div> : null}
-      {confirm ? (
-        <Confirm
-          title="Delete this notification?"
-          onNo={() => setConfirm(false)}
-          onYes={async () => {
-            await api(`/cms/notifications/${n.id}/`, { method: 'DELETE' })
-            toast('Deleted')
-            onSaved()
-          }}
-        />
-      ) : null}
     </Drawer>
   )
 }

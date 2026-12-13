@@ -39,3 +39,12 @@ export type StatusFilter = 'all' | 'live' | 'draft'
 export function byStatus<T extends { is_published?: boolean }>(items: T[], f: StatusFilter): T[] {
   return f === 'all' ? items : items.filter((x) => (f === 'live' ? x.is_published : !x.is_published))
 }
+
+/** Copy a link to a CMS page, saying whether it worked. */
+export function copyLink(path: string, toast: (msg: string, kind?: 'ok' | 'err') => void) {
+  const url = `${window.location.origin}${path}`
+  navigator.clipboard?.writeText(url).then(
+    () => toast('Link copied'),
+    () => toast('Couldn’t copy the link', 'err'),
+  )
+}

@@ -85,7 +85,7 @@ export function CustomSection({
         </Field>
         {list && !list.length ? (
           <div className="box warn small">
-            The catalog is empty. <Link to="/bundles">Upload a bundle or make one with AI</Link> first.
+            The catalog is empty. <Link to="/bundles">Upload a bundle</Link> first.
           </div>
         ) : null}
         {bundle && m ? (
@@ -149,6 +149,7 @@ export function CustomSection({
             </FormSection>
           </div>
           <LmsPreview
+            title={bundle?.name}
             url={bundle?.url ?? null}
             bundleText={bundle?.text}
             activityText={usingSample ? { ...(m.sampleData?.text ?? {}) } : value.text}

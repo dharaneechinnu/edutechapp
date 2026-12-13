@@ -8,7 +8,6 @@ import { ToastProvider } from './components/ui'
 import Activities from './pages/Activities'
 import Bundles from './pages/Bundles'
 import AiMentor from './pages/AiMentor'
-import Certificates from './pages/Certificates'
 import Cohorts from './pages/Cohorts'
 import Comments from './pages/Comments'
 import Courses from './pages/Courses'
@@ -41,20 +40,19 @@ createRoot(document.getElementById('root')!).render(
             }
           >
             <Route index element={<Dashboard />} />
-            <Route path="courses" element={<Courses />} />
-            <Route path="reels" element={<Reels />} />
-            <Route path="activities" element={<Activities />} />
-            <Route path="bundles" element={<Bundles />} />
-            <Route path="certificates" element={<Certificates />} />
+            <Route path="courses/*" element={<Courses />} />
+            <Route path="reels/*" element={<Reels />} />
+            <Route path="activities/*" element={<Activities />} />
+            <Route path="bundles/*" element={<Bundles />} />
             <Route path="ai-mentor" element={<AiMentor />} />
-            <Route path="cohorts" element={<Cohorts />} />
-            <Route path="sections" element={<Sections />} />
-            <Route path="videos" element={<Navigate to="/activities?kind=videos" replace />} />
-            <Route path="notes" element={<Navigate to="/activities?kind=notes" replace />} />
+            <Route path="cohorts/*" element={<Cohorts />} />
+            <Route path="sections/*" element={<Sections />} />
+            <Route path="videos" element={<Navigate to="/activities?type=video" replace />} />
+            <Route path="notes" element={<Navigate to="/activities?type=notes" replace />} />
             <Route path="comments" element={<Comments />} />
             <Route path="learners" element={<Guard area="learners"><Learners /></Guard>} />
-            <Route path="notifications" element={<Notifications />} />
-            <Route path="messages" element={<Messages />} />
+            <Route path="notifications/*" element={<Notifications />} />
+            <Route path="messages/*" element={<Messages />} />
             <Route path="flags" element={<Guard area="settings"><Flags /></Guard>} />
             <Route path="security" element={<Guard area="settings"><Security /></Guard>} />
             <Route path="team" element={<Guard area="team"><Team /></Guard>} />

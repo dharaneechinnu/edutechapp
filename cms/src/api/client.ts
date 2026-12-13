@@ -28,7 +28,9 @@ export class ApiError extends Error {
   status: number
   data: unknown
   constructor(status: number, data: unknown) {
-    super(friendly(status, errorText(data), (data as { error_id?: string } | null)?.error_id))
+    const body = data as { error_id?: string; code?: string } | null
+    // The server's schema guard says exactly what to do (run the migrations), so show that instead of the generic 503 line.
+    super(body?.code === 'migrations_pending' ? errorText(data) : friendly(status, errorText(data), body?.error_id))
     this.status = status
     this.data = data
   }
@@ -117,25 +119,28 @@ export async function login(username: string, password: string) {
 
 // ---------- types ----------
 
-export type Stats = { lessons: number; reels: number; likes: number; shares: number; comments: number; learners: number }
+export type Stats = { activities: number; reels: number; likes: number; shares: number; comments: number; learners: number }
 
 /** Other-language text: { ta: { title: '…' } }. English stays in the main fields. */
 export type Tr<T> = Record<string, Partial<T>>
 
-export type LessonRow = {
+export type ActivityType = 'video' | 'notes' | 'quiz' | 'custom'
+
+/** One activity placed in a section, with its unlock rules. Title, type and live state come from the activity. */
+export type SectionItem = {
   id?: number
-  title: string
-  type: 'video' | 'doc' | 'activity'
-  meta: string
-  video?: string | null
-  note?: string | null
-  exercise?: string | null
+  uid?: string
+  /** The activity's id. */
+  activity: number
+  title?: string
+  type?: ActivityType
+  slug?: string
+  is_published?: boolean
   /** Closed until this date and time. */
   available_from?: string | null
-  /** Id of a lesson in the same course to finish first, and the percent to reach on it. */
-  required_lesson?: number | null
+  /** Id of another placement in the same course to finish first, and the percent to reach on it. */
+  required_item?: number | null
   required_min_score?: number | null
-  translations?: Tr<{ title: string; meta: string }>
 }
 /** A section. One section can sit in several courses; `courses` says which. */
 export type ModuleRow = {
@@ -143,16 +148,18 @@ export type ModuleRow = {
   uid?: string
   title: string
   available_from?: string | null
-  lessons: LessonRow[]
+  items: SectionItem[]
   translations?: Tr<{ title: string }>
   courses?: { id: number; slug: string; title: string }[]
 }
 
 /** A section on the Sections page. */
-export type SectionRow = ModuleRow & { id: number; uid: string; lesson_count: number; updated: string; created_by_name: string | null; updated_by_name: string | null }
+export type SectionRow = ModuleRow & { id: number; uid: string; item_count: number; updated: string; created_by_name: string | null; updated_by_name: string | null }
 
 export type Course = {
   id: number
+  /** Permanent id, used in CMS addresses (/courses/<uid>/edit). */
+  uid: string
   slug: string
   title: string
   tag: string
@@ -176,6 +183,7 @@ export type Course = {
 
 export type Reel = {
   id: number
+  uid: string
   slug: string
   course: string
   course_title: string
@@ -196,24 +204,37 @@ export type Reel = {
 
 export type Question = { kind: 'mcq' | 'fill' | 'tf'; prompt: string; code: string[]; before: string; after: string; options: string[]; answer: number; why: string }
 
-export type Exercise = {
+export type NoteSection = { heading: string; text?: string; highlight?: string; code?: string[] }
+export type VideoPart = { duration: string; video_url: string }
+export type NotePart = { kind: string; read_time: string; tint: string; sections: NoteSection[]; takeaway: string; ai: string[] }
+
+/** Any activity: a video, notes, a quiz or a custom bundle game. Made once, placed in any section. */
+export type Activity = {
   id: number
+  uid: string
   slug: string
   title: string
-  type: 'quiz' | 'code' | 'cards' | 'web' | 'custom'
+  type: ActivityType
   meta: string
   xp: number
   course: string | null
+  course_title?: string | null
   is_published: boolean
   order: number
+  /** Videos only. */
+  video: VideoPart | null
+  /** Notes only. */
+  note: NotePart | null
+  /** Quizzes only. */
   questions: Question[]
-  stats: { attempts: number; learners: number; avg_score: number | null }
-  /** Interactive activities only: the uploaded web files. */
-  bundle?: BundleInfo | null
-  /** When it was last saved; sent back so a stale copy can't overwrite someone else's save. */
-  updated?: string
   /** Custom bundle activities only: the catalog bundle it runs, plus its own text and payload. */
   custom?: CustomData | null
+  stats: { attempts: number; learners: number; avg_score: number | null; views: number; completed: number; reads: number }
+  /** How many sections use it. */
+  sections: number
+  /** When it was last saved; sent back so a stale copy can't overwrite someone else's save. */
+  updated?: string
+  translations?: Tr<{ title: string; video_url: string }>
 }
 
 /** {language: {key: value}} */
@@ -238,6 +259,7 @@ export type BundleManifest = {
 /** A reusable activity template in the bundle catalog (manifest.json + web files). */
 export type CustomBundle = {
   id: number
+  uid: string
   name: string
   description: string
   manifest_id: string
@@ -258,7 +280,6 @@ export type CustomBundle = {
 export type CheckItem = { code: string; message: string }
 export type BundleCheck = { valid: boolean; errors: CheckItem[]; warnings: CheckItem[]; info: CheckItem[]; manifest: BundleManifest | null; existing?: { id: number; name: string; version: string } | null }
 
-export type BundleInfo = { url: string; version: number; source: 'upload' | 'code'; files: number; paths: string[]; size: number; updated: string }
 
 /** Download a file the API sends (e.g. a bundle .zip) with the signed-in token. */
 export async function apiDownload(path: string, filename: string) {
@@ -294,9 +315,7 @@ export type Learner = {
   attempts: number
 }
 
-export type Video = { id: number; slug: string; course: string; course_title: string; title: string; duration: string; video_url: string; is_published: boolean; order: number; views: number; completed: number }
-export type Note = { id: number; slug: string; course: string | null; title: string; kind: string; meta: string; read_time: string; tint: string; sections: { heading: string; text?: string; highlight?: string; code?: string[] }[]; takeaway: string; ai: string[]; is_published: boolean; order: number; reads: number }
-export type Notice = { id: number; title: string; sub: string; icon: string; link: string; is_published: boolean; created: string; reads: number }
+export type Notice = { id: number; uid: string; title: string; sub: string; icon: string; link: string; is_published: boolean; created: string; reads: number }
 
 export type Page<T> = { count: number; next: string | null; previous: string | null; results: T[] }
 
@@ -310,10 +329,8 @@ export type Dashboard = {
 }
 
 export type Options = {
-  courses: { slug: string; title: string }[]
-  videos: { slug: string; title: string; course__slug: string }[]
-  notes: { slug: string; title: string }[]
-  exercises: { slug: string; title: string }[]
+  courses: { id: number; slug: string; title: string }[]
+  activities: { id: number; slug: string; title: string; type: ActivityType; is_published: boolean; course__slug: string | null }[]
 }
 
 export type Language = { id: number; code: string; name: string; native_name: string; is_active: boolean; order: number; default: boolean }
@@ -380,6 +397,7 @@ export type MessageText = { title: string; body: string; button_label: string; d
 
 export type InAppMessage = MessageText & {
   id: number
+  uid: string
   name: string
   style: 'popup' | 'banner' | 'page'
   trigger: 'app_open' | 'screen' | 'lesson_done' | 'course_done' | 'practice_done' | 'streak'
@@ -403,57 +421,6 @@ export type InAppMessage = MessageText & {
   updated: string
 }
 
-// ---------- certificates ----------
-
-export type CertField = { key: 'name' | 'course' | 'date' | 'code' | 'hours' | 'verify'; x: number; y: number; size: number; color: string; align: 'left' | 'center' | 'right'; font: 'sans' | 'serif'; bold: boolean }
-export type CertDesign = { id: number; name: string; background: string; width: number; height: number; layout: CertField[]; courses: string[]; updated: string }
-export type CertStatus = 'awaiting_project' | 'pending' | 'issued' | 'rejected' | 'revoked'
-export type CertRule = {
-  id: number
-  course: string
-  course_title: string
-  design: number
-  design_name: string
-  mode: 'auto' | 'manual'
-  requires_project: boolean
-  project_brief: string
-  is_active: boolean
-  stats: Record<CertStatus, number> & { finished_without: number }
-}
-export type CertItem = {
-  id: number
-  code: string
-  status: CertStatus
-  learner: { name: string; phone: string }
-  course: string
-  course_name: string
-  mode: 'auto' | 'manual' | null
-  learner_name: string
-  project_url: string
-  project_note: string
-  review_note: string
-  completed_at: string
-  submitted_at: string | null
-  issued_at: string | null
-  image: string | null
-  pdf: string | null
-  verify_url: string | null
-}
-
-/** POST that returns an image (e.g. a certificate preview) as an object URL. */
-export async function apiImage(path: string, body: unknown): Promise<string> {
-  const t = auth.get()
-  const res = await fetch(`${BASE}/api${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...(t ? { Authorization: `Bearer ${t.access}` } : {}) },
-    body: JSON.stringify(body),
-  })
-  if (!res.ok) {
-    const j = await res.json().catch(() => ({}))
-    throw new Error(j.detail || j.layout?.[0] || 'Preview failed')
-  }
-  return URL.createObjectURL(await res.blob())
-}
 
 // ---------- AI ----------
 
@@ -498,6 +465,7 @@ export type CohortSession = { id: number; title: string; description: string; st
 export type CohortPost = { id: number; text: string; pinned: boolean; created: string }
 export type Cohort = {
   id: number
+  uid: string
   name: string
   course: string
   course_title: string

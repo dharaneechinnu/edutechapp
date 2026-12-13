@@ -1,19 +1,22 @@
-import { Copy, Layers, Plus } from 'lucide-react'
+import { Layers, Link2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { api, type SectionRow } from '../api/client'
-import { Confirm, Drawer, DrawerCancel, Empty, Field, FormSection, SearchBox, Spinner } from '../components/ui'
+import { api, type Options, type SectionRow } from '../api/client'
+import { SectionItems } from '../components/SectionItems'
+import { SectionRules } from '../components/LessonRules'
+import { Drawer, Empty, Field, FormSection, SaveButtons, SearchBox, Spinner } from '../components/ui'
+import { BulkBar, DeleteDialog, RowMenu, SelectAllCell, SelectCell } from '../components/list'
+import { useEditorUrl, useSelection } from '../hooks/useListActions'
 import { PageTitle } from '../components/Layout'
 import { useData } from '../hooks/useData'
 import { useDirtyState } from '../hooks/useDirty'
 import { useUrlState } from '../hooks/useUrlState'
-import { openRow, plural } from '../lib/utils'
+import { copyLink, openRow } from '../lib/utils'
 import { useToast } from '../lib/toast'
 import { useCan } from '../session/useSession'
 
 /**
- * The catalog of sections. A section is a titled group of lessons; any number of courses can use it.
- * Lessons are written in the course editor (or here once a section is in a course), so this page is for
- * finding a section, naming it, seeing where it is used and removing it when nothing uses it.
+ * The catalog of sections. A section is a titled group of activities; any number of courses can use it.
+ * Here staff name a section, pick the courses that use it and put its activities in order.
  */
 export default function Sections() {
   const canWrite = useCan('content', true)
@@ -22,6 +25,10 @@ export default function Sections() {
   const { data, error, reload } = useData<SectionRow[] | { results: SectionRow[] }>(`/cms/sections/?${new URLSearchParams({ ...(q ? { q } : {}), ...(use === 'unused' ? { unused: '1' } : {}) })}`)
   const rows = (Array.isArray(data) ? data : data?.results ?? []).filter((s) => use !== 'used' || (s.courses?.length ?? 0) > 0)
   const [editing, setEditing] = useState<Partial<SectionRow> | null>(null)
+  const toast = useToast()
+  const [deleting, setDeleting] = useState<number[] | null>(null)
+  const sel = useSelection(rows.map((s) => s.id))
+  useEditorUrl({ base: '/sections', rows: data ? rows : null, current: editing ? editing.id ?? 'new' : null, open: setEditing, openNew: canWrite ? () => setEditing({ title: '' }) : undefined })
 
   return (
     <>
@@ -41,6 +48,7 @@ export default function Sections() {
           <option value="unused">Not in any course</option>
         </select>
       </div>
+      {canWrite ? <BulkBar count={sel.count} noun={['section', 'sections']} onClear={sel.clear} onDelete={() => setDeleting(sel.ids)} /> : null}
       <div className="card">
         {error ? <div className="error-box">{error}</div> : !data ? <Spinner /> : rows.length === 0 ? (
           <Empty icon={<Layers size={30} />} title={q || use !== 'all' ? 'No sections match' : 'No sections yet'} />
@@ -49,17 +57,20 @@ export default function Sections() {
             <table className="table">
               <thead>
                 <tr>
+                  {canWrite ? <SelectAllCell sel={sel} /> : null}
                   <th>Section</th>
-                  <th style={{ textAlign: 'right' }}>Lessons</th>
+                  <th style={{ textAlign: 'right' }}>Activities</th>
                   <th>Used in</th>
                   <th className="hide-sm">Last changed</th>
+                  <th className="menu-cell"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((s) => (
-                  <tr key={s.id} {...openRow(() => setEditing(s))}>
+                  <tr key={s.id} {...openRow(() => setEditing(s))} aria-selected={sel.has(s.id) || undefined}>
+                    {canWrite ? <SelectCell sel={sel} id={s.id} label={s.title} /> : null}
                     <td><b className="truncate">{s.title}</b></td>
-                    <td className="num" style={{ textAlign: 'right' }}>{s.lesson_count}</td>
+                    <td className="num" style={{ textAlign: 'right' }}>{s.item_count}</td>
                     <td>
                       {s.courses?.length ? (
                         <span className="small">{s.courses.slice(0, 2).map((c) => c.title).join(', ')}{s.courses.length > 2 ? ` +${s.courses.length - 2}` : ''}</span>
@@ -68,6 +79,14 @@ export default function Sections() {
                       )}
                     </td>
                     <td className="hide-sm small muted">{s.updated_by_name ?? '—'}</td>
+                    <RowMenu
+                      label={s.title}
+                      items={[
+                        { label: canWrite ? 'Edit' : 'View', icon: Pencil, onClick: () => setEditing(s) },
+                        { label: 'Copy link', icon: Link2, onClick: () => copyLink(`/sections/${s.uid}/edit`, toast) },
+                        ...(canWrite ? ['sep' as const, { label: 'Delete', icon: Trash2, danger: true, onClick: () => setDeleting([s.id]) }] : []),
+                      ]}
+                    />
                   </tr>
                 ))}
               </tbody>
@@ -75,14 +94,27 @@ export default function Sections() {
           </div>
         )}
       </div>
+      {deleting ? (
+        <DeleteDialog
+          kind="section"
+          ids={deleting}
+          noun={['section', 'sections']}
+          path={(id) => `/cms/sections/${id}/`}
+          onClose={() => setDeleting(null)}
+          onDeleted={() => {
+            sel.clear()
+            reload()
+          }}
+        />
+      ) : null}
       {editing ? (
         <SectionForm
           key={editing.id ?? 'new'}
           initial={editing}
           readOnly={!canWrite}
           onClose={() => setEditing(null)}
-          onSaved={() => {
-            setEditing(null)
+          onSaved={(next) => {
+            setEditing(next)
             reload()
           }}
         />
@@ -91,100 +123,98 @@ export default function Sections() {
   )
 }
 
-function SectionForm({ initial, readOnly, onClose, onSaved }: { initial: Partial<SectionRow>; readOnly: boolean; onClose: () => void; onSaved: () => void }) {
+function SectionForm({ initial, readOnly, onClose, onSaved }: { initial: Partial<SectionRow>; readOnly: boolean; onClose: () => void; onSaved: (next: SectionRow | null) => void }) {
   const toast = useToast()
   const isNew = !initial.id
-  const [title, setTitle] = useState(initial.title ?? '')
-  const { dirty } = useDirtyState(title)
+  const { data: opts } = useData<Options>('/cms/options/')
+  const start = () => ({
+    title: initial.title ?? '',
+    available_from: initial.available_from ?? null,
+    items: structuredClone(initial.items ?? []),
+    course_ids: (initial.courses ?? []).map((c) => c.id),
+  })
+  const [f, setF] = useState(start)
+  const { dirty, markClean } = useDirtyState(f)
+  const [saved, setSaved] = useState(start)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  const [confirm, setConfirm] = useState(false)
-  const used = initial.courses ?? []
-  const blocker = !title.trim() ? 'Add a title to continue.' : null
+  const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }))
+  const blocker = !f.title.trim() ? 'Add a title to save.' : null
+  const choices = f.items.filter((l) => l.id).map((l) => ({ id: l.id as number, label: l.title || 'Untitled' }))
+  const courses = opts?.courses ?? []
+  const dropped = (initial.courses ?? []).filter((c) => !f.course_ids.includes(c.id))
 
-  const save = async () => {
+  const save = async (close = false) => {
     if (busy || blocker) return
     setBusy(true)
     setErr(null)
     try {
-      await api(isNew ? '/cms/sections/' : `/cms/sections/${initial.id}/`, {
+      const out = await api<SectionRow>(isNew ? '/cms/sections/' : `/cms/sections/${initial.id}/`, {
         method: isNew ? 'POST' : 'PATCH',
-        body: isNew ? { title: title.trim() } : { title: title.trim(), updated: initial.updated },
+        body: {
+          title: f.title.trim(),
+          available_from: f.available_from,
+          course_ids: f.course_ids,
+          // Each placement sends only what it owns; the activity itself is edited on the Activities page.
+          items: f.items.map(({ id, activity, available_from, required_item, required_min_score }) => ({ id, activity, available_from, required_item, required_min_score })),
+          ...(isNew ? {} : { updated: initial.updated }),
+        },
       })
       toast(isNew ? 'Section created' : 'Section saved')
-      onSaved()
+      markClean(f)
+      setSaved(structuredClone(f))
+      onSaved(close || !out ? null : out)
     } catch (e) {
       setErr((e as Error).message)
-      setBusy(false)
-    }
-  }
-
-  const remove = async () => {
-    setConfirm(false)
-    setBusy(true)
-    try {
-      await api(`/cms/sections/${initial.id}/`, { method: 'DELETE' })
-      toast('Section deleted')
-      onSaved()
-    } catch (e) {
-      setErr((e as Error).message)
+    } finally {
       setBusy(false)
     }
   }
 
   return (
     <Drawer
-      title={isNew ? 'New section' : initial.title || 'Section'}
+      title={isNew ? 'New section' : f.title || 'Section'}
       onClose={onClose}
       readOnly={readOnly}
       dirty={dirty}
-      onSave={blocker ? undefined : save}
+      onSave={blocker ? undefined : () => save(false)}
       error={err ?? (dirty ? blocker : null)}
-      footer={
-        <>
-          <DrawerCancel />
-          {!isNew && !readOnly ? (
-            <button className="btn danger" onClick={() => setConfirm(true)} disabled={busy || used.length > 0} title={used.length ? 'Take it out of its courses first' : undefined}>
-              Delete
-            </button>
-          ) : null}
-          {!readOnly ? (
-            <button className="btn" onClick={save} disabled={busy || !!blocker}>
-              {busy ? 'Saving…' : isNew ? 'Create section' : 'Save'}
-            </button>
-          ) : null}
-        </>
-      }
+      footer={<SaveButtons isNew={isNew} busy={busy} canSave={!busy && !blocker} onSave={save} onDiscard={() => setF(structuredClone(saved))} noun="section" />}
     >
-      <FormSection title="Section" desc="A group of lessons. Add it to as many courses as you like; a change shows in all of them.">
+      <FormSection title="Section" desc="A titled group of activities, e.g. “Fractions” or “Loops”.">
         <Field label="Title">
-          <input className="input" value={title} maxLength={120} disabled={readOnly} onChange={(e) => setTitle(e.target.value)} />
+          <input className="input" value={f.title} maxLength={120} placeholder="e.g. Introduction to fractions" disabled={readOnly} onChange={(e) => set({ title: e.target.value })} />
         </Field>
-        {initial.uid ? (
-          <Field label="Permanent ID" hint="Never changes, even if the title does. Use it to refer to this section.">
-            <div className="row" style={{ gap: 8 }}>
-              <span className="mono small truncate">{initial.uid}</span>
-              <button type="button" className="icon-btn" aria-label="Copy the ID" onClick={() => navigator.clipboard?.writeText(initial.uid ?? '').then(() => toast('ID copied'))}>
-                <Copy size={14} />
-              </button>
-            </div>
-          </Field>
+        <SectionRules section={{ title: f.title, items: f.items, available_from: f.available_from }} onChange={(p) => set({ available_from: p.available_from ?? null })} disabled={readOnly} />
+      </FormSection>
+
+      <FormSection title={`Courses · ${f.course_ids.length}`} desc="Tick every course that should show this section. It is added at the end of a course; reorder it from the course. A change here shows in all of them.">
+        {!courses.length ? <Spinner /> : (
+          <div className="stack" style={{ gap: 4 }} role="group" aria-label="Courses that use this section">
+            {courses.map((c) => (
+              <label key={c.id} className="list-row click" style={{ gap: 10 }}>
+                <input
+                  type="checkbox"
+                  checked={f.course_ids.includes(c.id)}
+                  disabled={readOnly}
+                  onChange={(e) => set({ course_ids: e.target.checked ? [...f.course_ids, c.id] : f.course_ids.filter((x) => x !== c.id) })}
+                />
+                <span className="grow">{c.title}</span>
+              </label>
+            ))}
+          </div>
+        )}
+        {dropped.length ? (
+          <div className="box warn small">
+            Saving takes it out of {dropped.map((c) => `“${c.title}”`).join(', ')}. Learners there stop seeing these activities; their progress is kept if you add it back.
+          </div>
         ) : null}
       </FormSection>
-      {!isNew ? (
-        <FormSection title="Where it is used" desc={`${plural(initial.lesson_count ?? 0, 'lesson')}. Edit the lessons from the course that uses this section.`}>
-          {used.length ? (
-            <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
-              {used.map((c) => (
-                <li key={c.id}>{c.title}</li>
-              ))}
-            </ul>
-          ) : (
-            <div className="small muted">No course uses it yet. Open a course and choose “Use an existing section”.</div>
-          )}
-        </FormSection>
-      ) : null}
-      {confirm ? <Confirm title={`Delete “${initial.title}”?`} text="Its lessons are deleted with it. No course uses it, so no learner is affected." onYes={remove} onNo={() => setConfirm(false)} /> : null}
+
+      <FormSection title={`Activities · ${f.items.length}`} desc="In the order learners meet them. Use the lock to add an opening date or an activity to finish first.">
+        <SectionItems items={f.items} onChange={(items) => set({ items })} library={opts?.activities ?? []} choices={choices} readOnly={readOnly} />
+      </FormSection>
+
     </Drawer>
   )
 }

@@ -22,7 +22,7 @@ const KIND_LABEL: Record<AIKind, string> = {
 }
 // Only Claude's current IDs are listed; other providers rename models often, so type the ID from their docs.
 const MODEL_HINTS: Partial<Record<AIKind, string[]>> = { anthropic: ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'] }
-const SCREEN_LABEL: Record<string, string> = { home: 'Home', library: 'Library', settings: 'Settings', course: 'Course', note: 'Notes', player: 'Video player', search: 'Search', streak: 'Streak', notifications: 'Notifications', certificates: 'Certificates' }
+const SCREEN_LABEL: Record<string, string> = { home: 'Home', library: 'Library', settings: 'Settings', course: 'Course', note: 'Notes', player: 'Video player', search: 'Search', streak: 'Streak', notifications: 'Notifications' }
 
 type Tab = 'mentor' | 'providers' | 'usage'
 

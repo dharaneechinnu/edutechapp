@@ -10,16 +10,9 @@ type Check = { area: Area; to: string; label: string; hint: string; count: () =>
 const drafts = (path: string) => () => api<{ is_published?: boolean }[]>(path).then((xs) => xs.filter((x) => !x.is_published).length)
 
 const CHECKS: Check[] = [
-  {
-    area: 'content',
-    to: '/certificates',
-    label: 'Certificates to review',
-    hint: 'Learners finished a course and are waiting for you to release their certificate.',
-    count: () => api<{ count: number }>('/cms/certificates/?status=pending&page_size=1').then((p) => p.count),
-  },
   { area: 'content', to: '/courses', label: 'Draft courses', hint: 'Not in the app yet. Open one and turn on Show in app when it is ready.', count: drafts('/cms/courses/') },
   { area: 'content', to: '/reels', label: 'Draft reels', hint: 'Hidden from the Reels feed until they are published.', count: drafts('/cms/reels/') },
-  { area: 'content', to: '/activities', label: 'Draft activities', hint: 'Practice that learners cannot see yet.', count: drafts('/cms/exercises/') },
+  { area: 'content', to: '/activities', label: 'Draft activities', hint: 'Practice that learners cannot see yet.', count: drafts('/cms/activities/') },
 ]
 
 /**

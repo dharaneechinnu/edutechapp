@@ -1,12 +1,15 @@
-import { CalendarPlus, Copy, ExternalLink, Pin, Plus, RefreshCw, Trash2, UserPlus, UsersRound } from 'lucide-react'
+import { CalendarPlus, Copy, ExternalLink, Eye, EyeOff, Link2, Pencil, Pin, Plus, RefreshCw, Trash2, UserPlus, UsersRound } from 'lucide-react'
 import { useState } from 'react'
 import { api, type Cohort, type CohortMemberRow, type CohortPost, type CohortSession, type Options } from '../api/client'
-import { Confirm, Drawer, DrawerCancel, Empty, Field, Seg, Spinner, Switch } from '../components/ui'
-import { fmtDate, openRow, plural } from '../lib/utils'
+import { Confirm, Drawer, DrawerCancel, Empty, Field, SaveButtons, Seg, Spinner } from '../components/ui'
+import { BulkBar, DeleteDialog, RowMenu, SelectAllCell, SelectCell } from '../components/list'
+import { useEditorUrl, usePublishRows, useSelection } from '../hooks/useListActions'
+import { copyLink, fmtDate, openRow, plural } from '../lib/utils'
 import { useToast } from '../lib/toast'
 import { useCan } from '../session/useSession'
 import { useData } from '../hooks/useData'
-import { useDirty } from '../hooks/useDirty'
+import { usePublish } from '../hooks/usePublish'
+import { useDirtyState } from '../hooks/useDirty'
 import { PageTitle } from '../components/Layout'
 
 const PHASE: Record<Cohort['phase'], [string, string]> = { upcoming: ['Upcoming', 'blue'], running: ['Running', 'live'], finished: ['Finished', 'draft'] }
@@ -25,6 +28,13 @@ export default function Cohorts() {
   const { data: opts } = useData<Options>('/cms/options/')
   const [editing, setEditing] = useState<Partial<Cohort> | null>(null)
   const open = editing?.id ? data?.find((c) => c.id === editing.id) ?? editing : editing
+  const toast = useToast()
+  const [deleting, setDeleting] = useState<number[] | null>(null)
+  const sel = useSelection((data ?? []).map((c) => c.id))
+  const { publish: show, busy: showing } = usePublishRows<number>((id) => `/cms/cohorts/${id}/`, reload, 'is_active')
+  const visOf = (ids: number[]) => ids.map((id) => ({ id, live: !!data?.find((x) => x.id === id)?.is_active }))
+  const WORDS: [string, string] = ['Shown to learners', 'Hidden from learners']
+  useEditorUrl({ base: '/cohorts', rows: data, current: editing ? editing.id ?? 'new' : null, open: setEditing, openNew: canWrite ? () => setEditing({ name: '', course: opts?.courses[0]?.slug, starts_on: plusDays(7), ends_on: plusDays(63), capacity: 0, join_mode: 'code', is_active: true, description: '', mentor_name: '', community_url: '' }) : undefined })
 
   return (
     <>
@@ -36,6 +46,16 @@ export default function Cohorts() {
           </button>
         ) : null}
       </div>
+      {canWrite ? (
+        <BulkBar count={sel.count} noun={['cohort', 'cohorts']} busy={showing} onClear={sel.clear} onDelete={() => setDeleting(sel.ids)}>
+          <button type="button" className="btn outline sm" disabled={showing} onClick={() => show(visOf(sel.ids), true, WORDS).then(sel.clear)}>
+            <Eye size={14} /> Show
+          </button>
+          <button type="button" className="btn outline sm" disabled={showing} onClick={() => show(visOf(sel.ids), false, WORDS).then(sel.clear)}>
+            <EyeOff size={14} /> Hide
+          </button>
+        </BulkBar>
+      ) : null}
       <div className="card">
         {error ? <div className="error-box">{error}</div> : !data ? <Spinner /> : data.length === 0 ? (
           <Empty icon={<UsersRound size={30} />} title="No cohorts yet" />
@@ -44,16 +64,19 @@ export default function Cohorts() {
             <table className="table">
               <thead>
                 <tr>
+                  {canWrite ? <SelectAllCell sel={sel} /> : null}
                   <th>Cohort</th>
                   <th className="hide-sm">Dates</th>
                   <th style={{ textAlign: 'right' }}>Learners</th>
                   <th className="hide-sm">Join code</th>
                   <th>Status</th>
+                  <th className="menu-cell"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
                 {data.map((c) => (
-                  <tr key={c.id} {...openRow(() => setEditing(c))}>
+                  <tr key={c.id} {...openRow(() => setEditing(c))} aria-selected={sel.has(c.id) || undefined}>
+                    {canWrite ? <SelectCell sel={sel} id={c.id} label={c.name} /> : null}
                     <td>
                       <div style={{ fontWeight: 600 }}>{c.name}</div>
                       <div className="small muted">
@@ -73,6 +96,16 @@ export default function Cohorts() {
                     <td>
                       <span className={`pill ${c.is_active ? PHASE[c.phase][1] : 'draft'}`}>{c.is_active ? PHASE[c.phase][0] : 'Hidden'}</span>
                     </td>
+                    <RowMenu
+                      label={c.name}
+                      items={[
+                        { label: canWrite ? 'Edit' : 'View', icon: Pencil, onClick: () => setEditing(c) },
+                        ...(canWrite ? [{ label: c.is_active ? 'Hide from learners' : 'Show to learners', icon: c.is_active ? EyeOff : Eye, onClick: () => show([{ id: c.id, live: c.is_active }], !c.is_active, WORDS) }] : []),
+                        ...(c.join_mode === 'code' && c.join_code ? [{ label: 'Copy join code', icon: Copy, onClick: () => navigator.clipboard?.writeText(c.join_code).then(() => toast('Join code copied')) }] : []),
+                        { label: 'Copy link', icon: Link2, onClick: () => copyLink(`/cohorts/${c.uid}/edit`, toast) },
+                        ...(canWrite ? ['sep' as const, { label: 'Delete', icon: Trash2, danger: true, onClick: () => setDeleting([c.id]) }] : []),
+                      ]}
+                    />
                   </tr>
                 ))}
               </tbody>
@@ -80,6 +113,19 @@ export default function Cohorts() {
           </div>
         )}
       </div>
+      {deleting ? (
+        <DeleteDialog
+          kind="cohort"
+          ids={deleting}
+          noun={['cohort', 'cohorts']}
+          path={(id) => `/cms/cohorts/${id}/`}
+          onClose={() => setDeleting(null)}
+          onDeleted={() => {
+            sel.clear()
+            reload()
+          }}
+        />
+      ) : null}
       {open ? <CohortEditor key={open.id ?? 'new'} initial={open} courses={opts?.courses ?? []} readOnly={!canWrite} onClose={() => setEditing(null)} onSaved={(c) => (reload(), c ? setEditing(c) : setEditing(null))} reload={reload} /> : null}
     </>
   )
@@ -93,19 +139,23 @@ function CohortEditor({ initial, courses, readOnly, onClose, onSaved, reload }: 
   const [tab, setTab] = useState<Tab>('details')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  const [confirm, setConfirm] = useState(false)
   const details = { name: c.name, course: c.course, description: c.description, starts_on: c.starts_on, ends_on: c.ends_on, capacity: c.capacity, join_mode: c.join_mode, mentor_name: c.mentor_name, community_url: c.community_url, is_active: c.is_active }
-  const dirty = useDirty(details)
+  const { dirty, markClean } = useDirtyState(details)
+  const [saved, setSaved] = useState<Partial<Cohort>>(() => structuredClone(initial))
+  const [savedAt, setSavedAt] = useState<string | null>(null)
   const set = (p: Partial<Cohort>) => setC((x) => ({ ...x, ...p }))
   const isNew = !c.id
 
-  const save = async () => {
+  const save = async (close = false) => {
     setBusy(true)
     setErr(null)
     try {
-      const saved = await api<Cohort>(isNew ? '/cms/cohorts/' : `/cms/cohorts/${c.id}/`, { method: isNew ? 'POST' : 'PATCH', body: details })
-      toast(isNew ? 'Cohort created. Share the join code with learners.' : 'Cohort saved')
-      onSaved(isNew ? saved : undefined)
+      const out = await api<Cohort>(isNew ? '/cms/cohorts/' : `/cms/cohorts/${c.id}/`, { method: isNew ? 'POST' : 'PATCH', body: details })
+      toast(isNew ? 'Cohort created. Share the join code with learners.' : c.is_active !== saved.is_active ? (c.is_active ? 'Shown to learners' : 'Hidden from learners. Members stay in it.') : 'Cohort saved')
+      markClean(details)
+      setSaved(structuredClone(c))
+      setSavedAt(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))
+      onSaved(close ? undefined : out)
     } catch (e) {
       setErr((e as Error).message)
     } finally {
@@ -114,26 +164,23 @@ function CohortEditor({ initial, courses, readOnly, onClose, onSaved, reload }: 
   }
 
   const canSave = !busy && !!c.name?.trim() && !!c.course && !!c.starts_on && !!c.ends_on
+  const showIt = usePublish(!!c.is_active, (x) => set({ is_active: x }), save)
+  const discard = () => {
+    setC((x) => ({ ...x, ...Object.fromEntries(Object.keys(details).map((k) => [k, saved[k as keyof Cohort]])) }))
+    setErr(null)
+  }
   return (
     <Drawer
       readOnly={readOnly}
       dirty={tab === 'details' && dirty}
-      onSave={tab === 'details' && canSave ? save : undefined}
+      onSave={tab === 'details' && canSave ? () => save(false) : undefined}
       title={isNew ? 'New cohort' : c.name}
+      live={isNew ? undefined : !!saved.is_active}
+      status={savedAt ? `Saved at ${savedAt}` : null}
       onClose={onClose}
       footer={
         tab === 'details' ? (
-          <>
-            {!isNew ? (
-              <button className="btn outline" style={{ marginRight: 'auto', color: 'var(--danger)' }} onClick={() => setConfirm(true)}>
-                Delete
-              </button>
-            ) : null}
-            <DrawerCancel />
-            <button className="btn" onClick={save} disabled={!canSave}>
-              {busy ? 'Saving…' : isNew ? 'Create cohort' : 'Save'}
-            </button>
-          </>
+          <SaveButtons isNew={isNew} busy={busy} canSave={canSave} onSave={save} onDiscard={discard} publish={{ live: !!saved.is_active, onChange: showIt, labels: ['Show to learners', 'Hide'] }} noun="cohort" />
         ) : (
           <DrawerCancel label="Close" />
         )
@@ -155,13 +202,11 @@ function CohortEditor({ initial, courses, readOnly, onClose, onSaved, reload }: 
       {tab === 'details' ? (
         <>
           {!isNew ? <JoinCode cohort={c as Cohort} readOnly={readOnly} onChange={(code) => (set({ join_code: code }), reload())} /> : null}
-          <div className="row" style={{ justifyContent: 'space-between' }}>
-            <div>
-              <div style={{ fontWeight: 600 }}>Visible to learners</div>
-              <div className="small muted">Off hides it in the app; members stay in it.</div>
+          {!isNew ? (
+            <div className={`state-note ${saved.is_active ? 'on' : ''}`}>
+              {saved.is_active ? 'Learners can see this cohort in the app.' : 'Hidden in the app. Members stay in it. Use Show to learners in the bar below.'}
             </div>
-            <Switch checked={!!c.is_active} onChange={(v) => set({ is_active: v })} label="Visible to learners" />
-          </div>
+          ) : null}
           <div className="grid grid-2">
             <Field label="Name">
               <input className="input" maxLength={80} value={c.name ?? ''} placeholder="C++ & DSA · January batch" onChange={(e) => set({ name: e.target.value })} />
@@ -209,18 +254,6 @@ function CohortEditor({ initial, courses, readOnly, onClose, onSaved, reload }: 
       ) : (
         <Updates cohort={c as Cohort} readOnly={readOnly} onChange={(posts) => (set({ posts }), reload())} />
       )}
-      {confirm ? (
-        <Confirm
-          title="Delete this cohort?"
-          text="Its schedule, updates and member list are deleted. Learners keep their course progress."
-          onNo={() => setConfirm(false)}
-          onYes={async () => {
-            await api(`/cms/cohorts/${c.id}/`, { method: 'DELETE' })
-            toast('Cohort deleted')
-            onSaved()
-          }}
-        />
-      ) : null}
     </Drawer>
   )
 }
