@@ -58,8 +58,8 @@ Then show the user: the PR link, the review verdict, the checks and any known is
 
 ## Stage 10: Merge (only after GATE 2)
 1. Re-check the PR is mergeable: `gh api repos/dharaneechinnu/edutechapp/pulls/<n>`: `mergeable` is true, there are no failing check runs (`.../commits/<sha>/check-runs`), and the head SHA is the one reviewed.
-2. `gh api -X PUT repos/dharaneechinnu/edutechapp/pulls/<n>/merge -f merge_method=squash`
-3. If the merge is refused (branch protection, conflicts), report why; don't force it or bypass protection.
+2. Turn on squash auto-merge: `gh pr merge <n> --auto --squash`. The repo allows squash merges only and `main` requires the 4 CI checks (`Backend tests`, `cms checks`, `portal checks`, `mobile-app checks`), so GitHub squash-merges into `main` as soon as CI is green (straight away if it already is).
+3. If CI fails, send the failure to `curiomate-builder`, push the fix and let auto-merge finish. If the merge is refused (conflicts, protection), report why; don't force it or bypass protection.
 4. Update the artifact's status line to "Merged" and give the user a final 3-line summary: what shipped, the flag to turn it on, follow-ups.
 
 ## Rules for the whole run
