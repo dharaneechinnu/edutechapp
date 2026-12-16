@@ -146,7 +146,7 @@ class Rules(TestCase):
     def test_shared_cases(self):
         for case in CASES:
             with self.subTest(case["name"]):
-                got = next_steps(case["links"], case["surface"], done=set(case.get("done", [])), hidden=set(case.get("hidden", [])))
+                got = next_steps(case["links"], case["surface"], done=set(case.get("done", [])), hidden=set(case.get("hidden", [])), preferred=set(case.get("preferred", [])))
                 self.assertEqual([l["target"] for l in got], case["expect"])
 
 

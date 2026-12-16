@@ -292,11 +292,13 @@ class AttemptView(APIView):
         if len(d["answers"]) != len(questions):
             return Response({"answers": [f"Send one answer for each of the {len(questions)} questions."]}, status=status.HTTP_400_BAD_REQUEST)
         total = len(questions)
-        score = sum(1 for q, a in zip(questions, d["answers"]) if a == q.answer)
+        wrong = [i for i, (q, a) in enumerate(zip(questions, d["answers"])) if a != q.answer]
+        score = total - len(wrong)
+        wrong_topics = sorted({questions[i].topic_id for i in wrong if questions[i].topic_id})
         # XP only for beating your own best on this set, so repeating a set can't farm XP.
         best = Attempt.objects.filter(user=request.user, exercise=ex).aggregate(m=Max("xp_earned"))["m"] or 0
         earned = max(0, round(ex.xp * score / total) - best)
-        Attempt.objects.create(user=request.user, exercise=ex, score=score, total=total, seconds=d["seconds"], xp_earned=earned)
+        Attempt.objects.create(user=request.user, exercise=ex, score=score, total=total, seconds=d["seconds"], xp_earned=earned, wrong=wrong, wrong_topics=wrong_topics)
         for lesson in ex.placements.select_related("module"):
             complete(request.user, lesson)
         request.user.mark_active(earned)

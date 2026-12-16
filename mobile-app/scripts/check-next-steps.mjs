@@ -6,7 +6,7 @@ import { nextSteps } from '../src/store/nextStepRules.ts';
 const { cases } = JSON.parse(readFileSync(new URL('../../backend/learning/fixtures/next_steps_cases.json', import.meta.url), 'utf8'));
 let failed = 0;
 for (const c of cases) {
-  const got = nextSteps(c.links, c.surface, new Set(c.done ?? []), new Set(c.hidden ?? [])).map((l) => l.target);
+  const got = nextSteps(c.links, c.surface, new Set(c.done ?? []), new Set(c.hidden ?? []), undefined, new Set(c.preferred ?? [])).map((l) => l.target);
   const ok = JSON.stringify(got) === JSON.stringify(c.expect);
   if (!ok) failed++;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${c.name}${ok ? '' : `\n     expected ${JSON.stringify(c.expect)}, got ${JSON.stringify(got)}`}`);

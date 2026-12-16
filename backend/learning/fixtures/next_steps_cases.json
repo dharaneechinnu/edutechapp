@@ -68,6 +68,28 @@
         {"target": "activity:y", "relation": "next", "order": 0}
       ],
       "expect": ["activity:x", "activity:y"]
+    },
+    {
+      "name": "after a missed quiz, items on the missed topic come first",
+      "surface": "quiz_fail",
+      "links": [
+        {"target": "activity:a", "relation": "practice", "order": 0},
+        {"target": "activity:b", "relation": "alternative", "order": 1},
+        {"target": "reel:c", "relation": "alternative", "order": 2}
+      ],
+      "preferred": ["reel:c"],
+      "expect": ["reel:c", "activity:a", "activity:b"]
+    },
+    {
+      "name": "a done item stays last even when it is on the missed topic",
+      "surface": "quiz_fail",
+      "links": [
+        {"target": "activity:a", "relation": "practice", "order": 0},
+        {"target": "activity:b", "relation": "alternative", "order": 1}
+      ],
+      "preferred": ["activity:b"],
+      "done": ["activity:b"],
+      "expect": ["activity:a", "activity:b"]
     }
   ]
 }

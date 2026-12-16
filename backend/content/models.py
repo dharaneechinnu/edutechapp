@@ -210,6 +210,8 @@ class Question(models.Model):
     options = models.JSONField(default=list)
     answer = models.PositiveSmallIntegerField(default=0)
     why = models.CharField(max_length=200, blank=True)
+    # What the question checks, so a miss can point to an item on the same topic (connected learning, phase 4).
+    topic = models.ForeignKey("learning.Topic", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     order = models.PositiveIntegerField(default=0)
 
     class Meta:

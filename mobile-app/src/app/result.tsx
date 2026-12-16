@@ -25,6 +25,8 @@ export default function Result() {
   const r = real ?? EMPTY;
   const set = exerciseById(r.setId || 'cpp');
   const pct = r.score / r.total;
+  // Topics of the questions missed just now (set per question in the CMS), so suggestions can start there.
+  const missed = r.answers ? [...new Set(set.questions.filter((q, i) => q.topic && r.answers![i] !== undefined && r.answers![i] !== q.answer).map((q) => q.topic as string))] : [];
   // Interactive activities give their XP for finishing, the first time.
   const earned = r.web ? (set.status === 'Done' ? 0 : set.xp) : Math.round(set.xp * pct);
   const applied = useRef(false);
@@ -89,7 +91,7 @@ export default function Result() {
       </Card>
 
       {/* After a pass (or a finished activity): what's next. After a low score: another way to learn it. */}
-      <NextSteps source={`activity:${set.id}`} surface={r.web || pct >= 0.5 ? 'quiz_pass' : 'quiz_fail'} replace style={{ marginTop: 24 }} />
+      <NextSteps source={`activity:${set.id}`} surface={r.web || pct >= 0.5 ? 'quiz_pass' : 'quiz_fail'} topics={missed} replace style={{ marginTop: 24 }} />
 
       <Row gap={10} style={{ marginTop: 24 }}>
         <Button label="Retry" variant="outline" icon="rotate-ccw" style={{ flex: 1 }} onPress={() => router.replace(`/exercise/${set.id}`)} />

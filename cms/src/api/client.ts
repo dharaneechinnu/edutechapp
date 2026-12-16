@@ -211,7 +211,7 @@ export type Reel = {
   stats: { likes: number; shares: number; comments: number; saves: number; answers: number; correct: number; views: number; completed: number }
 }
 
-export type Question = { kind: 'mcq' | 'fill' | 'tf'; prompt: string; code: string[]; before: string; after: string; options: string[]; answer: number; why: string }
+export type Question = { kind: 'mcq' | 'fill' | 'tf'; prompt: string; code: string[]; before: string; after: string; options: string[]; answer: number; why: string; /** A topic id from Subjects & tags, for suggestions after a miss. */ topic?: number | null }
 
 export type NoteSection = { heading: string; text?: string; highlight?: string; code?: string[] }
 export type VideoPart = { duration: string; video_url: string }
@@ -555,4 +555,17 @@ export type SuggestionRow = {
   id: number; kind: SuggestionKind; target: LinkEnd | null; status: 'pending' | 'accepted' | 'edited' | 'rejected' | 'failed'
   payload: Record<string, unknown>; edited_payload: Record<string, unknown> | null; result: Record<string, unknown>
   source: 'cms' | 'mcp'; provider: string; error: string; requested_by: string; decided_by: string; created: string; decided_at: string | null
+}
+
+export type InsightLink = { id: number; source: LinkEnd; target: LinkEnd; relation: LinkRelation; shown: number; opened: number; completed: number; ctr: number | null }
+export type ConnectedInsights = {
+  days: number
+  /** A cohort is chosen: "shown" still counts every learner, so there is no open rate. */
+  shown_all: boolean
+  totals: { shown: number; opened: number; completed: number; ctr: number | null; conversion: number | null }
+  surfaces: { surface: LinkSurface; shown: number; opened: number; completed: number }[]
+  links: InsightLink[]
+  low: InsightLink[]
+  paths: { id: number; title: string; learners: number; started: number; completed: number; sampled: boolean }[]
+  topics: { topic: string; misses: number; learners: number }[]
 }

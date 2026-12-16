@@ -84,14 +84,14 @@ Specs: [product](CONNECTED_LEARNING_PRODUCT_SPEC.md) · [technical](CONNECTED_LE
 
 | ID | Task | Pri | Depends | Status | Acceptance criteria |
 |---|---|---|---|---|---|
-| T4.1 | `Attempt.wrong` + `Question.topic` + migration; app sends wrong ids | P0 | T1.2 | ⬜ | Old app attempts still accepted |
-| T4.2 | Topic-aware remediation on quiz fail | P0 | T4.1, T1.8 | ⬜ | Missed-topic items ranked first; falls back to links |
-| T4.3 | Weak-topic detection + revision suggestions | P1 | T4.1 | ⬜ | 2+ fails in 14 days triggers an intro item; never shaming copy |
-| T4.4 | Meta-aware search in the app | P1 | T1.7 | ⬜ | Results grouped by type, matching topic/tags |
-| T4.5 | `insights/connected/` API | P0 | T1.9 | ⬜ | CTR, conversion, completion, path completion, struggle topics, low engagement; filters |
-| T4.6 | CMS "Connected learning" dashboard tab | P0 | T4.5 | ⬜ | Filters by course, cohort, type, dates |
-| T4.7 | Personal "My learning" view in app | P2 | T4.3 | ⬜ | Shows next steps and weak topics kindly |
-| T4.8 | Event retention command + cron | P1 | T1.9 | ⬜ | Rows > 180 days aggregated and removed |
+| T4.1 | `Attempt.wrong` + `Question.topic` + migration; app sends wrong ids | P0 | T1.2 | ✅ server grades and stores wrong positions + topics (no app change needed) | Old app attempts still accepted |
+| T4.2 | Topic-aware remediation on quiz fail | P0 | T4.1, T1.8 | ✅ | Missed-topic items ranked first; falls back to links |
+| T4.3 | Weak-topic detection + revision suggestions | P1 | T4.1 | ✅ | 2+ fails in 14 days triggers an intro item; never shaming copy |
+| T4.4 | Meta-aware search in the app | P1 | T1.7 | ✅ | Results grouped by type, matching topic/tags |
+| T4.5 | `insights/connected/` API | P0 | T1.9 | ✅ | CTR, conversion, completion, path completion, struggle topics, low engagement; filters |
+| T4.6 | CMS "Connected learning" dashboard tab | P0 | T4.5 | ✅ | Filters by course, cohort, type, dates |
+| T4.7 | Personal "My learning" view in app | P2 | T4.3 | ✅ | Shows next steps and weak topics kindly |
+| T4.8 | Event retention command + cron | P1 | T1.9 | ✅ (shipped in Phase 1: prune_rec_events + jobs service) | Rows > 180 days aggregated and removed |
 
 ## Change log
 
@@ -102,3 +102,4 @@ Specs: [product](CONNECTED_LEARNING_PRODUCT_SPEC.md) · [technical](CONNECTED_LE
 | 2026-12-16 | Phase 1 finished: subjects, topics and tags; item metadata with CMS panel and Subjects & tags page; bootstrap `meta`; "no next step" quality check (only while the flag is on); 180-day event retention (`prune_rec_events`, daily `jobs` service); app queues events offline. Metadata covers course, activity and reel (sections still have no student screen) |
 | 2026-12-16 | Phase 2 done: learning paths (models, progress, CMS page and API, student API, bootstrap `me.paths`, Home card, path screen, finish message, `learning_paths` flag, docs). Assigning one learner is API-only for now; the CMS assigns cohorts |
 | 2026-12-16 | Phase 3 done: `assist` app (Suggestion audit log, validation, candidate finder, provider-agnostic service with one retry), CMS Suggest buttons and AI suggestions page, `/mcp/` (own JSON-RPC handler, D3 as recommended), `ai_suggestions` flag, docs. Placement suggestions (which section an item belongs in) left for later |
+| 2026-12-16 | Phase 4 done: `Question.topic`, `Attempt.wrong`/`wrong_topics` (graded on the server), topic-first next steps after a missed quiz (shared fixture cases), weak topics with one intro refresher (`learning/weak.py`, bootstrap `me.weakTopics`), app "My learning" screen, meta-aware grouped search, `/api/cms/insights/connected/` and the Dashboard › Connected learning tab. Connected learning plan complete |

@@ -1,4 +1,4 @@
-import type { ContentLink, ItemMeta, LearningPath, Course, ExerciseSet, Note, Notif, Reel, Video } from '@/data/content';
+import type { ContentLink, ItemMeta, LearningPath, WeakTopic, Course, ExerciseSet, Note, Notif, Reel, Video } from '@/data/content';
 import { request } from './client';
 
 export type Profile = {
@@ -21,7 +21,7 @@ export type Bootstrap = {
   reels: Reel[];
   exercises: ExerciseSet[];
   notifications: Notif[];
-  me: (Profile & { saved: string[]; liked: string[]; notesRead: string[]; paths?: LearningPath[] }) | null;
+  me: (Profile & { saved: string[]; liked: string[]; notesRead: string[]; paths?: LearningPath[]; weakTopics?: WeakTopic[] }) | null;
   lang: string;
   languages: AppLanguage[];
   flags: Record<string, boolean>;

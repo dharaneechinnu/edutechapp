@@ -4,7 +4,7 @@ import { router } from '@/lib/router';
 import { hasApi, isAuthed, loadSession, session, setRequestLanguage } from '@/api/client';
 import { api, type AppLanguage, type Bootstrap, type InAppMessage } from '@/api/endpoints';
 import * as sample from '@/data/content';
-import type { ContentLink, ItemMeta, LearningPath, Course, ExerciseSet, Note, Notif, Reel, Video } from '@/data/content';
+import type { ContentLink, ItemMeta, LearningPath, WeakTopic, Course, ExerciseSet, Note, Notif, Reel, Video } from '@/data/content';
 import { images, type AppImage } from '@/data/images';
 import { useFlags } from '@/flags/FlagsStore';
 import { useApp } from './AppStore';
@@ -45,6 +45,8 @@ type Ctx = Content & {
   patchVideo: (id: string, patch: Partial<Video>) => void;
   /** Learning paths assigned to this student (sample ones without a server; none when signed out). */
   paths: LearningPath[];
+  /** Topics worth another look, from this student's recent quizzes (none without a server or when signed out). */
+  weakTopics: WeakTopic[];
   courseById: (id: string) => Course;
   noteById: (id: string) => Note;
   exerciseById: (id: string) => ExerciseSet;
@@ -84,6 +86,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
   // With a server, paths come from bootstrap (and its cached copy); the sample path is only for sample mode.
   const [paths, setPaths] = useState<LearningPath[]>(hasApi ? [] : sample.paths);
   const pathsRef = useRef<LearningPath[]>([]);
+  const [weakTopics, setWeakTopics] = useState<WeakTopic[]>([]);
   const started = useRef(false);
 
   const apply = useCallback(
@@ -99,9 +102,10 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
       if (finished[0]) toast(`Path finished: ${finished[0].title}. Well done!`);
       pathsRef.current = next;
       setPaths(next);
+      setWeakTopics(me?.weakTopics ?? []);
       if (langs?.length) setLanguages(langs);
       setSource('live');
-      AsyncStorage.setItem(CACHE_KEY, JSON.stringify({ ...rest, languages: langs, messages: msgs ?? [], paths: next })).catch(() => {});
+      AsyncStorage.setItem(CACHE_KEY, JSON.stringify({ ...rest, languages: langs, messages: msgs ?? [], paths: next, weakTopics: me?.weakTopics ?? [] })).catch(() => {});
       if (me) {
         update((s) => ({
           name: me.name || s.name,
@@ -144,11 +148,12 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
       try {
         const raw = await AsyncStorage.getItem(CACHE_KEY);
         if (raw) {
-          const cached = JSON.parse(raw) as Content & { languages?: AppLanguage[]; messages?: InAppMessage[]; paths?: LearningPath[] };
+          const cached = JSON.parse(raw) as Content & { languages?: AppLanguage[]; messages?: InAppMessage[]; paths?: LearningPath[]; weakTopics?: WeakTopic[] };
           setContent({ ...cached, links: cached.links ?? [], meta: cached.meta ?? {} });
           setMessages(cached.messages ?? []);
           pathsRef.current = cached.paths ?? [];
           setPaths(cached.paths ?? []);
+          setWeakTopics(cached.weakTopics ?? []);
           if (cached.languages?.length) setLanguages(cached.languages);
           setSource('cache');
         }
@@ -193,6 +198,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
       messages,
       setMessages,
       paths: flag('learning_paths', true) ? paths : [],
+      weakTopics: flag('connected_learning', true) ? weakTopics : [],
       patchReel,
       patchVideo,
       courseById: (id) => content.courses.find((c) => c.id === id) ?? first(content.courses, sample.courses[0]),
@@ -204,7 +210,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
         return bundledCovers[courseId] ?? images.cover.cpp;
       },
     };
-  }, [content, source, refreshing, refresh, patchReel, patchVideo, flag, languages, messages, paths]);
+  }, [content, source, refreshing, refresh, patchReel, patchVideo, flag, languages, messages, paths, weakTopics]);
 
   return <ContentContext.Provider value={value}>{children}</ContentContext.Provider>;
 }

@@ -44,9 +44,9 @@ function useShownOnce(steps: Step[], surface: Surface) {
  * The first is the main one (a button); the others are quiet rows. Nothing renders when there is nothing to suggest
  * or the `connected_learning` flag is off.
  */
-export function NextSteps({ source, surface, style, replace = false, onOpen }: { source: string | null; surface: Surface; style?: StyleProp<ViewStyle>; replace?: boolean; onOpen?: () => void }) {
+export function NextSteps({ source, surface, style, replace = false, onOpen, topics }: { source: string | null; surface: Surface; style?: StyleProp<ViewStyle>; replace?: boolean; onOpen?: () => void; /** Topics just missed in a quiz: items on them come first. */ topics?: string[] }) {
   const { colors: c } = useApp();
-  const steps = useNextSteps(source, surface);
+  const steps = useNextSteps(source, surface, topics);
   useShownOnce(steps, surface);
   if (!steps.length) return null;
 

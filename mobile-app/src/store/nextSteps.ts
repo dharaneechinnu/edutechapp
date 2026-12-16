@@ -15,10 +15,12 @@ export type Step = { link: ContentLink; title: string; kind: string; icon: IconN
  * Runs on the content the app already holds, so it works offline. Targets the app can't find (not published, or
  * not loaded yet) and lessons that are closed for this student are left out.
  */
-export function useNextSteps(source: string | null, surface: Surface): Step[] {
-  const { links, videos, notes, exercises, reels, courses, flag } = useContent();
+export function useNextSteps(source: string | null, surface: Surface, topics: string[] = []): Step[] {
+  const { links, videos, notes, exercises, reels, courses, flag, meta, paths } = useContent();
   const { state } = useApp();
   const on = flag('connected_learning', true);
+  // A string key, so a new array with the same topics on each render doesn't re-run the rules.
+  const topicKey = topics.map((t) => t.toLowerCase()).join('|');
 
   return useMemo(() => {
     if (!on || !source) return [];
@@ -35,6 +37,9 @@ export function useNextSteps(source: string | null, surface: Surface): Step[] {
       if (kind === 'course') {
         const c = courses.find((x) => x.id === id);
         if (c) info.set(l.target, { title: c.title, kind: 'Course', icon: 'map', route: `/course/${id}`, done: c.lessons > 0 && c.done >= c.lessons });
+      } else if (kind === 'path') {
+        const p = paths.find((x) => x.id === id);
+        if (p) info.set(l.target, { title: p.title, kind: `Path · ${p.total} steps`, icon: 'map', route: `/path/${id}`, done: p.complete });
       } else if (kind === 'reel') {
         const r = reels.find((x) => x.id === id);
         if (r) info.set(l.target, { title: r.title, kind: `Reel · ${r.duration}`, icon: 'film', route: `/reels?start=${id}`, done: false });
@@ -49,6 +54,9 @@ export function useNextSteps(source: string | null, surface: Surface): Step[] {
     }
     const hidden = new Set(mine.filter((l) => !info.has(l.target)).map((l) => l.target));
     const done = new Set([...info].filter(([, v]) => v.done).map(([k]) => k));
-    return nextSteps(mine, surface, done, hidden).map((link) => ({ link, ...(info.get(link.target) as Omit<Step, 'link'>) }));
-  }, [on, source, surface, links, videos, notes, exercises, reels, courses, state.notesRead]);
+    // After a missed question, items on that topic (from the CMS's Subject and tags) come first.
+    const wanted = new Set(topicKey ? topicKey.split('|') : []);
+    const preferred = new Set(mine.filter((l) => [meta[l.target]?.topic, meta[l.target]?.subtopic].some((t) => t && wanted.has(t.toLowerCase()))).map((l) => l.target));
+    return nextSteps(mine, surface, done, hidden, undefined, preferred).map((link) => ({ link, ...(info.get(link.target) as Omit<Step, 'link'>) }));
+  }, [on, source, surface, links, videos, notes, exercises, reels, courses, state.notesRead, meta, paths, topicKey]);
 }
