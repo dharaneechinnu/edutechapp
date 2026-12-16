@@ -523,7 +523,7 @@ export type QualityReport = { summary: Record<QualityKind, { must: number; shoul
 
 // ---------- connected learning (backend learning/) ----------
 
-export type LinkKind = 'course' | 'activity' | 'reel'
+export type LinkKind = 'course' | 'activity' | 'reel' | 'path'
 export type LinkRelation = 'next' | 'related' | 'practice' | 'prerequisite' | 'alternative' | 'advanced'
 export type LinkSurface = 'reel' | 'lesson' | 'quiz_fail' | 'quiz_pass' | 'course_done'
 /** One end of a link, described by the server. `missing` when the item was deleted elsewhere. */
@@ -540,4 +540,12 @@ export type ContentMetaRow = {
   tags: string[]; objectives: string[]; difficulty: Difficulty; audience: 'any' | 'school' | 'college'
   class_from: number | null; class_to: number | null; minutes: number | null
   origin: Record<string, 'ai' | 'staff'>; reviewed: boolean; translations: { language: string; description: string; objectives: string[] }[]; saved: boolean
+}
+
+export type PathStepRow = { id?: number; item: LinkEnd; required: boolean; requires: number | null; min_score: number | null }
+export type PathAssignmentRow = { id: number; cohort: { id: number; name: string } | null; user: { id: number; name: string } | null }
+export type LearningPathRow = {
+  id: number; uid: string; slug: string; title: string; description: string; completion: 'all_required' | 'percent'; completion_percent: number
+  is_published: boolean; updated: string; steps_count: number | null; assigned_count: number | null
+  steps?: PathStepRow[]; assignments?: PathAssignmentRow[]; translations?: { language: string; title: string; description: string }[]; problems?: string[]
 }

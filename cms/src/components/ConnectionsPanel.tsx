@@ -28,9 +28,9 @@ const SURFACES: Record<LinkSurface, string> = {
 const surfacesFor = (kind: LinkKind, type?: string): LinkSurface[] =>
   kind === 'reel' ? ['reel'] : kind === 'course' ? ['course_done'] : type === 'quiz' ? ['quiz_fail', 'quiz_pass'] : type === 'custom' ? ['quiz_pass'] : ['lesson', 'quiz_pass']
 
-const kindLabel = (e: LinkEnd) => (e.kind === 'activity' ? ({ video: 'Video', notes: 'Notes', quiz: 'Quiz', custom: 'Custom activity' } as Record<string, string>)[e.type ?? ''] ?? 'Activity' : e.kind === 'course' ? 'Course' : 'Reel')
+const kindLabel = (e: LinkEnd) => (e.kind === 'activity' ? ({ video: 'Video', notes: 'Notes', quiz: 'Quiz', custom: 'Custom activity' } as Record<string, string>)[e.type ?? ''] ?? 'Activity' : e.kind === 'course' ? 'Course' : e.kind === 'path' ? 'Learning path' : 'Reel')
 
-function EndLine({ e }: { e: LinkEnd }) {
+export function EndLine({ e }: { e: LinkEnd }) {
   if (e.missing) return <span className="muted">Deleted item</span>
   return (
     <span>
@@ -194,6 +194,7 @@ function AddLink({ source, busy, onAdd, onCancel }: { source: string; busy: bool
             <option value="activity">Activities</option>
             <option value="reel">Reels</option>
             <option value="course">Courses</option>
+            <option value="path">Learning paths</option>
           </select>
         </Field>
       </div>
