@@ -4,12 +4,12 @@ import { router } from '@/lib/router';
 import { hasApi, isAuthed, loadSession, session, setRequestLanguage } from '@/api/client';
 import { api, type AppLanguage, type Bootstrap, type InAppMessage } from '@/api/endpoints';
 import * as sample from '@/data/content';
-import type { ContentLink, Course, ExerciseSet, Note, Notif, Reel, Video } from '@/data/content';
+import type { ContentLink, ItemMeta, Course, ExerciseSet, Note, Notif, Reel, Video } from '@/data/content';
 import { images, type AppImage } from '@/data/images';
 import { useFlags } from '@/flags/FlagsStore';
 import { useApp } from './AppStore';
 
-export type Content = { courses: Course[]; videos: Video[]; notes: Note[]; reels: Reel[]; exercises: ExerciseSet[]; notifications: Notif[]; links: ContentLink[] };
+export type Content = { courses: Course[]; videos: Video[]; notes: Note[]; reels: Reel[]; exercises: ExerciseSet[]; notifications: Notif[]; links: ContentLink[]; meta: Record<string, ItemMeta> };
 
 const SAMPLE: Content = {
   courses: sample.courses,
@@ -19,6 +19,7 @@ const SAMPLE: Content = {
   exercises: sample.exercises,
   notifications: sample.notifications,
   links: sample.links,
+  meta: sample.meta,
 };
 // v3: content gained `links` (connected learning). An older cached copy is skipped once.
 const CACHE_KEY = 'curiomate:content:v3';
@@ -83,7 +84,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
   const apply = useCallback(
     (data: Bootstrap) => {
       const { me, flags: f, languages: langs, lang: _lang, messages: msgs, ...rest } = data;
-      setContent({ ...rest, links: rest.links ?? [] });
+      setContent({ ...rest, links: rest.links ?? [], meta: rest.meta ?? {} });
       if (f) applyServerFlags(f);
       setMessages(msgs ?? []);
       if (langs?.length) setLanguages(langs);
@@ -132,7 +133,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
         const raw = await AsyncStorage.getItem(CACHE_KEY);
         if (raw) {
           const cached = JSON.parse(raw) as Content & { languages?: AppLanguage[]; messages?: InAppMessage[] };
-          setContent({ ...cached, links: cached.links ?? [] });
+          setContent({ ...cached, links: cached.links ?? [], meta: cached.meta ?? {} });
           setMessages(cached.messages ?? []);
           if (cached.languages?.length) setLanguages(cached.languages);
           setSource('cache');

@@ -1,12 +1,11 @@
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useRef } from 'react';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
-import { hasApi } from '@/api/client';
-import { api } from '@/api/endpoints';
 import { Button, Card, Txt } from '@/components/ui';
 import { router } from '@/lib/router';
 import { useApp } from '@/store/AppStore';
 import { useNextSteps, type Step, type Surface } from '@/store/nextSteps';
+import { queueRec } from '@/store/recEvents';
 import { radius } from '@/theme/tokens';
 
 // The suggestion each target was last opened from, so finishing it can be counted as "completed".
@@ -17,7 +16,7 @@ export function markCompleted(target: string) {
   const from = opened.get(target);
   if (!from) return;
   opened.delete(target);
-  if (hasApi) api.recEvents({ events: [{ link: from.link, surface: from.surface, event: 'completed' }] }).catch(() => {});
+  queueRec({ events: [{ link: from.link, surface: from.surface, event: 'completed' }] });
 }
 
 /** Plain, kind headings: no pressure, no "don't break your streak". */
@@ -34,9 +33,9 @@ function useShownOnce(steps: Step[], surface: Surface) {
   const sent = useRef('');
   useEffect(() => {
     const key = steps.map((s) => s.link.id).join(',');
-    if (!hasApi || !key || sent.current === key) return;
+    if (!key || sent.current === key) return;
     sent.current = key;
-    api.recEvents({ shown: steps.map((s) => ({ link: s.link.id, surface, n: 1 })) }).catch(() => {});
+    queueRec({ shown: steps.map((s) => ({ link: s.link.id, surface, n: 1 })) });
   }, [steps, surface]);
 }
 
@@ -53,7 +52,7 @@ export function NextSteps({ source, surface, style, replace = false, onOpen }: {
 
   const open = (s: Step) => {
     opened.set(s.link.target, { link: s.link.id, surface });
-    if (hasApi) api.recEvents({ events: [{ link: s.link.id, surface, event: 'opened' }] }).catch(() => {});
+    queueRec({ events: [{ link: s.link.id, surface, event: 'opened' }] });
     onOpen?.();
     if (replace) router.replace(s.route);
     else router.push(s.route);

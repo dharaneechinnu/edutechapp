@@ -1,4 +1,4 @@
-import type { ContentLink, Course, ExerciseSet, Note, Notif, Reel, Video } from '@/data/content';
+import type { ContentLink, ItemMeta, Course, ExerciseSet, Note, Notif, Reel, Video } from '@/data/content';
 import { request } from './client';
 
 export type Profile = {
@@ -29,6 +29,8 @@ export type Bootstrap = {
   messages?: InAppMessage[];
   /** Connections for next-step suggestions (servers before connected learning don't send it). */
   links?: ContentLink[];
+  /** What each item is about (subject, topic, tags…), keyed "kind:id". */
+  meta?: Record<string, ItemMeta>;
 };
 
 export type MessageTrigger = 'app_open' | 'screen' | 'lesson_done' | 'course_done' | 'practice_done' | 'streak';
