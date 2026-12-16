@@ -50,6 +50,7 @@ People with view-only access see the links and the preview, without the controls
 - Items the student hasn't done come first. Done items can still show, marked "done".
 - Items that aren't published, and lessons still locked for the student, never show.
 - The same item never shows twice in one place.
+- After a missed quiz, items on the **topic of the missed questions** come before the others, if you gave those questions a topic (see below).
 - Everything works offline: links arrive with the rest of the content.
 
 The **What a student sees** box in the editor applies these same rules, so you can check the result for each place before you turn the flag on.
@@ -72,6 +73,20 @@ Select **Save details** to save this section. It saves separately from the edito
 
 While the `connected_learning` flag is on, the content quality report lists published items that have **no next step** linked. This is a "should": nothing is broken, but students get no suggestion after that item.
 
+## Question topics and "Worth another look"
+
+In the activity editor, each quiz question has an optional **Topic** (from **Subjects & tags**). It says what the question checks. Giving questions a topic turns on three things:
+
+- **Better next steps.** After a missed quiz, the next steps on the same topic as the missed questions come first.
+- **"Worth another look" for the student.** It appears under **Profile › My learning › Paths and refreshers** when questions on a topic were missed in **2 or more quizzes in the last 14 days**. Each topic gets one short refresher: an item with that topic in its **Subject and tags**, intro difficulty first, never a stretch item. The topic disappears when the student passes the same quiz again with nothing wrong. The wording is always encouraging, and only the student sees it.
+- **"Topics students find hard"** on the dashboard (below).
+
+The server works out which answers were wrong when it marks the quiz, so older versions of the app count too. Correct answers still never reach the app before the student answers.
+
+## Search
+
+App search also matches an item's subject, topic, subtopic and tags, not only its title. It shows results in groups (paths, courses, videos, practice, notes, reels). When a result matched on a topic or tag, the row says which one.
+
 ## Deleting items
 
 Deleting an activity, reel or course also deletes its links, both ways, and its subject and tags. The delete check in the CMS says how many links go with it.
@@ -80,7 +95,17 @@ Deleting an activity, reel or course also deletes its links, both ways, and its 
 
 Each time suggestions appear, the server adds to a **daily count** per link and place. It stores no list of who saw what. When a student taps a suggestion, it stores an **opened** event. If they then finish that item, it stores a **completed** event. Signed-out students are counted by device, not by name. Tap events are kept for **180 days**. Each day, older events are added to the daily totals and then deleted (the `jobs` service in `deploy/` runs `python manage.py prune_rec_events`). On phones, events wait while the phone is offline and are sent when the app next opens.
 
-A CMS report on these numbers comes in a later phase.
+### The Connected learning dashboard
+
+Open **Dashboard › Connected learning**. Anyone who can see the dashboard can open it. It shows totals only and never names a student. Filter by days (7, 14 or 30), cohort, and the kind of item the suggestion came after. It shows:
+
+- **Suggestions shown, opened, and finished after opening**, with the open rate (opened ÷ shown).
+- **Most shown suggestions**, with each one's numbers, and how each place performs (after a reel, after a missed quiz…).
+- **Shown often, rarely opened**: shown 20 times or more with fewer than 1 in 20 opened. Try a clearer note, or link a different item.
+- **Learning paths**: for each assigned path, how many learners have it, started it and finished it. Progress is worked out for up to 150 learners per view in total; a path past that is marked "counted for some learners only".
+- **Topics students find hard**: missed questions per topic. A topic shows only once **3 or more learners** have missed it, so no one can be picked out.
+
+With a cohort chosen, the opens, finishes, paths and topics are for that cohort. "Shown" stays a count for everyone, because it is stored as a daily total and not per student, so the open rate is hidden. Numbers refresh every 5 minutes.
 
 ## For developers
 
