@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CMS structure plan</title>
+<meta name="claude:search" content="A plan for restructuring the Curiomate CMS: every course, section, activity, reel and bundle gets its own address by permanent ID, with standard list, create and edit pages. Includes dark admin-panel mockups of the list page, edit page, type picker and course outline, plus the backend API and model changes and a phased rollout.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mukta+Malar:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#FFFFFF,#0F1214);--s2:light-dark(#F1F5F3,#171B1D);--line:light-dark(#E2E8E5,#30353A);
+--ink:light-dark(#14171A,#EEF1EE);--mut:light-dark(#4D5955,#A3AEAA);--g:light-dark(#0A6B4B,#5FD1A4);
+--red:light-dark(#B42D22,#F08A80);--amb:#FFB020}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Mukta Malar",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;margin:0 0 14px;font-weight:800}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.1;margin:0 0 10px;font-weight:800}
+h3{font-size:20px;margin:0 0 6px;font-weight:700}
+p{margin:0 0 12px;max-width:70ch}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em;overflow-wrap:anywhere}
+.lead{font-size:19px;color:var(--mut)}
+.top{background:#0A6B4B;color:#fff}
+.top .lead{color:#D6EFE5}
+.top code{background:rgba(255,255,255,.14);padding:1px 6px;border-radius:5px}
+.do{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.do span{background:#fff;color:#0A6B4B;border-radius:999px;padding:6px 14px;font-weight:700;font-size:15px}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:5}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;padding:6px 12px;border-radius:8px;font-size:15px}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--s2);outline:none}
+.alt{background:var(--s2)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card p{font-size:16px;color:var(--mut);margin:0}
+.bad h3::before{content:"✕ ";color:var(--red)}
+.good h3::before{content:"✓ ";color:var(--g)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:500}
+.tag{display:inline-block;padding:1px 8px;border-radius:6px;font-size:13px;font-weight:700}
+.new{background:color-mix(in srgb,var(--g) 18%,transparent);color:var(--g)}
+.chg{background:color-mix(in srgb,var(--amb) 25%,transparent);color:light-dark(#7A5200,#FFCF73)}
+.del{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red)}
+
+/* ---- mock admin frame (always night, like the real CMS) ---- */
+.mock{--mb:#0F1214;--ms:#171B1D;--ms2:#1E2427;--ml:#30353A;--mt:#EEF1EE;--mm:#A3AEAA;--mg:#0A6B4B;--mgt:#5FD1A4;
+background:var(--mb);color:var(--mt);border:1px solid #30353A;border-radius:14px;overflow:hidden;font-size:14px;line-height:1.45;margin-top:14px;box-shadow:0 18px 40px -20px rgba(0,0,0,.5)}
+.mock .bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#1E2427;border-bottom:1px solid var(--ml);font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mm)}
+.mock .bar i{width:10px;height:10px;border-radius:50%;background:#30353A;display:inline-block}
+.mock .bar b{flex:1;background:#0F1214;border-radius:6px;padding:3px 10px;color:var(--mt);font-weight:400;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.mock .bar b em{color:var(--mgt);font-style:normal}
+.app{display:grid;grid-template-columns:190px minmax(0,1fr);min-height:420px}
+.side{background:var(--ms);border-right:1px solid var(--ml);padding:12px 10px}
+.side .logo{font-weight:800;font-size:16px;margin:2px 6px 12px}
+.side .logo span{background:var(--mg);border-radius:6px;padding:0 6px;margin-right:6px}
+.side small{display:block;color:var(--mm);margin:10px 8px 4px;font-size:12px}
+.side a{display:block;padding:5px 8px;border-radius:7px;color:var(--mt);text-decoration:none}
+.side a.on{background:#123A2D;color:var(--mgt);font-weight:700}
+.main{padding:14px 18px;display:flex;flex-direction:column;gap:12px}
+.crumb{color:var(--mm);font-size:13px}.crumb b{color:var(--mt)}
+.ph{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ph h4{font-size:22px;margin:0;font-weight:800;flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ml);background:var(--ms2);color:var(--mt);border-radius:8px;padding:6px 12px;font-weight:700;font-size:13px;white-space:nowrap}
+.btn.pri{background:var(--mg);border-color:var(--mg);color:#fff}
+.btn.dan{color:#F08A80}
+.pill{border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700;white-space:nowrap}
+.live{background:#123A2D;color:var(--mgt)}.draft{background:#3A3220;color:#FFCF73}
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.filters span{border:1px solid var(--ml);border-radius:8px;padding:5px 10px;color:var(--mm);background:var(--ms)}
+.filters span.q{flex:1;min-width:140px}
+.tabs{display:flex;gap:16px;border-bottom:1px solid var(--ml);overflow-x:auto}
+.tabs span{padding:6px 0;color:var(--mm);flex:none}.tabs span.on{color:var(--mt);border-bottom:2px solid var(--mgt);font-weight:700}
+.mock table{font-size:13px}
+.mock th{color:var(--mm);border-color:var(--ml);font-size:12px}
+.mock td{border-color:var(--ml)}
+.mock td .id{color:var(--mm);font:11px ui-monospace,SFMono-Regular,Menlo,monospace}
+.kind{display:inline-flex;align-items:center;gap:5px}
+.kind i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.pager{display:flex;justify-content:space-between;color:var(--mm);font-size:12px;flex-wrap:wrap;gap:6px}
+.edit{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:14px}
+.pane{background:var(--ms);border:1px solid var(--ml);border-radius:10px;padding:12px 14px}
+.pane h5{margin:0 0 8px;font-size:14px}
+.f{margin-bottom:10px}.f label{display:block;color:var(--mm);font-size:12px;margin-bottom:3px}
+.f div{background:var(--mb);border:1px solid var(--ml);border-radius:7px;padding:6px 10px;min-height:32px}
+.kv{display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:13px}.kv span{color:var(--mm)}
+.kv b{font-weight:500;text-align:right;overflow-wrap:anywhere}
+.used a{display:block;color:var(--mgt);text-decoration:none;font-size:13px;padding:2px 0}
+.hist{font-size:12px;color:var(--mm)}.hist div{padding:3px 0;border-bottom:1px dashed var(--ml)}
+.act{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;border-top:1px solid var(--ml);padding:10px 18px;background:var(--ms)}
+.act .dirty{margin-right:auto;color:#FFCF73;font-size:13px;align-self:center}
+.types{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.types div{background:var(--ms);border:1px solid var(--ml);border-radius:10px;padding:12px}
+.types b{display:block;margin-bottom:2px}.types span{color:var(--mm);font-size:12px}
+.types div.sel{border-color:var(--mgt);box-shadow:0 0 0 1px var(--mgt) inset}
+.tree{font-size:13px}.tree .sec{background:var(--ms);border:1px solid var(--ml);border-radius:9px;margin-bottom:8px}
+.tree .sec>b{display:flex;gap:8px;padding:8px 10px;border-bottom:1px solid var(--ml)}
+.tree .sec>b em{margin-left:auto;color:var(--mm);font-style:normal;font-weight:400}
+.tree .row{display:flex;gap:8px;align-items:center;padding:6px 10px 6px 26px;border-bottom:1px solid #22292C}
+.tree .row:last-child{border:0}.tree .row em{margin-left:auto;color:var(--mm);font-style:normal}
+.tree .grip{color:var(--mm)}
+.cap{font-size:14px;color:var(--mut);margin-top:8px}
+@media(max-width:760px){.app{grid-template-columns:1fr}.side{display:none}.edit{grid-template-columns:1fr}}
+.steps{display:grid;gap:10px}
+.step{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start;border-top:1px solid var(--line);padding-top:12px}
+.step b{color:var(--g);font-size:18px}
+.step p{font-size:16px;margin:0}
+.ask li{margin-bottom:8px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.step{grid-template-columns:1fr}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band top">
+<div class="in">
+<h1>Every item in the CMS gets its own page, addressed by its permanent ID</h1>
+<p class="lead">Today a course, reel or activity opens as a panel on top of its list, so the address stays <code>/reels</code> while you edit. The plan gives every item a real address like <code>/activities/3f2a…/edit</code>, puts every content type on the same list page and the same edit page, and has the backend serve everything by its <code>uid</code>.</p>
+<div class="do"><span>Decide: 4 questions at the end</span><span>Phase 1 is frontend + small API change</span><span>No data loss: uid already exists</span></div>
+</div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#today">What's wrong today</a><a href="#learn">What we take from Poornatha</a><a href="#urls">Addresses</a><a href="#list">List page</a><a href="#edit">Edit page</a><a href="#new">New activity</a><a href="#course">Course outline</a><a href="#backend">Backend</a><a href="#phases">Rollout</a><a href="#decide">Decisions</a>
+</nav>
+
+<section class="band" id="today"><div class="in">
+<h2>Editing happens in panels with no address, so links, Back and refresh all break</h2>
+<p>From reading <code>cms/src/pages/*.tsx</code> and <code>backend/cms/</code>:</p>
+<div class="grid">
+<div class="card bad"><h3>No address for an item</h3><p>All 5 content pages keep the open item in React state (<code>setEditing(r)</code>). Refresh loses it, Back leaves the page, and you can't send a link to "this reel".</p></div>
+<div class="card bad"><h3>Every page looks different</h3><p>Courses (763 lines), Activities (518), Reels (406) and Bundles (378) each build their own list, drawer and buttons. Save buttons, filters and status sit in different places.</p></div>
+<div class="card bad"><h3>Activities live in 4 places</h3><p>Videos, notes, exercise sets and custom bundles are separate models and endpoints (<code>/videos</code>, <code>/notes</code>, <code>/exercises</code>, <code>/custom-bundles</code>), so the CMS mixes them by hand.</p></div>
+<div class="card bad"><h3>API uses database numbers</h3><p>Endpoints look items up by integer <code>pk</code>. The permanent <code>uid</code> exists on every model but nothing uses it in URLs.</p></div>
+<div class="card bad"><h3>Lists load everything</h3><p>Courses, reels and activities come back unpaginated with search done in the browser. That slows down once there are a few hundred items.</p></div>
+<div class="card bad"><h3>No "where is this used"</h3><p>Deleting an activity doesn't show which courses and sections hold it, and the side panel has no change history.</p></div>
+</div>
+</div></section>
+
+<section class="band alt" id="learn"><div class="in">
+<h2>Poornatha's CMS gets the structure right; we copy the pattern, not the per-type sprawl</h2>
+<p>From <code>Poornatha Learning App/cms-frontend/src/App.tsx</code> and <code>api/models.py</code>.</p>
+<div class="grid">
+<div class="card good"><h3>UUID <code>oid</code> on every row</h3><p><code>Course</code>, <code>CourseModule</code> and <code>Activity</code> use a UUID primary key, and the CMS routes are <code>/courses/:oid/edit</code>, <code>/sections/:moduleOid/edit</code> and <code>/bundles/:oid/edit</code>.</p></div>
+<div class="card good"><h3>Create and edit are pages</h3><p><code>/courses/create</code>, <code>/activities/create/:type</code>, then a full-page form wrapped in <code>PageShell</code> with breadcrumbs.</p></div>
+<div class="card good"><h3>One action bar</h3><p><code>FormActionBar</code> gives every form Save, Save &amp; Exit, Cancel and Discard. It warns about unsaved changes and shows Create / Create &amp; Exit on new items.</p></div>
+<div class="card good"><h3>One activity model</h3><p>A single <code>Activity</code> table with <code>activity_type</code> plus a <code>data</code> JSON field, and a readable <code>activity_id</code> next to the oid.</p></div>
+<div class="card good"><h3>Lists that scale</h3><p>Server search, filters, pagination and bulk delete, with an impact check that runs before anything is deleted.</p></div>
+<div class="card bad"><h3>Don't copy: a route per type</h3><p>They have 30+ routes like <code>/activitytypes/quiz/edit/:id</code>. We use one <code>/activities/:uid/edit</code> that picks its form from the item's kind.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="urls"><div class="in">
+<h2>One address pattern for every content type</h2>
+<p>The same four routes for each type. The ID in the address is the item's <code>uid</code>, which never changes. The slug stays as the readable name the app uses.</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Type</th><th>List</th><th>New</th><th>Edit</th><th>Extra</th></tr></thead>
+<tbody>
+<tr><td>Courses</td><td><code>/courses</code></td><td><code>/courses/new</code></td><td><code>/courses/:uid/edit</code></td><td><code>/courses/:uid/outline</code>, <code>/courses/:uid/rules</code></td></tr>
+<tr><td>Sections</td><td><code>/sections</code></td><td><code>/sections/new</code></td><td><code>/sections/:uid/edit</code></td><td></td></tr>
+<tr><td>Activities</td><td><code>/activities?kind=quiz</code></td><td><code>/activities/new</code> → <code>/activities/new/:kind</code></td><td><code>/activities/:uid/edit</code></td><td><code>/activities/:uid/analytics</code></td></tr>
+<tr><td>Reels</td><td><code>/reels</code></td><td><code>/reels/new</code></td><td><code>/reels/:uid/edit</code></td><td><code>/reels/:uid/analytics</code></td></tr>
+<tr><td>Bundles</td><td><code>/bundles</code></td><td><code>/bundles/new</code></td><td><code>/bundles/:uid/edit</code></td><td><code>/bundles/:uid/preview</code></td></tr>
+<tr><td>Certificates, cohorts, notifications</td><td>same</td><td>same</td><td>same</td><td></td></tr>
+</tbody></table>
+</div>
+<p class="cap">Old addresses keep working: <code>/videos</code> and <code>/notes</code> already redirect to filtered activity lists, and a <code>?open=&lt;slug&gt;</code> link redirects to the new edit page.</p>
+</div></section>
+
+<section class="band alt" id="list"><div class="in">
+<h2>List page: the same layout for courses, sections, activities, reels and bundles</h2>
+<p>Title and the main action on top, status tabs, server-side filters, a table with the kind, where it's used, status and last change, then a pager. Clicking a row opens its edit page. Selecting rows shows bulk actions.</p>
+<div class="mock" role="img" aria-label="Mockup of the Activities list page">
+<div class="bar"><i></i><i></i><i></i><b>localhost:5173/<em>activities?kind=all&amp;status=live&amp;page=1</em></b></div>
+<div class="app">
+<div class="side"><div class="logo"><span>C</span>Curiomate</div>
+<small>Content</small><a>Courses</a><a>Sections</a><a class="on">Activities</a><a>Reels</a><a>Bundles</a><a>Certificates</a>
+<small>People</small><a>Learners</a><a>Cohorts</a><a>Comments</a></div>
+<div class="main">
+<div class="crumb">Content › <b>Activities</b></div>
+<div class="ph"><h4>Activities</h4><span class="btn">Import</span><span class="btn pri">+ New activity</span></div>
+<div class="tabs"><span class="on">All 128</span><span>Live 96</span><span>Draft 29</span><span>Archived 3</span></div>
+<div class="filters"><span class="q">Search name or ID…</span><span>Kind: All ▾</span><span>Course: Any ▾</span><span>Language: Any ▾</span><span>Sort: Last changed ▾</span></div>
+<div class="scroll"><table>
+<thead><tr><th></th><th>Name</th><th>Kind</th><th>Used in</th><th>Status</th><th>Changed</th></tr></thead>
+<tbody>
+<tr><td>☐</td><td>Password hashing quiz<div class="id">act_3f2a91c0 · tech-password-hashing-quiz</div></td><td><span class="kind"><i style="background:#5B3CC4"></i>Quiz</span></td><td>2 courses</td><td><span class="pill live">Live</span></td><td>Ananya · 2h</td></tr>
+<tr><td>☐</td><td>Beat the clock: SQL joins<div class="id">act_9b04e2d7 · sql-joins-clock</div></td><td><span class="kind"><i style="background:#B8215A"></i>Custom bundle</span></td><td>1 course</td><td><span class="pill draft">Draft</span></td><td>You · yesterday</td></tr>
+<tr><td>☐</td><td>What is an API (video)<div class="id">act_51cd7a3e · what-is-an-api</div></td><td><span class="kind"><i style="background:#1F5FC2"></i>Video</span></td><td>3 courses</td><td><span class="pill live">Live</span></td><td>Ravi · 3d</td></tr>
+<tr><td>☐</td><td>Photosynthesis notes<div class="id">act_c2e8f610 · photosynthesis-notes</div></td><td><span class="kind"><i style="background:#8A6A00"></i>Note</span></td><td>Unused</td><td><span class="pill draft">Draft</span></td><td>Meena · 5d</td></tr>
+</tbody></table></div>
+<div class="pager"><span>1–25 of 128</span><span>‹ 1 2 3 4 5 ›</span></div>
+</div></div></div>
+<p class="cap">Sample rows. The filters are part of the address, so a filtered list can be bookmarked or shared.</p>
+</div></section>
+
+<section class="band" id="edit"><div class="in">
+<h2>Edit page: form on the left, facts on the right, one action bar at the bottom</h2>
+<p>Every type uses this page. Only the form changes: quiz questions, video upload, bundle files and so on. The side panel always shows status, ID, where the item is used and its history, so staff always know what they're changing and who it affects.</p>
+<div class="mock" role="img" aria-label="Mockup of the standard edit page for an activity">
+<div class="bar"><i></i><i></i><i></i><b>localhost:5173/<em>activities/3f2a91c0-7b1e-4c55-9a0d-6e2b8f1d44aa/edit</em></b></div>
+<div class="app">
+<div class="side"><div class="logo"><span>C</span>Curiomate</div>
+<small>Content</small><a>Courses</a><a>Sections</a><a class="on">Activities</a><a>Reels</a><a>Bundles</a><a>Certificates</a></div>
+<div class="main">
+<div class="crumb">Content › Activities › <b>Password hashing quiz</b></div>
+<div class="ph"><h4>← Password hashing quiz</h4><span class="pill live">Live</span><span class="btn">Preview</span><span class="btn">‹ 3 of 128 ›</span></div>
+<div class="tabs"><span class="on">Content</span><span>Settings</span><span>Translations · ta</span><span>Analytics</span></div>
+<div class="edit">
+<div>
+<div class="pane"><h5>Basics</h5>
+<div class="f"><label>Name</label><div>Password hashing quiz</div></div>
+<div class="f"><label>Slug (used in app links)</label><div class="mono">tech-password-hashing-quiz</div></div>
+<div class="f"><label>Question 1 of 5</label><div>Why do we add a salt before hashing a password?</div></div>
+<div class="f"><label>Answers</label><div>◉ So two equal passwords get different hashes &nbsp; ○ To make it faster</div></div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<div class="pane"><h5>Status</h5><div class="kv"><span>Show in app</span><b style="color:#5FD1A4">● On</b></div><div class="kv"><span>Pass mark</span><b>60%</b></div></div>
+<div class="pane"><h5>Details</h5><div class="kv"><span>ID</span><b class="mono">act_3f2a91c0</b></div><div class="kv"><span>Kind</span><b>Quiz</b></div><div class="kv"><span>Created</span><b>Ananya · 2 Dec</b></div></div>
+<div class="pane used"><h5>Used in</h5><a>Full Stack Web (MERN) › Security</a><a>Class 11 CS › Hashing</a></div>
+<div class="pane hist"><h5 style="color:var(--mt)">History</h5><div>Ananya changed question 3 · 2h</div><div>Ravi published · 3d</div><div>Created · 2 Dec</div></div>
+</div>
+</div>
+</div></div>
+<div class="act"><span class="dirty">● Unsaved changes</span><span class="btn dan">Delete</span><span class="btn">Discard</span><span class="btn">Save &amp; close</span><span class="btn pri">Save</span></div>
+</div>
+<p class="cap">Sample content. Delete first shows where the item is used ("Used in 2 courses") and asks before removing it. Leaving with unsaved changes asks too.</p>
+</div></section>
+
+<section class="band alt" id="new"><div class="in">
+<h2>New activity: pick the kind first, then the same edit page opens</h2>
+<p><code>/activities/new</code> shows the kinds. Choosing one goes to <code>/activities/new/quiz</code>. The first save asks the backend for a uid and moves the address to <code>/activities/&lt;uid&gt;/edit</code>, so a refresh never loses work.</p>
+<div class="mock" role="img" aria-label="Mockup of the new activity type picker">
+<div class="bar"><i></i><i></i><i></i><b>localhost:5173/<em>activities/new</em></b></div>
+<div class="main">
+<div class="crumb">Content › Activities › <b>New</b></div>
+<div class="ph"><h4>What kind of activity?</h4><span class="btn">Cancel</span></div>
+<div class="types">
+<div class="sel"><b>Quiz</b><span>Questions with one or many right answers</span></div>
+<div><b>Video</b><span>Upload a clip or paste a link</span></div>
+<div><b>Note</b><span>Text, pictures and code to read</span></div>
+<div><b>Custom bundle</b><span>Your own HTML game or tool</span></div>
+<div><b>Match</b><span>Pair items from two lists</span></div>
+<div><b>Fill the blanks</b><span>Type the missing words</span></div>
+<div><b>True or false</b><span>Quick checks</span></div>
+<div><b>Code exercise</b><span>Write code, run tests</span></div>
+</div>
+</div></div>
+<p class="cap">Match, fill the blanks, true or false and code exercise are examples of kinds the single model makes easy to add. Which ones we build is decision 3.</p>
+</div></section>
+
+<section class="band" id="course"><div class="in">
+<h2>Course edit: a tab for the outline, where sections and activities are dragged into order</h2>
+<p><code>/courses/:uid/outline</code>. Sections are shared between courses (already true in the backend), so the outline links to them instead of copying them. "Add activity" searches the activity library or opens <code>/activities/new</code> and comes back.</p>
+<div class="mock" role="img" aria-label="Mockup of the course outline tab">
+<div class="bar"><i></i><i></i><i></i><b>localhost:5173/<em>courses/8d41c2f0-…/outline</em></b></div>
+<div class="main">
+<div class="crumb">Content › Courses › <b>Full Stack Web (MERN)</b></div>
+<div class="ph"><h4>Full Stack Web (MERN)</h4><span class="pill live">Live</span><span class="btn">Preview in app</span></div>
+<div class="tabs"><span>Details</span><span class="on">Outline</span><span>Unlock rules</span><span>Certificate</span><span>Learners</span></div>
+<div class="tree">
+<div class="sec"><b><span class="grip">⋮⋮</span>1 · Security basics <em>shared with 2 courses · 4 items</em></b>
+<div class="row"><span class="grip">⋮⋮</span>What is an API <span class="kind"><i style="background:#1F5FC2"></i>Video</span><em>Open ›</em></div>
+<div class="row"><span class="grip">⋮⋮</span>Password hashing quiz <span class="kind"><i style="background:#5B3CC4"></i>Quiz</span><em>Unlocks after video</em></div>
+<div class="row"><span class="grip">⋮⋮</span>Beat the clock: SQL joins <span class="kind"><i style="background:#B8215A"></i>Bundle</span><em><span class="pill draft">Draft</span></em></div>
+</div>
+<div class="sec"><b><span class="grip">⋮⋮</span>2 · Express servers <em>6 items</em></b></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><span class="btn">+ Add section</span><span class="btn">+ Add existing section</span></div>
+</div>
+</div></div>
+</div></section>
+
+<section class="band alt" id="backend"><div class="in">
+<h2>Backend: address everything by uid now, merge activities into one model next</h2>
+<div class="grid" style="margin-bottom:18px">
+<div class="card"><h3>Phase 1: uid in every CMS URL</h3><p>Set <code>lookup_field = "uid"</code> on the CMS viewsets. Return <code>uid</code>, <code>kind</code>, <code>used_in</code> and <code>updated_by</code> in serializers, and add server-side <code>?search &amp;status &amp;kind &amp;course &amp;ordering &amp;page</code> to every list. The integer pk stays internal. No migration needed.</p></div>
+<div class="card"><h3>Phase 2: one Activity model</h3><p>A new <code>content.Activity</code> with <code>uid</code>, <code>slug</code>, <code>kind</code>, <code>title</code>, a typed <code>data</code> JSON field checked by a schema per kind, <code>is_published</code> and an audit trail. A data migration copies Video, Note, ExerciseSet and CustomBundle rows over and keeps their uids, so links and the app keep working.</p></div>
+</div>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Endpoint</th><th>Change</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>GET /api/cms/courses/?search=&amp;status=&amp;page=</code></td><td><span class="tag chg">changed</span></td><td>Paginated server list (25 a page) with filters. Same for sections, reels, bundles.</td></tr>
+<tr><td><code>GET/PATCH/DELETE /api/cms/courses/{uid}/</code></td><td><span class="tag chg">changed</span></td><td>Looked up by uid, not int pk. Old int URLs answer 301 for one release.</td></tr>
+<tr><td><code>GET /api/cms/activities/?kind=quiz</code></td><td><span class="tag new">new</span></td><td>One list for every kind. It replaces the hand-merged videos + notes + exercises + custom-bundles.</td></tr>
+<tr><td><code>POST /api/cms/activities/</code> <code>{kind, title}</code></td><td><span class="tag new">new</span></td><td>Creates a draft and returns its uid, so the edit page has an address straight away.</td></tr>
+<tr><td><code>GET /api/cms/activities/{uid}/usage/</code></td><td><span class="tag new">new</span></td><td>Courses and sections that hold it. Feeds "Used in" and the delete warning.</td></tr>
+<tr><td><code>GET /api/cms/{type}/{uid}/history/</code></td><td><span class="tag new">new</span></td><td>Who changed what and when, read from the existing <code>Audited</code> log.</td></tr>
+<tr><td><code>POST /api/cms/activities/bulk/</code> <code>{uids, action}</code></td><td><span class="tag new">new</span></td><td>Publish, unpublish or delete many. Delete answers with the impact first and needs <code>confirm=true</code>.</td></tr>
+<tr><td><code>/api/cms/videos/</code>, <code>/notes/</code>, <code>/exercises/</code>, <code>/custom-bundles/</code></td><td><span class="tag del">retired</span></td><td>Kept as thin aliases for one release in Phase 2, then removed.</td></tr>
+</tbody></table>
+</div>
+<p class="cap">The learner app's sync API doesn't change in Phase 1. In Phase 2 the app reads activities from one list with <code>kind</code>; the existing <code>ActivityFrame</code> and <code>CustomActivityScreen</code> already switch on type.</p>
+</div></section>
+
+<section class="band" id="phases"><div class="in">
+<h2>Rollout in three PRs, each one usable on its own</h2>
+<div class="steps">
+<div class="step"><b>PR 1 · Shell</b><p>Shared pieces in <code>cms/src/components/page/</code>: <code>ListPage</code>, <code>EditPage</code>, <code>SideRail</code>, <code>ActionBar</code> (Save, Save &amp; close, Discard, unsaved warning), <code>UsedIn</code>, <code>HistoryPanel</code> and <code>ConfirmDelete</code> with the impact check. Add routes <code>/:type/new</code> and <code>/:type/:uid/edit</code>. Move Reels over first, since it's the smallest.</p></div>
+<div class="step"><b>PR 2 · uid API</b><p>Backend Phase 1: lookups by uid, paginated and filtered lists, usage and history endpoints, with tests for each role. Move Courses (with the Outline tab), Sections and Bundles onto the shell.</p></div>
+<div class="step"><b>PR 3 · Activities</b><p>Backend Phase 2: the Activity model, the data migration and the alias endpoints. The CMS type picker and per-kind forms, and the app reading one activity list. Behind the <code>unified_activities</code> flag until checked on staging.</p></div>
+</div>
+</div></section>
+
+<section class="band alt" id="decide"><div class="in">
+<h2>Four decisions before building</h2>
+<ol class="ask">
+<li><b>ID in the address:</b> the full uid (<code>/activities/3f2a91c0-7b1e-…/edit</code>, permanent, the same on every server) or the slug (<code>/activities/password-hashing-quiz/edit</code>, readable, but it breaks when someone renames it). Recommended: uid.</li>
+<li><b>Merge activities into one model (Phase 2)</b> or keep 4 models behind one combined API. Merging is more work now but makes every new kind cheap. Recommended: merge.</li>
+<li><b>Which new kinds</b>, if any, come with PR 3: match, fill the blanks, true or false, code exercise.</li>
+<li><b>Look:</b> keep the current night theme with route green as shown here, or also offer the light theme from <code>DESIGN.md</code> in the CMS.</li>
+</ol>
+</div></section>
+
+</body>
+</html>

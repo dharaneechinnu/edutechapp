@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CMS redesign variants</title>
+<meta name="claude:search" content="Four full-screen mockups of a redesigned learning-platform admin CMS, showing the same Courses screen in four layouts: a light route-board look, a refined night look, a dense ledger table and a split list-and-editor workspace with phone preview. A floating 1 2 3 4 switcher in the bottom corner flips between them, with audit findings and trade-offs for each.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Mukta+Malar:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--green:#0A6B4B;--board:#121416;--bline:#30353A;--amber:#FFB020;--dim:#FFCF73;--paper:#fff;--s2:#F1F5F3;--sel:#E3F1EB;--ls:#E2E8E5;--line:#C9D3CE;--ink:#14171A;--ink2:#323B38;--mut:#4D5955;--red:#B42D22;
+--pink:#B8215A;--blue:#1F5FC2;--ochre:#8A6A00;--lilac:#5B3CC4;--orange:#A84A06}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;font:15px/1.5 "Mukta Malar",system-ui,sans-serif;color:var(--ink);background:var(--paper);overflow-x:clip}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--green) 45%,transparent);outline-offset:2px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85em}
+.led{font-family:Doto,ui-monospace,monospace;font-weight:900;color:var(--amber);letter-spacing:.02em}
+svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#stage{min-height:100%}
+
+/* shared shell parts */
+.shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.nav{display:flex;flex-direction:column;gap:2px;padding:14px 10px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;padding:4px 8px 14px}
+.brand i{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-style:normal;color:#fff;background:var(--green)}
+.nav small{display:block;font-size:12.5px;font-weight:600;padding:12px 10px 4px}
+.nav a{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;text-decoration:none;color:inherit;font-weight:500}
+.nav .me{margin-top:auto;display:flex;gap:10px;align-items:center;padding:10px 8px;border-radius:10px}
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px;color:#fff;background:var(--green);flex:none}
+.main{padding:22px clamp(16px,3vw,36px) 120px}
+.crumb{font-size:13.5px;margin-bottom:6px}
+.head{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.head h1{margin:0;font-size:30px;line-height:1.1;font-weight:800;flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:10px;font-weight:700;border:1px solid var(--line);background:var(--paper);color:var(--ink);white-space:nowrap}
+.btn.pri{background:var(--green);border-color:var(--green);color:#fff}
+.tick{display:inline-grid;place-items:center;min-width:34px;height:24px;padding:0 6px;border-radius:6px;color:#fff;font-weight:800;font-size:12px;letter-spacing:.02em}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.pill.live{background:var(--sel);color:var(--green)}
+.pill.draft{background:#FDE9DA;color:#6E3003}
+.pill.live::before,.pill.draft::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.tbl{overflow-x:auto;border-radius:12px}
+table{border-collapse:collapse;width:100%}
+th{font-size:12.5px;font-weight:600;text-align:left;padding:10px 14px;white-space:nowrap}
+td{padding:12px 14px;vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.ct b{display:block;font-weight:700;line-height:1.35}
+.ct span{font-size:13px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--paper);font-size:14px}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.search{flex:1;min-width:180px;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--mut)}
+.kbd{font-size:11.5px;border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-left:auto}
+
+/* ---------- V1: Route Board, light ---------- */
+.v1 .nav{background:var(--green);color:#fff}
+.v1 .nav small{color:#CDEBDD}
+.v1 .nav a{color:#fff}
+.v1 .nav a.on{background:#fff;color:var(--green);font-weight:700}
+.v1 .brand i{background:#fff;color:var(--green)}
+.v1 .nav .me{background:rgba(255,255,255,.1)}
+.v1 .nav .av{background:#fff;color:var(--green)}
+.v1 .crumb{color:var(--mut)}
+.v1 .board{background:var(--board);color:#fff;border-radius:14px;padding:16px 18px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 18px;margin-bottom:22px}
+.v1 .board div{display:flex;flex-direction:column;gap:2px;border-left:1px solid var(--bline);padding-left:14px}
+.v1 .board div:first-child{border:0;padding:0}
+.v1 .board .led{font-size:34px;line-height:1}
+.v1 .board span{color:#A3AEAA;font-size:13px}
+.v1 .board em{font-style:normal;color:var(--dim);font-size:13px}
+.v1 .tbl{border:1px solid var(--line)}
+.v1 th{background:var(--s2);color:var(--mut);border-bottom:1px solid var(--line)}
+.v1 td{border-bottom:1px solid var(--ls)}
+.v1 tr:hover td{background:var(--s2)}
+.v1 .ct span{color:var(--mut)}
+.v1 .route{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:13px}
+.v1 .route i{display:block;height:4px;border-radius:2px;background:var(--line);width:70px;overflow:hidden}
+.v1 .route i b{display:block;height:100%;background:var(--green)}
+.v1 .attn{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.v1 .attn a{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink);font-weight:600;font-size:14px}
+.v1 .attn a b{background:var(--ink);color:#fff;border-radius:6px;padding:0 7px;font-size:12.5px}
+
+/* ---------- V2: Night board ---------- */
+.v2{--bg:#0F1214;--sf:#171B1D;--sf2:#1E2427;--nl:#30353A;--nt:#EEF1EE;--nm:#A3AEAA;--ng:#5FD1A4;background:var(--bg);color:var(--nt)}
+.v2 .nav{background:var(--sf);border-right:1px solid var(--nl)}
+.v2 .nav small{color:var(--nm)}
+.v2 .nav a.on{background:#123A2D;color:var(--ng);font-weight:700}
+.v2 .nav .me{border:1px solid var(--nl)}
+.v2 .crumb{color:var(--nm)}
+.v2 .btn{background:var(--sf2);border-color:var(--nl);color:var(--nt)}
+.v2 .btn.pri{background:var(--green);border-color:var(--green);color:#fff}
+.v2 .search{background:var(--sf);border-color:var(--nl);color:var(--nm)}
+.v2 .kbd{border-color:var(--nl)}
+.v2 .queue{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;margin-bottom:18px}
+.v2 .card{background:var(--sf);border:1px solid var(--nl);border-radius:14px;padding:14px 16px}
+.v2 .card h3{margin:0 0 8px;font-size:16px}
+.v2 .todo{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--nl)}
+.v2 .todo:first-of-type{border:0}
+.v2 .todo span{flex:1}
+.v2 .todo em{font-style:normal;color:var(--nm);font-size:13px}
+.v2 .stat{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;border-top:1px solid var(--nl)}
+.v2 .stat:first-of-type{border:0}
+.v2 .stat b{font-size:22px;font-variant-numeric:tabular-nums}
+.v2 .stat span{color:var(--nm)}
+.v2 .tabs{display:flex;gap:18px;border-bottom:1px solid var(--nl);margin-bottom:12px}
+.v2 .tabs a{padding:8px 0;color:var(--nm);text-decoration:none;font-weight:600}
+.v2 .tabs a.on{color:var(--nt);box-shadow:inset 0 -2px 0 var(--ng)}
+.v2 .tbl{border:1px solid var(--nl);background:var(--sf)}
+.v2 th{color:var(--nm);border-bottom:1px solid var(--nl)}
+.v2 td{border-bottom:1px solid #22292C}
+.v2 tr:hover td{background:var(--sf2)}
+.v2 .ct span{color:var(--nm)}
+.v2 .pill.live{background:#123A2D;color:var(--ng)}
+
+/* ---------- V3: Ledger (dense) ---------- */
+.v3 .shell{grid-template-columns:64px minmax(0,1fr)}
+.v3 .nav{align-items:center;border-right:1px solid var(--ls);background:var(--s2);padding:12px 8px}
+.v3 .nav .brand{padding:4px 0 12px}
+.v3 .nav .brand span,.v3 .nav small,.v3 .nav a span,.v3 .nav .me div{display:none}
+.v3 .nav a{width:44px;height:44px;justify-content:center;padding:0;color:var(--mut)}
+.v3 .nav a.on{background:var(--paper);color:var(--green);box-shadow:inset 0 0 0 1px var(--line)}
+.v3 .nav .me{padding:0}
+.v3 .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0 14px;border-bottom:1px solid var(--ls);margin-bottom:14px}
+.v3 .top h1{font-size:22px;margin:0;font-weight:800}
+.v3 .top .count{color:var(--mut)}
+.v3 .top .sp{flex:1}
+.v3 .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.v3 .bulk{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--ink);color:#fff;border-radius:10px;margin-bottom:10px;font-size:14px}
+.v3 .bulk button{background:transparent;border:1px solid #4D5955;color:#fff;border-radius:8px;padding:3px 10px}
+.v3 .bulk span{flex:1}
+.v3 .tbl{border:1px solid var(--line);border-radius:10px}
+.v3 th{background:var(--paper);color:var(--mut);border-bottom:1px solid var(--line);position:sticky;top:0}
+.v3 td{padding:8px 14px;border-bottom:1px solid var(--ls);font-size:14px}
+.v3 tr.sel td{background:var(--sel)}
+.v3 .ct span{color:var(--mut);font-size:12.5px}
+.v3 .cb{width:18px;height:18px;border:1.5px solid var(--line);border-radius:5px;display:inline-grid;place-items:center}
+.v3 tr.sel .cb{background:var(--green);border-color:var(--green);color:#fff}
+.v3 .cb svg{width:12px;height:12px;stroke-width:3}
+.v3 .foot{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;padding:10px 2px}
+
+/* ---------- V4: Workspace split ---------- */
+.v4 .nav{background:var(--board);color:#EEF1EE}
+.v4 .nav small{color:#A3AEAA}
+.v4 .nav a.on{background:#123A2D;color:#5FD1A4;font-weight:700}
+.v4 .nav .me{border:1px solid var(--bline)}
+.v4 .main{padding:0;display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr) 300px;min-height:100vh}
+.v4 .list{border-right:1px solid var(--line);background:var(--s2);padding:16px 12px 120px}
+.v4 .list h2{font-size:20px;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between}
+.v4 .item{display:flex;gap:10px;align-items:center;padding:10px;border-radius:10px;border:1px solid transparent}
+.v4 .item.on{background:var(--paper);border-color:var(--line)}
+.v4 .item div{flex:1}
+.v4 .item b{display:block;font-weight:700;line-height:1.3;font-size:14.5px}
+.v4 .item span{color:var(--mut);font-size:12.5px}
+.v4 .editor{padding:16px clamp(16px,2.5vw,28px) 120px}
+.v4 .tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin:4px 0 16px}
+.v4 .tabs a{padding:8px 0;color:var(--mut);text-decoration:none;font-weight:600}
+.v4 .tabs a.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--green)}
+.v4 .f{margin-bottom:12px}
+.v4 .f label{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:4px}
+.v4 .f div{border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-height:42px}
+.v4 .outline{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.v4 .outline b{display:flex;gap:8px;align-items:center;padding:9px 12px;background:var(--s2);border-bottom:1px solid var(--line)}
+.v4 .outline p{margin:0;display:flex;gap:8px;align-items:center;padding:8px 12px 8px 30px;border-bottom:1px solid var(--ls);font-size:14px}
+.v4 .outline p em{margin-left:auto;font-style:normal;color:var(--mut);font-size:13px}
+.v4 .side{border-left:1px solid var(--line);padding:16px 14px 120px;background:var(--paper)}
+.v4 .phone{width:220px;margin:8px auto 12px;padding:8px;border-radius:38px;background:var(--board)}
+.v4 .scr{aspect-ratio:393/852;border-radius:31px;background:#F5F7F6;overflow:hidden;position:relative;padding:34px 12px 0;font-size:11px}
+.v4 .scr::before{content:"";position:absolute;top:8px;left:50%;width:66px;height:19px;margin-left:-33px;border-radius:999px;background:#0b0c0d}
+.v4 .scr .hero{background:var(--board);color:#fff;border-radius:14px;padding:10px;margin:6px 0 8px}
+.v4 .scr .hero .led{font-size:22px}
+.v4 .scr .row{background:#fff;border:1px solid var(--ls);border-radius:10px;padding:8px;margin-bottom:6px;font-weight:600}
+.v4 .seg{display:flex;justify-content:center;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px;width:max-content;margin:0 auto;background:var(--s2)}
+.v4 .seg span{padding:2px 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--mut)}
+.v4 .seg span.on{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.v4 .act{position:sticky;bottom:0;display:flex;gap:8px;justify-content:flex-end;padding:12px 0;background:var(--paper);border-top:1px solid var(--line);margin-top:18px}
+
+/* floating switcher + notes */
+.dock{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:50;display:flex;flex-direction:column;align-items:flex-end;gap:8px;font-family:"Mukta Malar",system-ui,sans-serif}
+.dock .notes{width:min(360px,calc(100vw - 32px));background:var(--board);color:#EEF1EE;border:1px solid var(--bline);border-radius:14px;padding:14px 16px;box-shadow:0 2px 4px rgba(0,0,0,.2),0 16px 40px -12px rgba(0,0,0,.45)}
+.dock .notes[hidden]{display:none}
+.dock h2{margin:0 0 4px;font-size:17px;line-height:1.25}
+.dock p{margin:0 0 8px;font-size:14px;color:#C9D3CE}
+.dock ul{margin:0;padding-left:18px;font-size:13.5px;color:#C9D3CE}
+.dock li{margin-bottom:3px}
+.dock li b{color:#fff}
+.dock .pick{display:flex;align-items:center;gap:4px;background:var(--board);border:1px solid var(--bline);border-radius:999px;padding:5px;box-shadow:0 2px 4px rgba(0,0,0,.2),0 12px 28px -10px rgba(0,0,0,.45)}
+.dock .pick button{width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:#EEF1EE;font-family:Doto,ui-monospace,monospace;font-weight:900;font-size:20px}
+.dock .pick button:hover{background:#1E2427}
+.dock .pick button[aria-pressed=true]{background:var(--amber);color:var(--board)}
+.dock .pick .info{font-family:"Mukta Malar",system-ui,sans-serif;font-size:13px;font-weight:700;width:auto;padding:0 12px;border-radius:999px}
+.dock .pick .info[aria-expanded=true]{background:#1E2427}
+
+@media(max-width:1100px){.v4 .main{grid-template-columns:minmax(220px,300px) minmax(0,1fr)}.v4 .side{display:none}}
+@media(max-width:820px){.shell{grid-template-columns:1fr}.nav{display:none}.v3 .shell{grid-template-columns:1fr}.v1 .board{grid-template-columns:repeat(2,minmax(0,1fr))}.v1 .board div:nth-child(3){border:0;padding:0}.v2 .queue{grid-template-columns:1fr}.v4 .main{grid-template-columns:1fr}.v4 .list{display:none}.hide-sm{display:none}}
+@media(prefers-reduced-motion:no-preference){#stage{animation:in .25s cubic-bezier(.2,.8,.2,1)}}
+@keyframes in{from{opacity:.4}to{opacity:1}}
+</style>
+</head>
+<body>
+<div id="stage" class="v1"></div>
+
+<div class="dock">
+  <div class="notes" id="notes" aria-live="polite"></div>
+  <div class="pick" role="group" aria-label="Design variant">
+    <button type="button" id="b1" data-v="1" aria-pressed="true" title="1 · Route Board light">1</button>
+    <button type="button" id="b2" data-v="2" aria-pressed="false" title="2 · Night board">2</button>
+    <button type="button" id="b3" data-v="3" aria-pressed="false" title="3 · Ledger">3</button>
+    <button type="button" id="b4" data-v="4" aria-pressed="false" title="4 · Workspace split">4</button>
+    <button type="button" class="info" id="info" aria-expanded="true" aria-controls="notes">Notes</button>
+  </div>
+</div>
+
+<script>
+{
+const I={
+dash:'<path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/>',
+book:'<path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/>',
+layers:'<path d="m12 2 10 5-10 5L2 7zM2 17l10 5 10-5M2 12l10 5 10-5"/>',
+film:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4"/>',
+zap:'<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
+box:'<path d="m21 8-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/>',
+award:'<circle cx="12" cy="8" r="6"/><path d="M8.2 13.4 7 22l5-3 5 3-1.2-8.6"/>',
+users:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-5-6.7"/>',
+chat:'<path d="M21 12a8 8 0 0 1-11.7 7.1L3 21l1.9-6.3A8 8 0 1 1 21 12z"/>',
+bell:'<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 0 0 4 0"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',
+search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+check:'<path d="M20 6 9 17l-5-5"/>',
+grip:'<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>',
+sort:'<path d="M3 6h18M6 12h12M10 18h4"/>'};
+const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+
+const C=[
+{t:'C++ & DSA Foundations',tag:'C++',code:'CP',col:'var(--blue)',lvl:'Beginner',len:'3h 20m',les:12,lrn:1,live:true,done:62,ch:'2h'},
+{t:'Data Science with Python',tag:'Data Science',code:'DS',col:'var(--pink)',lvl:'Beginner',len:'4h 30m',les:5,lrn:3,live:true,done:40,ch:'yesterday'},
+{t:'Data Analysis: Excel, SQL & Power BI',tag:'Data Analysis',code:'DA',col:'var(--orange)',lvl:'Beginner',len:'2h 50m',les:4,lrn:7,live:true,done:28,ch:'3d'},
+{t:'Full Stack Web (MERN)',tag:'Full Stack',code:'FS',col:'var(--lilac)',lvl:'Beginner to pro',len:'6h 10m',les:5,lrn:1,live:true,done:75,ch:'5d'},
+{t:'Class 10 Science: Light',tag:'Science',code:'SC',col:'var(--ochre)',lvl:'Class 10',len:'1h 40m',les:5,lrn:2,live:false,done:0,ch:'1w'}];
+
+const NAV=[['Content',[['dash','Dashboard'],['book','Courses',1],['layers','Sections'],['film','Reels'],['zap','Activities'],['box','Bundles'],['award','Certificates']]],['People',[['users','Learners'],['users','Cohorts'],['chat','Comments']]],['Engagement',[['bell','Notifications']]]];
+const nav=()=>`<nav class="nav" aria-label="Main"><div class="brand"><i>C</i><span>Curiomate</span></div>${NAV.map(([g,items])=>`<small>${g}</small>`+items.map(([i,l,on])=>`<a href="#" class="${on?'on':''}" ${on?'aria-current="page"':''}>${ic(i)}<span>${l}</span></a>`).join('')).join('')}<div class="me"><span class="av">DH</span><div><b style="display:block;font-size:14px">Dharanee</b><span style="font-size:12.5px;opacity:.75">Super admin</span></div></div></nav>`;
+const st=c=>`<span class="pill ${c.live?'live':'draft'}">${c.live?'Live':'Draft'}</span>`;
+const tk=c=>`<span class="tick" style="background:${c.col}">${c.code}</span>`;
+const search=p=>`<span class="search">${ic('search')}${p}<span class="kbd">/</span></span>`;
+
+const V={
+1:{name:'Route Board, light',
+why:'The Route Board system from DESIGN.md, applied to the CMS: paper white, a route-green rail and one board-black LED panel for today’s numbers.',
+pros:['<b>Matches the learner app</b>, so staff and students see one brand','Ticket colour and board code per track, from <span class="mono">ticketFor()</span>','Light pages are easier to read for long editing sessions in daylight'],
+cons:['A bigger change from today’s dark CMS','Dark mode needs its own pass after this'],
+html:()=>`<div class="shell">${nav()}<main class="main">
+<div class="crumb">Content › Courses</div>
+<div class="head"><h1>Courses</h1><button class="btn">${ic('sort')}Reorder</button><button class="btn pri">${ic('plus')}New course</button></div>
+<div class="board" aria-label="Today"><div><span>Live courses</span><b class="led">04</b><em>1 draft</em></div><div><span>Learners</span><b class="led">14</b><em>+2 this week</em></div><div><span>Lessons</span><b class="led">31</b><em>across 5 courses</em></div><div><span>Avg. completion</span><b class="led">41%</b><em>last 14 days</em></div></div>
+<div class="attn"><a href="#">Drafts to review <b>1</b></a><a href="#">Comments waiting <b>3</b></a><a href="#">Certificates to approve <b>2</b></a></div>
+<div class="chips"><span class="chip on">All 5</span><span class="chip">Live 4</span><span class="chip">Draft 1</span>${search('Search courses')}</div>
+<div class="tbl"><table><thead><tr><th>Course</th><th class="n">Lessons</th><th class="n hide-sm">Learners</th><th class="hide-sm">Progress</th><th>Status</th><th class="hide-sm">Changed</th></tr></thead><tbody>
+${C.map(c=>`<tr><td><div style="display:flex;gap:12px;align-items:center">${tk(c)}<div class="ct"><b>${c.t}</b><span>${c.tag} · ${c.lvl} · ${c.len}</span></div></div></td><td class="n">${c.les}</td><td class="n hide-sm">${c.lrn}</td><td class="hide-sm"><span class="route"><i><b style="width:${c.done}%"></b></i>${c.done}%</span></td><td>${st(c)}</td><td class="hide-sm" style="color:var(--mut);font-size:13px">${c.ch}</td></tr>`).join('')}
+</tbody></table></div></main></div>`},
+2:{name:'Night board',
+why:'Today’s dark CMS, rebuilt properly: higher-contrast text, a “needs you” queue first instead of tiles of zeros, and tabs instead of a row of stat cards.',
+pros:['<b>Smallest change</b> for staff who already know the CMS','Leads with the work waiting, not vanity numbers','Fixes the clipped Status column and the 11px grey labels'],
+cons:['Still looks unlike the light learner app','Dark tables tire the eyes faster in daylight offices'],
+html:()=>`<div class="shell">${nav()}<main class="main">
+<div class="crumb">Content › Courses</div>
+<div class="head"><h1>Courses</h1><button class="btn">${ic('sort')}Reorder</button><button class="btn pri">${ic('plus')}New course</button></div>
+<div class="queue"><div class="card"><h3>Needs you</h3>
+<div class="todo">${ic('book')}<span>Class 10 Science: Light is still a draft</span><em>1w</em></div>
+<div class="todo">${ic('chat')}<span>3 comments on Full Stack Web wait for a reply</span><em>today</em></div>
+<div class="todo">${ic('award')}<span>2 certificates to approve</span><em>today</em></div></div>
+<div class="card"><h3>This fortnight</h3><div class="stat"><span>Learners</span><b>14</b></div><div class="stat"><span>Lessons finished</span><b>58</b></div><div class="stat"><span>Avg. completion</span><b>41%</b></div></div></div>
+<div class="tabs"><a href="#" class="on">Courses</a><a href="#">Sections</a><a href="#">Lessons</a></div>
+<div class="chips"><span class="chip on" style="background:#EEF1EE;color:#0F1214;border-color:#EEF1EE">All 5</span><span class="chip" style="background:#171B1D;border-color:#30353A;color:#EEF1EE">Live 4</span><span class="chip" style="background:#171B1D;border-color:#30353A;color:#EEF1EE">Draft 1</span>${search('Search courses')}</div>
+<div class="tbl"><table><thead><tr><th>Course</th><th class="n">Lessons</th><th class="n hide-sm">Learners</th><th>Status</th><th class="hide-sm">Changed</th></tr></thead><tbody>
+${C.map(c=>`<tr><td><div style="display:flex;gap:12px;align-items:center">${tk(c)}<div class="ct"><b>${c.t}</b><span>${c.tag} · ${c.lvl} · ${c.len}</span></div></div></td><td class="n">${c.les}</td><td class="n hide-sm">${c.lrn}</td><td>${st(c)}</td><td class="hide-sm" style="color:var(--nm);font-size:13px">${c.ch}</td></tr>`).join('')}
+</tbody></table></div></main></div>`},
+3:{name:'Ledger',
+why:'Built for staff who manage hundreds of items: an icon rail, one dense table, filters in a single bar and bulk actions that appear when rows are picked.',
+pros:['<b>Most rows on screen</b>: 2–3× today at the same height','Bulk publish, move and delete for a whole batch','Feels like Linear or Stripe’s dashboard, which staff may know'],
+cons:['Icon-only rail needs labels on hover and learning','Less room for course art and personality'],
+html:()=>`<div class="shell">${nav()}<main class="main">
+<div class="top"><h1>Courses</h1><span class="count">5 courses · 31 lessons</span><span class="sp"></span><button class="btn">${ic('sort')}Reorder</button><button class="btn pri">${ic('plus')}New course</button></div>
+<div class="bar">${search('Filter by name, track or ID')}<span class="chip">Status: Any</span><span class="chip">Track: Any</span><span class="chip">Level: Any</span><span class="chip">Sort: Changed</span></div>
+<div class="bulk"><span>2 selected</span><button type="button">Publish</button><button type="button">Move to section</button><button type="button">Delete</button></div>
+<div class="tbl"><table><thead><tr><th style="width:40px"></th><th>Course</th><th class="hide-sm">Track</th><th class="n">Lessons</th><th class="n hide-sm">Learners</th><th class="n hide-sm">Completion</th><th>Status</th><th class="hide-sm">Changed</th></tr></thead><tbody>
+${C.map((c,i)=>`<tr class="${i==1||i==4?'sel':''}"><td><span class="cb">${i==1||i==4?ic('check'):''}</span></td><td class="ct"><b>${c.t}</b><span class="mono">crs_${(0x3f2a91+i*7919).toString(16)}</span></td><td class="hide-sm">${tk(c)} <span style="margin-left:6px">${c.tag}</span></td><td class="n">${c.les}</td><td class="n hide-sm">${c.lrn}</td><td class="n hide-sm">${c.done}%</td><td>${st(c)}</td><td class="hide-sm" style="color:var(--mut)">${c.ch}</td></tr>`).join('')}
+</tbody></table></div>
+<div class="foot"><span>1–5 of 5</span><span>25 per page</span></div></main></div>`},
+4:{name:'Workspace split',
+why:'List, editor and phone preview side by side. Staff pick a course on the left and edit it in place, with the iPhone/Android preview always visible.',
+pros:['<b>Fastest editing</b>: no drawer opening and closing','Every item has its own address, like <span class="mono">/courses/&lt;uid&gt;/edit</span>','The device preview from the bundle work sits on every content screen'],
+cons:['Needs a wide screen; collapses to one column on laptops under 1100px','The most build work of the four'],
+html:()=>`<div class="shell">${nav()}<main class="main">
+<section class="list" aria-label="Courses"><h2>Courses <button class="btn pri" style="min-height:34px;padding:0 10px">${ic('plus')}New</button></h2>
+<div class="chips" style="margin-bottom:10px">${search('Search')}</div>
+${C.map((c,i)=>`<div class="item ${i==3?'on':''}">${tk(c)}<div><b>${c.t}</b><span>${c.les} lessons · ${c.live?'Live':'Draft'}</span></div></div>`).join('')}</section>
+<section class="editor" aria-label="Edit course"><div class="crumb" style="color:var(--mut)">Courses › Full Stack Web (MERN)</div>
+<div class="head" style="margin-bottom:4px"><h1 style="font-size:26px">Full Stack Web (MERN)</h1>${st(C[3])}</div>
+<div class="tabs"><a href="#">Details</a><a href="#" class="on">Outline</a><a href="#">Unlock rules</a><a href="#">Certificate</a></div>
+<div class="outline"><b>${ic('grip')}1 · Security basics <span style="margin-left:auto;font-weight:500;color:var(--mut);font-size:13px">shared with 2 courses</span></b>
+<p>${ic('grip')}${ic('film')}What is an API<em>Video · 4 min</em></p><p>${ic('grip')}${ic('zap')}Password hashing quiz<em>Unlocks after video</em></p><p>${ic('grip')}${ic('box')}Beat the clock: SQL joins<em>Bundle</em></p>
+<b>${ic('grip')}2 · Express servers <span style="margin-left:auto;font-weight:500;color:var(--mut);font-size:13px">6 items</span></b></div>
+<div class="act"><button class="btn">Discard</button><button class="btn">Save &amp; close</button><button class="btn pri">Save</button></div></section>
+<aside class="side" aria-label="Preview"><div class="seg"><span class="on">iPhone</span><span>Android</span></div>
+<div class="phone"><div class="scr"><b style="font-size:14px">Full Stack Web</b><div class="hero"><span style="color:#A3AEAA">Next stop</span><div class="led">FS 03</div><span>Password hashing quiz · 5 min</span></div><div class="row">1 · What is an API</div><div class="row">2 · Password hashing quiz</div><div class="row" style="opacity:.6">3 · Beat the clock</div></div></div>
+<div style="font-size:13px;color:var(--mut);text-align:center">How learners see this course</div></aside>
+</main></div>`}};
+
+const stage=document.getElementById('stage'),notes=document.getElementById('notes'),info=document.getElementById('info');
+const btns=[...document.querySelectorAll('.pick [data-v]')];
+function show(n){
+  const v=V[n]||V[1];n=V[n]?n:1;
+  stage.className='v'+n;stage.innerHTML=v.html();
+  stage.style.animation='none';void stage.offsetWidth;stage.style.animation='';
+  notes.innerHTML=`<h2>${n} · ${v.name}</h2><p>${v.why}</p><ul>${v.pros.map(x=>`<li>${x}</li>`).join('')}${v.cons.map(x=>`<li style="color:#FFCF73">${x}</li>`).join('')}</ul><p style="margin:8px 0 0;font-size:12.5px;color:#A3AEAA">The first 4 courses come from your local CMS. The draft course, counts and to-dos are samples. Keys 1–4 or ← → switch.</p>`;
+  btns.forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==n));
+  if(location.hash!=='#v'+n)history.replaceState(null,'','#v'+n);
+}
+btns.forEach(b=>b.addEventListener('click',()=>show(+b.dataset.v)));
+info.addEventListener('click',()=>{const o=info.getAttribute('aria-expanded')==='true';info.setAttribute('aria-expanded',!o);notes.hidden=o;});
+addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;const k=+e.key;if(k>=1&&k<=4)show(k);const cur=+stage.className.slice(1);if(e.key==='ArrowRight')show(cur%4+1);if(e.key==='ArrowLeft')show((cur+2)%4+1);});
+addEventListener('hashchange',()=>show(+location.hash.slice(2)));
+show(+(location.hash.match(/^#v([1-4])$/)||[])[1]||1);
+}
+</script>
+</body>
+</html>

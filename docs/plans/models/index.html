@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Content models: Curiomate vs Poornatha</title>
+<meta name="claude:search" content="A reference page that explains how an LMS stores courses, sections, activities and reels in its database, and compares it with another learning app's models. It shows two relationship diagrams, field-by-field tables for each model, and a side-by-side table of differences. Like a database schema guide or entity relationship overview.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#eee);--dim:light-dark(#5b5b5b,#a3a3a3);--line:light-dark(#dcdcdc,#2c2c2c);--soft:light-dark(#f4f4f4,#181818);--red:light-dark(#e4002b,#ff4d6a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{font:14px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+html{scroll-padding-top:72px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{border-top:10px solid var(--ink);padding:36px 0 8px}
+h1{font-size:clamp(30px,4.6vw,50px);line-height:1.05;font-weight:800;font-stretch:112%;margin:0 0 16px;max-width:22ch}
+.lede{font-size:18px;max-width:68ch;margin:0 0 8px}
+nav.scroll{display:flex;gap:6px;padding:14px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;padding:8px 12px;border:1px solid var(--line);border-radius:999px;font-size:14px}
+nav a:hover,nav a:focus-visible{border-color:var(--ink)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:5}}
+section{padding:40px 0 8px;border-bottom:3px solid var(--ink)}
+h2{font-size:clamp(24px,3vw,34px);line-height:1.1;font-weight:800;font-stretch:112%;margin:0 0 8px}
+h3{font-size:19px;margin:0 0 4px;font-weight:800}
+p{max-width:70ch}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:28px;margin-top:20px}
+figure{margin:0;border:1px solid var(--line);padding:16px}
+figure h3 span{font-weight:400;color:var(--dim);font-size:15px}
+svg{display:block;width:100%;height:auto;color:var(--ink)}
+figcaption{font-size:14px;color:var(--dim);margin-top:10px}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:0;margin:24px 0;border-top:1px solid var(--line)}
+.big div{padding:16px 16px 16px 0;border-bottom:1px solid var(--line)}
+.big b{display:block;font-size:44px;line-height:1;font-weight:800;font-stretch:112%}
+.big span{font-size:14px;color:var(--dim)}
+.models{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px;margin:20px 0 32px}
+.model{border:1px solid var(--line);padding:16px}
+.model .what{color:var(--dim);font-size:14.5px;margin:0 0 10px}
+.model.key{border:2px solid var(--red)}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;padding:7px 8px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--dim);font-weight:600}
+td:first-child code{font-weight:600}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:999px;background:var(--soft);color:var(--dim);margin-left:4px;white-space:nowrap}
+.tag.r{background:var(--red);color:#fff}
+.cmp td:nth-child(1){font-weight:700;width:22%}
+.cmp td.win{box-shadow:inset 3px 0 0 var(--red);padding-left:10px}
+.steps{list-style:none;padding:0;margin:20px 0 32px;counter-reset:s;display:grid;gap:0}
+.steps li{counter-increment:s;display:grid;grid-template-columns:56px 1fr;gap:12px;padding:16px 0;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s);font-size:40px;line-height:1;font-weight:800;font-stretch:112%;color:var(--red)}
+.steps b{display:block;font-size:17px}
+.note{font-size:13.5px;color:var(--dim);margin:8px 0 40px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dim)}.stack td:empty{display:none}.cmp td.win{box-shadow:none;padding-left:8em}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Curiomate puts a lesson between a section and its content; Poornatha links one Activity table straight to sections</h1>
+  <p class="lede">This is how courses, sections, activities and reels are stored in each backend. Our content is split across separate tables (videos, notes, activities, reels), and a <b>Lesson</b> row places one of them in a section with its unlock rules. Poornatha keeps every kind of content in one <b>Activity</b> table, adds a details table per type, and links activities to sections directly.</p>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#picture">The two structures</a>
+  <a href="#ours">Our models</a>
+  <a href="#theirs">Poornatha models</a>
+  <a href="#compare">Differences</a>
+  <a href="#next">What to do</a>
+</nav>
+
+<section id="picture">
+  <h2>The two structures side by side</h2>
+  <p>Arrows read "has" or "points to". The red box in each is where the two designs differ most.</p>
+  <div class="duo">
+    <figure>
+      <h3>Curiomate <span>(backend/content, bundles)</span></h3>
+      <svg viewBox="0 0 640 360" role="img" aria-label="Curiomate: Course links to Sections through CourseSection; a Section has Lessons; each Lesson points to one Video, Note or Activity; an Activity has Question rows and may use a custom Bundle; a Reel belongs to one Course.">
+        <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+        <g fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="10" y="40" width="110" height="52"/>
+          <rect x="170" y="40" width="110" height="52"/>
+          <rect x="330" y="40" width="110" height="52" stroke="var(--red)" stroke-width="3"/>
+          <rect x="500" y="10" width="130" height="44"/>
+          <rect x="500" y="76" width="130" height="44"/>
+          <rect x="500" y="142" width="130" height="52"/>
+          <rect x="500" y="230" width="130" height="44"/>
+          <rect x="330" y="230" width="130" height="44"/>
+          <rect x="10" y="230" width="110" height="52"/>
+        </g>
+        <g stroke="currentColor" stroke-width="1.5" fill="none" marker-end="url(#a1)">
+          <line x1="120" y1="66" x2="168" y2="66"/>
+          <line x1="280" y1="66" x2="328" y2="66"/>
+          <polyline points="440,58 470,58 470,32 498,32"/>
+          <line x1="440" y1="70" x2="498" y2="96"/>
+          <polyline points="440,82 470,82 470,168 498,168"/>
+          <line x1="565" y1="194" x2="565" y2="228"/>
+          <polyline points="520,194 520,212 395,212 395,228"/>
+          <line x1="65" y1="230" x2="65" y2="94"/>
+        </g>
+        <g fill="currentColor" font-size="13" text-anchor="middle">
+          <text x="65" y="63" font-weight="700">Course</text><text x="65" y="80" font-size="11">is_published · uid</text>
+          <text x="225" y="63" font-weight="700">Section</text><text x="225" y="80" font-size="11">Module · uid</text>
+          <text x="385" y="63" font-weight="700">Lesson</text><text x="385" y="80" font-size="11">type · unlock rules</text>
+          <text x="565" y="37" font-weight="700">Video</text>
+          <text x="565" y="103" font-weight="700">Note</text>
+          <text x="565" y="165" font-weight="700">Activity</text><text x="565" y="182" font-size="11">ExerciseSet</text>
+          <text x="565" y="257" font-weight="700">Question rows</text>
+          <text x="395" y="257" font-weight="700">Custom bundle</text>
+          <text x="65" y="253" font-weight="700">Reel</text><text x="65" y="270" font-size="11">own quiz fields</text>
+        </g>
+        <g fill="currentColor" font-size="11" text-anchor="middle">
+          <text x="145" y="58">ordered</text>
+          <text x="305" y="58">has</text>
+          <text x="585" y="214" text-anchor="start">has</text>
+          <text x="440" y="206">custom: uses</text>
+          <text x="80" y="168" text-anchor="start">belongs to</text>
+          <text x="470" y="128" text-anchor="end">one of</text>
+        </g>
+        <text x="10" y="320" font-size="12" fill="currentColor">Course ↔ Section is many-to-many through CourseSection (with order),</text>
+        <text x="10" y="338" font-size="12" fill="currentColor">so one section can sit in several courses. Video, Note and Activity</text>
+        <text x="10" y="356" font-size="12" fill="currentColor">also keep a course field of their own.</text>
+      </svg>
+      <figcaption>Four content tables, each with its own number id. A Lesson is the join that says "this video, note or activity sits here, opening on these rules".</figcaption>
+    </figure>
+
+    <figure>
+      <h3>Poornatha <span>(api/models.py, api/reels)</span></h3>
+      <svg viewBox="0 0 640 360" role="img" aria-label="Poornatha: Course links to CourseModule sections many-to-many; a CourseModule links to Activities many-to-many; each Activity has one details table for its type such as Quiz, Video, PDF or Match; a Reel links to a course, module or activity, and Course also lists reels.">
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+        <g fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="10" y="40" width="110" height="52"/>
+          <rect x="185" y="40" width="120" height="52"/>
+          <rect x="370" y="40" width="110" height="52" stroke="var(--red)" stroke-width="3"/>
+          <rect x="520" y="10" width="110" height="40"/>
+          <rect x="520" y="62" width="110" height="40"/>
+          <rect x="520" y="114" width="110" height="40"/>
+          <rect x="520" y="166" width="110" height="40"/>
+          <rect x="10" y="230" width="110" height="52"/>
+        </g>
+        <g stroke="currentColor" stroke-width="1.5" fill="none" marker-end="url(#a2)">
+          <line x1="120" y1="66" x2="183" y2="66"/>
+          <line x1="305" y1="66" x2="368" y2="66"/>
+          <polyline points="480,56 500,56 500,30 518,30"/>
+          <line x1="480" y1="70" x2="518" y2="82"/>
+          <polyline points="480,80 500,80 500,134 518,134"/>
+          <polyline points="480,86 492,86 492,186 518,186"/>
+          <line x1="65" y1="230" x2="65" y2="94"/>
+          <polyline points="120,250 245,250 245,94"/>
+          <polyline points="120,266 425,266 425,94"/>
+        </g>
+        <g fill="currentColor" font-size="13" text-anchor="middle">
+          <text x="65" y="63" font-weight="700">Course</text><text x="65" y="80" font-size="11">oid (UUID key)</text>
+          <text x="245" y="63" font-weight="700">CourseModule</text><text x="245" y="80" font-size="11">section · oid</text>
+          <text x="425" y="63" font-weight="700">Activity</text><text x="425" y="80" font-size="11">all 14 types</text>
+          <text x="575" y="35" font-weight="700">Quiz details</text>
+          <text x="575" y="87" font-weight="700">Video details</text>
+          <text x="575" y="139" font-weight="700">PDF details</text>
+          <text x="575" y="191" font-weight="700">Match … (+10)</text>
+          <text x="65" y="253" font-weight="700">Reel</text><text x="65" y="270" font-size="11">oid · hidden</text>
+        </g>
+        <g fill="currentColor" font-size="11" text-anchor="middle">
+          <text x="152" y="58">many</text><text x="152" y="84">to many</text>
+          <text x="337" y="58">many</text><text x="337" y="84">to many</text>
+          <text x="506" y="230" text-anchor="end">1:1 by type</text>
+          <text x="80" y="168" text-anchor="start">linked_course</text>
+          <text x="252" y="170" text-anchor="start">linked_module</text>
+          <text x="432" y="170" text-anchor="start">linked_activity</text>
+        </g>
+        <text x="10" y="320" font-size="12" fill="currentColor">No lesson in between: an activity is placed in a section directly,</text>
+        <text x="10" y="338" font-size="12" fill="currentColor">and its unlock rules (required activity, minimum score, date) live</text>
+        <text x="10" y="356" font-size="12" fill="currentColor">on the Activity itself, so they are the same in every section.</text>
+      </svg>
+      <figcaption>One content table with a UUID primary key, plus one details table per type. The same activity can sit in many sections without being copied.</figcaption>
+    </figure>
+  </div>
+  <div class="big">
+    <div><b>4 vs 1</b><span>content tables (video, note, activity, reel) vs one Activity table</span></div>
+    <div><b>5 vs 14</b><span>kinds of content: ours (quiz, code, cards, interactive, custom bundle) vs theirs</span></div>
+    <div><b>uid vs oid</b><span>both now use a UUID in CMS addresses; theirs is also the primary key</span></div>
+    <div><b>Lesson</b><span>our extra layer: where rules live, so one quiz can open differently in two courses</span></div>
+  </div>
+</section>
+
+<section id="ours">
+  <h2>Our models, field by field</h2>
+  <p>Every content table except Lesson and Question shares the same base fields, from <code>Base</code> in <code>backend/content/models.py</code>:</p>
+  <div class="model" style="margin-top:16px">
+    <h3>Base <span class="tag">shared by Course, Video, Note, Activity, Reel</span></h3>
+    <div id="base"></div>
+  </div>
+  <div class="models" id="ourModels"></div>
+</section>
+
+<section id="theirs">
+  <h2>Poornatha models, field by field</h2>
+  <p>From <code>api/models.py</code> and <code>api/reels/models.py</code> in the Poornatha Learning App. Only the fields that matter for structure are listed: each table has more (quality scores, sync tokens, images, client-owned copies).</p>
+  <div class="models" id="theirModels"></div>
+</section>
+
+<section id="compare">
+  <h2>Where the two designs differ</h2>
+  <p>The red mark shows the side that handles it better today.</p>
+  <div class="scroll"><table class="cmp stack" id="cmp"><thead><tr><th>Topic</th><th>Curiomate</th><th>Poornatha</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section id="next">
+  <h2>Keep our structure; borrow three things</h2>
+  <p>Merging everything into one Activity table would mean a data migration, every CMS and app API rewritten, and app changes, for little gain: the CMS already has Poornatha-style UUID addresses. These are worth doing instead:</p>
+  <ol class="steps">
+    <li><div><b>Quiz settings on the activity</b>Add attempts allowed, pass mark, which attempt counts and when answers are shown to <code>ExerciseSet</code>. Poornatha's <code>QuizActivity</code> has all four; we only have XP.</div></li>
+    <li><div><b>New content starts hidden</b>Change the default of <code>is_published</code> to false, as Poornatha's <code>hidden=True</code> does, so nothing reaches learners before it is checked. Notifications already start as drafts.</div></li>
+    <li><div><b>Keep answers apart from questions</b>Our <code>Question.answer</code> sits on the same row as the prompt, so every learner serializer must remember to drop it. Poornatha stores answers in a separate field, which is harder to leak by accident.</div></li>
+  </ol>
+  <p class="note">Read from the code on 13 Dec 2026: <code>backend/content/models.py</code>, <code>backend/bundles/models.py</code> in Curiomate, and <code>api/models.py</code>, <code>api/reels/models.py</code> in Poornatha. Field lists leave out translation and audit tables.</p>
+</section>
+</div>
+
+<script>
+{
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+  const rows = (fields) => '<div class="scroll"><table><thead><tr><th>Field</th><th>Type</th><th>What it holds</th></tr></thead><tbody>' +
+    fields.map(([f, t, w]) => `<tr><td><code>${esc(f)}</code></td><td>${esc(t)}</td><td>${esc(w)}</td></tr>`).join('') + '</tbody></table></div>'
+  const card = (m) => `<div class="model${m.key ? ' key' : ''}"><h3>${esc(m.name)}${(m.tags || []).map((t) => `<span class="tag${m.key ? ' r' : ''}">${esc(t)}</span>`).join('')}</h3><p class="what">${esc(m.what)}</p>${rows(m.fields)}</div>`
+
+  const base = [
+    ['id', 'number', 'Database key; the app and old links use it'],
+    ['uid', 'UUID, unique', 'Permanent id. The CMS address uses it: /courses/<uid>/edit'],
+    ['slug', 'text, unique', 'Readable id the app links to, e.g. cpp'],
+    ['is_published', 'yes / no', 'Learners see it only when on (default on)'],
+    ['order', 'number', 'Position in lists'],
+    ['created, updated', 'date and time', 'When it was made and last changed'],
+    ['created_by, updated_by', 'staff member', 'Who made and last changed it'],
+  ]
+  document.getElementById('base').innerHTML = rows(base)
+
+  const ours = [
+    { name: 'Course', tags: ['content_course'], what: 'A course learners join. Its sections come through CourseSection.', fields: [
+      ['title, tag, level, hours', 'text', 'Name, track (e.g. C++), level, length'],
+      ['cover', 'image', 'Card picture'],
+      ['outcomes, ideas', 'list', 'What you will learn, key ideas'],
+      ['unlock_mode', 'in_order / open', 'Lessons open one by one, or all at once'],
+      ['modules', 'many-to-many', 'Sections, through CourseSection'],
+    ] },
+    { name: 'CourseSection', tags: ['join'], what: 'Puts a section in a course at a position. One section can be in many courses.', fields: [
+      ['course', 'link → Course', ''],
+      ['module', 'link → Section', ''],
+      ['order', 'number', 'Position in that course'],
+    ] },
+    { name: 'Section (Module)', tags: ['content_module'], what: 'A group of lessons, shared between courses.', fields: [
+      ['uid', 'UUID', 'Permanent id, used in /sections/<uid>/edit'],
+      ['title', 'text', ''],
+      ['available_from', 'date and time', 'Whole section closed until then'],
+    ] },
+    { name: 'Lesson', key: true, tags: ['the extra layer'], what: 'One step inside a section. Points to exactly one video, note or activity, and holds the unlock rules.', fields: [
+      ['module', 'link → Section', 'Which section it is in'],
+      ['title, meta, order', 'text, number', 'Name, "6 min", position'],
+      ['type', 'video / doc / activity', 'Which of the three links is used'],
+      ['video | note | exercise', 'link (one of)', 'The content shown; can’t be deleted while used'],
+      ['available_from', 'date and time', 'Closed until then'],
+      ['required_lesson', 'link → Lesson', 'Finish this one first'],
+      ['required_min_score', 'percent', 'Score needed on that lesson’s practice'],
+    ] },
+    { name: 'Activity (ExerciseSet)', tags: ['content_exerciseset'], what: 'Quiz, code exercise, flashcards, interactive page or custom bundle activity.', fields: [
+      ['title, meta', 'text', 'Name and short line, e.g. "4 Qs · 5 min"'],
+      ['type', 'quiz / code / cards / web / custom', 'How learners answer'],
+      ['xp', 'number', 'Earned once when finished'],
+      ['course', 'link → Course (optional)', 'Course it is filed under'],
+      ['questions', 'Question rows', 'See Question'],
+      ['custom', 'CustomActivity (1:1)', 'For custom: the bundle, its text and payload'],
+    ] },
+    { name: 'Question', what: 'One row per question in an activity.', fields: [
+      ['kind', 'mcq / fill / tf', 'Multiple choice, fill the blank, true or false'],
+      ['prompt, code, before, after', 'text', 'The question and any code around the blank'],
+      ['options', 'list', 'Answer choices'],
+      ['answer', 'number', 'Index of the right option (never sent before submit)'],
+      ['why', 'text', 'Explanation shown after answering'],
+    ] },
+    { name: 'Video', what: 'A lesson video.', fields: [
+      ['course', 'link → Course', 'Required'],
+      ['title, duration', 'text', 'Name and m:ss'],
+      ['video_url', 'text', 'https:// link or /media/ path'],
+    ] },
+    { name: 'Note', what: 'Reading notes, PDF or slides.', fields: [
+      ['course', 'link → Course (optional)', ''],
+      ['kind, read_time, tint', 'text', 'NOTE / PDF / SLIDES, "3 min", colour'],
+      ['sections', 'list', 'Headings, text, highlights, code'],
+      ['takeaway, ai', 'text, list', 'Key point; simple explanation and example'],
+    ] },
+    { name: 'Reel', what: 'A short vertical video with an optional one-question quiz.', fields: [
+      ['course', 'link → Course', 'Required'],
+      ['topic, title, description', 'text', ''],
+      ['duration, video_url', 'text', 'm:ss and the clip'],
+      ['quiz_question, quiz_options, quiz_answer, quiz_why', 'text, list, number', 'The quiz shown after the clip'],
+    ] },
+    { name: 'Custom bundle', tags: ['bundles_custombundle'], what: 'A reusable folder of web files. Many custom activities use one bundle.', fields: [
+      ['uid', 'UUID', 'Added 13 Dec 2026; used in /bundles/<uid>/edit'],
+      ['name, description, manifest_id, version', 'text', ''],
+      ['files, manifest, text', 'list, JSON', 'What was uploaded and its default text'],
+    ] },
+  ]
+  document.getElementById('ourModels').innerHTML = ours.map(card).join('')
+
+  const theirs = [
+    { name: 'Course', what: 'A course. Lists its sections directly.', fields: [
+      ['oid', 'UUID, primary key', 'The id everywhere, including /courses/<oid>/edit'],
+      ['course_id', 'text', 'Readable code'],
+      ['name, description, image', 'text, image', ''],
+      ['modules', 'many-to-many → CourseModule', 'Its sections (no order on the link)'],
+      ['course_order', 'decimal', 'Position'],
+      ['hidden, status', 'yes / no, text', 'Starts hidden'],
+      ['course_translations', 'JSON', 'All languages in one field'],
+      ['reels', 'many-to-many → Reel', 'Reels shown with the course'],
+    ] },
+    { name: 'CourseModule (section)', what: 'A section. Lists its activities directly.', fields: [
+      ['oid', 'UUID, primary key', ''],
+      ['name, description, image', 'text, image', ''],
+      ['activities', 'many-to-many → Activity', 'No lesson in between'],
+      ['unlock_time', 'date and time', 'Closed until then'],
+      ['module_order, hidden', 'decimal, yes / no', ''],
+    ] },
+    { name: 'Activity', key: true, tags: ['one table for all'], what: 'Every kind of content: PDF, slides, ebook, comic, video, audio, quiz, match, fill blanks, drag and drop, answer, myth or fact, true or false, custom.', fields: [
+      ['oid', 'UUID, primary key', '/activities/<oid>/edit'],
+      ['activity_id', 'text, unique', 'Readable code'],
+      ['activity_type', 'one of 14', 'Which details table holds the rest'],
+      ['name, description, thumbnail', 'text, image', ''],
+      ['hidden', 'yes / no', 'Starts hidden (default yes)'],
+      ['activity_order', 'decimal', 'Position'],
+      ['required_activity, required_min_score', 'link, percent', 'Unlock rules, on the activity itself'],
+      ['available_from', 'date and time', ''],
+      ['score_per_item, negative_score', 'number', 'Scoring'],
+      ['activity_translations, data', 'JSON', 'Languages and extra data'],
+    ] },
+    { name: 'QuizActivity (example details)', what: 'One-to-one with an Activity of type quiz. Video, PDF, Match and the others each have their own.', fields: [
+      ['activity', '1:1 → Activity', 'quiz_details'],
+      ['questions', 'JSON', 'All questions in one field'],
+      ['answers', 'JSON', 'Kept apart from the questions'],
+      ['max_attempts', 'number', '0 = unlimited'],
+      ['grading_method', 'highest / last', 'Which attempt counts'],
+      ['pass_mark', 'percent', 'Needed to pass'],
+      ['review_reveal', 'when', 'When answers are shown'],
+    ] },
+    { name: 'Reel', what: 'A short video that can point at a course, a section or an activity.', fields: [
+      ['oid', 'UUID, primary key', ''],
+      ['title, description, transcript', 'text', ''],
+      ['bunny_video_id, bunny_processing_status', 'text', 'Hosted on Bunny Stream'],
+      ['duration_seconds, thumbnail', 'number, image', ''],
+      ['hidden', 'yes / no', 'Starts hidden'],
+      ['linked_course, linked_module, linked_activity', 'links (optional)', 'Where it leads'],
+    ] },
+  ]
+  document.getElementById('theirModels').innerHTML = theirs.map(card).join('')
+
+  // [topic, ours, theirs, which side is better: 'o' | 't' | '']
+  const cmp = [
+    ['Content tables', 'Separate Video, Note, Activity, Reel tables', 'One Activity table plus a details table per type', ''],
+    ['Primary key', 'Number id; uid (UUID) beside it', 'oid (UUID) is the key', ''],
+    ['CMS address', '/activities/<uid>/edit (since today)', '/activities/<oid>/edit', ''],
+    ['One id finds any content', 'No: video 1 and activity 1 can both exist; /api/cms/find/<uid>/ says which', 'Yes', 't'],
+    ['Course to section', 'Many-to-many with an order on the link', 'Many-to-many, order on the section', 'o'],
+    ['Section to content', 'Through a Lesson row', 'Direct many-to-many', ''],
+    ['Unlock rules', 'On the Lesson: can differ per course', 'On the Activity: the same everywhere', 'o'],
+    ['Questions', 'One row per question, answer on the row', 'JSON, answers in a separate field', 't'],
+    ['Quiz settings', 'XP only', 'Attempts, pass mark, grading, answer reveal', 't'],
+    ['New items start', 'Visible', 'Hidden', 't'],
+    ['Kinds of content', '5, plus custom bundles', '14', 't'],
+    ['Translations', 'Separate translation tables', 'JSON field on the row', 'o'],
+    ['Reel links', 'Belongs to one course', 'Can point at a course, section or activity', 't'],
+    ['Delete safety', 'Lesson links refuse deleting used content; CMS checks first', 'Many-to-many links are just removed', 'o'],
+  ]
+  document.querySelector('#cmp tbody').innerHTML = cmp.map(([a, o, t, w]) =>
+    `<tr><td>${esc(a)}</td><td class="${w === 'o' ? 'win' : ''}">${esc(o)}</td><td class="${w === 't' ? 'win' : ''}">${esc(t)}</td></tr>`).join('')
+}
+</script>
+</body>
+</html>
