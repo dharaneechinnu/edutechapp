@@ -6,6 +6,7 @@ import { BulkBar, DeleteDialog, RowMenu, SelectAllCell, SelectCell } from '../co
 import { useEditorUrl, usePublishRows, useSelection } from '../hooks/useListActions'
 import { usePublish } from '../hooks/usePublish'
 import { useDirtyState } from '../hooks/useDirty'
+import { ConnectionsPanel } from '../components/ConnectionsPanel'
 import { ReelPreview } from '../components/ReelPreview'
 import { VideoField } from '../components/VideoField'
 import { copyLink, openRow, byStatus, type StatusFilter } from '../lib/utils'
@@ -406,6 +407,7 @@ function ReelForm({
         ) : null}
       </FormSection>
 
+      <ConnectionsPanel kind="reel" uid={isNew ? undefined : r.uid} readOnly={readOnly} />
     </Drawer>
   )
 }

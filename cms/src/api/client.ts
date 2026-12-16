@@ -520,3 +520,12 @@ export type QualityIssue = {
   message: string
 }
 export type QualityReport = { summary: Record<QualityKind, { must: number; should: number }>; items: QualityIssue[] }
+
+// ---------- connected learning (backend learning/) ----------
+
+export type LinkKind = 'course' | 'activity' | 'reel'
+export type LinkRelation = 'next' | 'related' | 'practice' | 'prerequisite' | 'alternative' | 'advanced'
+export type LinkSurface = 'reel' | 'lesson' | 'quiz_fail' | 'quiz_pass' | 'course_done'
+/** One end of a link, described by the server. `missing` when the item was deleted elsewhere. */
+export type LinkEnd = { kind: LinkKind; uid: string; id?: string; type?: string | null; title?: string; published?: boolean; route?: string; missing?: boolean }
+export type ContentLinkRow = { id: number; uid: string; source: LinkEnd; target: LinkEnd; relation: LinkRelation; order: number; note: string; origin: 'staff' | 'ai' }
