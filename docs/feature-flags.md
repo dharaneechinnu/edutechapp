@@ -12,6 +12,7 @@ Turn parts of the app on or off for everyone, or for some learners, without ship
 | `streak_freeze` | Protect one missed day on the Streak screen | On, signed-in learners |
 | `notes` | The standalone **Notes** list under Courses, the "Read" step on Home and notes in Search. Notes that are lessons inside a course always open | **Off** |
 | `games` | The **Games** tab in the bottom bar (where **Me** used to be; profile and settings now open from the avatar in the top bar). It lists every custom bundle activity whose **Show in Games** switch is on (the default) | On, everyone |
+| `connected_learning` | **Next steps** suggestions after reels, lessons, quizzes and finished courses, from links staff add in the CMS ([connected learning](connected-learning.md)). The app shows them in sample mode | **Off** on servers until links are added |
 | `new_practice_ui` | A trial practice layout (not used by the app yet) | Off, 20% rollout |
 
 `python manage.py seed_demo` creates these.

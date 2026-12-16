@@ -1,5 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { NextSteps } from '@/components/NextSteps';
 import { useLocalSearchParams } from 'expo-router';
 import { router } from '@/lib/router';
 import { StatusBar } from 'expo-status-bar';
@@ -303,6 +304,7 @@ export default function Player() {
             </View>
           </FadeIn>
         )}
+        <NextSteps source={`activity:${video.id}`} surface="lesson" style={{ marginTop: 24 }} />
       </ScrollView>
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 14, backgroundColor: c.navBg, borderTopWidth: 1, borderTopColor: c.lineSoft }}>

@@ -1,0 +1,73 @@
+{
+  "about": "Shared cases for the next-step rules. Checked by backend/tests/test_learning_links.py (Python) and mobile-app/scripts/check-next-steps.mjs (the app's TypeScript port).",
+  "cases": [
+    {
+      "name": "reel shows next, related and practice, in staff order",
+      "surface": "reel",
+      "links": [
+        {"target": "activity:a", "relation": "practice", "order": 2},
+        {"target": "activity:b", "relation": "next", "order": 0},
+        {"target": "activity:c", "relation": "alternative", "order": 1},
+        {"target": "reel:d", "relation": "related", "order": 1}
+      ],
+      "expect": ["activity:b", "reel:d", "activity:a"]
+    },
+    {
+      "name": "done items go after not-done ones",
+      "surface": "quiz_pass",
+      "done": ["activity:b"],
+      "links": [
+        {"target": "activity:b", "relation": "next", "order": 0},
+        {"target": "activity:c", "relation": "advanced", "order": 1}
+      ],
+      "expect": ["activity:c", "activity:b"]
+    },
+    {
+      "name": "hidden (unpublished or locked) targets are dropped",
+      "surface": "quiz_fail",
+      "hidden": ["activity:a"],
+      "links": [
+        {"target": "activity:a", "relation": "alternative", "order": 0},
+        {"target": "activity:b", "relation": "practice", "order": 1}
+      ],
+      "expect": ["activity:b"]
+    },
+    {
+      "name": "a finished prerequisite is not shown again",
+      "surface": "lesson",
+      "done": ["activity:p"],
+      "links": [
+        {"target": "activity:p", "relation": "prerequisite", "order": 0},
+        {"target": "reel:r", "relation": "related", "order": 1}
+      ],
+      "expect": ["reel:r"]
+    },
+    {
+      "name": "at most three, and one target only once",
+      "surface": "course_done",
+      "links": [
+        {"target": "course:a", "relation": "next", "order": 0},
+        {"target": "course:a", "relation": "advanced", "order": 1},
+        {"target": "course:b", "relation": "advanced", "order": 2},
+        {"target": "course:c", "relation": "advanced", "order": 3},
+        {"target": "course:d", "relation": "advanced", "order": 4}
+      ],
+      "expect": ["course:a", "course:b", "course:c"]
+    },
+    {
+      "name": "a place with no fitting relation shows nothing",
+      "surface": "quiz_fail",
+      "links": [{"target": "activity:a", "relation": "next", "order": 0}],
+      "expect": []
+    },
+    {
+      "name": "equal order keeps the order the links came in",
+      "surface": "reel",
+      "links": [
+        {"target": "activity:x", "relation": "related", "order": 0},
+        {"target": "activity:y", "relation": "next", "order": 0}
+      ],
+      "expect": ["activity:x", "activity:y"]
+    }
+  ]
+}

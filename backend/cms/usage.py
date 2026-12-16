@@ -21,6 +21,14 @@ from messaging.models import Message
 from .views import Staff
 
 
+def _links(kind, uid) -> list[str]:
+    """Connections (learning/) to or from the item go with it."""
+    from learning.signals import links_of
+
+    n = links_of(kind, uid).count()
+    return [f"{_n(n, 'connection')} to or from it {'is' if n == 1 else 'are'} removed too."] if n else []
+
+
 def _n(count: int, one: str, many: str | None = None) -> str:
     return f"{count} {one if count == 1 else (many or one + 's')}"
 
@@ -55,7 +63,7 @@ def course(pk):
     learners = LessonDone.objects.filter(lesson__module__courses=c).values("user").distinct().count()
     if learners:
         lines.append(f"{_n(learners, 'learner')} lose their progress in it.")
-    return c.title, blocked, lines
+    return c.title, blocked, lines + _links("course", c.uid)
 
 
 def section(pk):
@@ -76,7 +84,7 @@ def activity(pk):
     tried = a.attempts.values("user").distinct().count()
     if tried:
         lines.append(f"Results from {_n(tried, 'learner')} who tried it are deleted.")
-    return a.title, False, lines
+    return a.title, False, lines + _links("activity", a.uid)
 
 
 def reel(pk):
@@ -86,7 +94,7 @@ def reel(pk):
         lines.append(f"Its {_n(r.n_comments, 'comment')} are deleted too.")
     if r.n_likes:
         lines.append(f"{_n(r.n_likes, 'like')} go with it.")
-    return r.title, False, lines
+    return r.title, False, lines + _links("reel", r.uid)
 
 
 def bundle(pk):

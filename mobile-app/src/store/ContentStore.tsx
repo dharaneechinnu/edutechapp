@@ -4,12 +4,12 @@ import { router } from '@/lib/router';
 import { hasApi, isAuthed, loadSession, session, setRequestLanguage } from '@/api/client';
 import { api, type AppLanguage, type Bootstrap, type InAppMessage } from '@/api/endpoints';
 import * as sample from '@/data/content';
-import type { Course, ExerciseSet, Note, Notif, Reel, Video } from '@/data/content';
+import type { ContentLink, Course, ExerciseSet, Note, Notif, Reel, Video } from '@/data/content';
 import { images, type AppImage } from '@/data/images';
 import { useFlags } from '@/flags/FlagsStore';
 import { useApp } from './AppStore';
 
-export type Content = { courses: Course[]; videos: Video[]; notes: Note[]; reels: Reel[]; exercises: ExerciseSet[]; notifications: Notif[] };
+export type Content = { courses: Course[]; videos: Video[]; notes: Note[]; reels: Reel[]; exercises: ExerciseSet[]; notifications: Notif[]; links: ContentLink[] };
 
 const SAMPLE: Content = {
   courses: sample.courses,
@@ -18,8 +18,10 @@ const SAMPLE: Content = {
   reels: sample.reels,
   exercises: sample.exercises,
   notifications: sample.notifications,
+  links: sample.links,
 };
-const CACHE_KEY = 'curiomate:content:v2';
+// v3: content gained `links` (connected learning). An older cached copy is skipped once.
+const CACHE_KEY = 'curiomate:content:v3';
 // The app is English only; the server may still list other languages, which the app ignores.
 const DEFAULT_LANGUAGES: AppLanguage[] = [
   { code: 'en', name: 'English', native_name: 'English', default: true },
@@ -81,7 +83,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
   const apply = useCallback(
     (data: Bootstrap) => {
       const { me, flags: f, languages: langs, lang: _lang, messages: msgs, ...rest } = data;
-      setContent(rest);
+      setContent({ ...rest, links: rest.links ?? [] });
       if (f) applyServerFlags(f);
       setMessages(msgs ?? []);
       if (langs?.length) setLanguages(langs);
@@ -130,7 +132,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
         const raw = await AsyncStorage.getItem(CACHE_KEY);
         if (raw) {
           const cached = JSON.parse(raw) as Content & { languages?: AppLanguage[]; messages?: InAppMessage[] };
-          setContent(cached);
+          setContent({ ...cached, links: cached.links ?? [] });
           setMessages(cached.messages ?? []);
           if (cached.languages?.length) setLanguages(cached.languages);
           setSource('cache');

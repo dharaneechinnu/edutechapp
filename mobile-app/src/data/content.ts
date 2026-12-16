@@ -613,6 +613,24 @@ export const exercises: ExerciseSet[] = [
 export const exerciseById = (id: string): ExerciseSet => exercises.find((e) => e.id === id) ?? exercises[0];
 
 // ---------- notifications ----------
+/**
+ * A connection staff made in the CMS (backend learning/): after `source`, suggest `target`.
+ * Both are written "kind:id" with the app's own ids, e.g. "activity:cpp", "reel:big-o", "course:ds".
+ */
+export type LinkRelation = 'next' | 'related' | 'practice' | 'prerequisite' | 'alternative' | 'advanced';
+export type ContentLink = { id: string; source: string; target: string; targetType?: string | null; relation: LinkRelation; order: number; note: string };
+
+/** Sample connections, so the no-server app shows next steps too. */
+export const links: ContentLink[] = [
+  { id: 's1', source: 'reel:big-o', target: 'activity:bigo', targetType: 'quiz', relation: 'practice', order: 0, note: 'Check yourself in 2 minutes' },
+  { id: 's2', source: 'reel:big-o', target: 'activity:rev', targetType: 'quiz', relation: 'next', order: 1, note: '' },
+  { id: 's3', source: 'activity:cpp', target: 'activity:v1', targetType: 'video', relation: 'alternative', order: 0, note: 'Pointers shown step by step' },
+  { id: 's4', source: 'activity:cpp', target: 'activity:rev', targetType: 'quiz', relation: 'practice', order: 1, note: '' },
+  { id: 's5', source: 'activity:cpp', target: 'activity:bigo', targetType: 'quiz', relation: 'advanced', order: 2, note: '' },
+  { id: 's6', source: 'activity:v1', target: 'activity:cpp', targetType: 'quiz', relation: 'practice', order: 0, note: 'Try what you just watched' },
+  { id: 's7', source: 'course:cpp', target: 'course:ds', relation: 'next', order: 0, note: '' },
+];
+
 export type Notif = { id: string; group: 'Today' | 'Earlier'; icon: 'code' | 'flame' | 'reel' | 'play' | 'badge'; title: string; sub: string; time: string; to: string; read?: boolean };
 
 export const notifications: Notif[] = [

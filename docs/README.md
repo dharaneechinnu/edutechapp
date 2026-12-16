@@ -20,6 +20,7 @@ Curiomate is a mobile and web app for people learning to code and starting tech 
 | [Reels](reels.md) | How the animated reels are made, the feed gestures (double-tap like, drag to seek, end-of-reel quiz), testing them on your computer | Reels studio branch |
 | [Backend stability](backend-stability.md) | The sweep that calls every API route as every user, what the API answers when things go wrong, the health check | Stability branch |
 | [Test server](test-server.md) | Put the backend, CMS and portal on your own server with one script, and build the Android app against it | Staging server PR |
+| [Connected learning: next steps](connected-learning.md) | Linking activities, reels and courses in the CMS so the app suggests what to do next; link types, where they show, the flag | Connected learning Phase 1 |
 | [Connected learning plan](plans/connected-learning/README.md) | Plan for content links, next steps in the app, learning paths, AI-assisted CMS (MCP) and analytics: product spec, technical plan, tracker | Plan (Phase 0) |
 
 Setup and API reference: [`README.md`](../README.md), [`backend/README.md`](../backend/README.md), [`cms/README.md`](../cms/README.md).
