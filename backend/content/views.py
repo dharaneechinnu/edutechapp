@@ -10,6 +10,7 @@ from learning.paths import paths_for_app
 from learning.taxonomy import meta_for_app
 from learning.views import links_for_app
 from learning.weak import weak_topics_for_app
+from bundles.games import best_scores
 from messaging.service import messages_for
 from i18n.lang import request_language
 from i18n.models import Language
@@ -160,5 +161,7 @@ class Bootstrap(APIView):
                 "paths": paths_for_app(request.user, lang),
                 # Topics worth another look, with one refresher each (learning/weak.py). Old apps ignore the key.
                 "weakTopics": weak_topics_for_app(request.user),
+                # My best score in each game ({slug: best}), for the Games tab. Old apps ignore the key.
+                "gameScores": best_scores(request.user),
             }
         return Response(data)

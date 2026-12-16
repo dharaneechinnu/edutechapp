@@ -270,6 +270,10 @@ class WebAttemptIn(serializers.Serializer):
     score = serializers.IntegerField(min_value=0, max_value=1000)
     total = serializers.IntegerField(min_value=1, max_value=1000)
     seconds = serializers.IntegerField(min_value=0, required=False, default=0)
+    # The game's own score for a "points" bundle (scoring.py); older apps leave it out and send only the percent.
+    points = serializers.IntegerField(min_value=0, max_value=1_000_000, required=False)
+    # Only a finished play ("completed") can set a best score; a timed-out or quit play still counts as tried.
+    status = serializers.ChoiceField(choices=["completed", "expired", "abandoned"], required=False, default="completed")
 
     def validate(self, d):
         if d["score"] > d["total"]:
@@ -279,7 +283,7 @@ class WebAttemptIn(serializers.Serializer):
 
 class AttemptView(APIView):
     def post(self, request, slug):
-        ex = get_object_or_404(Activity.objects.live().filter(type__in=["quiz", "custom"]).prefetch_related("questions"), slug=slug)
+        ex = get_object_or_404(Activity.objects.live().filter(type__in=["quiz", "custom"]).select_related("custom__bundle").prefetch_related("questions"), slug=slug)
         if ex.type == "custom":
             # A custom bundle reports LMSBridge.submit({rawScore}); the app sends it as score out of 100.
             return self.web(request, ex)
@@ -316,7 +320,30 @@ class AttemptView(APIView):
         for lesson in ex.placements.select_related("module"):
             complete(request.user, lesson)
         request.user.mark_active(earned)
-        return Response({"score": d["score"], "total": d["total"], "xp_earned": earned, "xp": request.user.xp, "streak": request.user.streak})
+        out = {"score": d["score"], "total": d["total"], "xp_earned": earned, "xp": request.user.xp, "streak": request.user.streak}
+        game = self.game_score(request.user, ex, d)
+        if game:
+            out["game"] = game
+        return Response(out)
+
+    @staticmethod
+    def game_score(user, ex, d):
+        """Keep the student's best for a finished play. Points games need `points` (newer apps); percent games use
+        the score out of 100. Nothing is kept for a timed-out or quit play."""
+        from bundles.games import record
+        from bundles.scoring import scoring_of
+
+        c = getattr(ex, "custom", None)
+        if c is None or d["status"] != "completed":
+            return None
+        sc = scoring_of(c.bundle)
+        if sc["type"] == "points":
+            if "points" not in d:
+                return None
+            value = d["points"]
+        else:
+            value = round(100 * d["score"] / d["total"])
+        return record(user, ex, value)
 
 
 class NotificationReadView(APIView):

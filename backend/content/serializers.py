@@ -260,6 +260,8 @@ class ExerciseSerializer(serializers.ModelSerializer):
         if c is None:
             return None
         from bundles.custom import custom_url
+        from bundles.games import board_enabled
+        from bundles.scoring import scoring_of
 
         b = c.bundle
         return {
@@ -271,6 +273,9 @@ class ExerciseSerializer(serializers.ModelSerializer):
             "payload": c.payload,
             # Listed in the Games tab too (still a normal activity in its course).
             "game": c.is_game,
+            # How the game scores, and whether it has a leaderboard (bundles/scoring.py). Old apps ignore both.
+            "scoring": scoring_of(b),
+            "leaderboard": board_enabled(e),
         }
 
     def get_bundle_url(self, e):

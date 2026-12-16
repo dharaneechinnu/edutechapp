@@ -67,10 +67,30 @@ export function useActions() {
         fire('practice_done', setId);
       },
 
-      finishWebActivity(setId: string, score: number, total: number, seconds: number, localXp: number) {
-        update((s) => ({ practisedToday: true, ...(isAuthed() ? {} : { xp: s.xp + localXp }) }));
-        if (isAuthed()) quiet(api.attemptWeb(setId, score, total, seconds), setXp);
+      /**
+       * A finished custom bundle activity. For a game it also keeps the best score: on this phone at once (most or
+       * fewest wins, as the game says), then the server's answer, which carries the rank, replaces it.
+       */
+      finishWebActivity(setId: string, score: number, total: number, seconds: number, localXp: number, game?: { value: number; better: 'higher' | 'lower'; points?: number; status: 'completed' | 'expired' | 'abandoned' }) {
+        update((s) => {
+          const prev = s.gameBest[setId];
+          const better = game && game.status === 'completed' && (prev === undefined || (game.better === 'lower' ? game.value < prev : game.value > prev));
+          return { practisedToday: true, ...(isAuthed() ? {} : { xp: s.xp + localXp }), ...(better ? { gameBest: { ...s.gameBest, [setId]: game.value } } : {}) };
+        });
+        if (isAuthed()) {
+          quiet(api.attemptWeb(setId, score, total, seconds, game ? { points: game.points, status: game.status } : {}), (r) => {
+            setXp(r);
+            const g = r.game;
+            if (g) update((s) => ({ gameBest: { ...s.gameBest, [setId]: g.best }, lastResult: s.lastResult?.setId === setId ? { ...s.lastResult, game: g } : s.lastResult }));
+          });
+        }
         fire('practice_done', setId);
+      },
+
+      /** "Show me on leaderboards" (Privacy). Saved on the phone, and on the server when signed in. */
+      setOnLeaderboards(on: boolean) {
+        update((s) => ({ privacy: { ...s.privacy, showProfile: on } }));
+        if (isAuthed()) settle('on_leaderboards', on, (v) => api.updateMe({ on_leaderboards: v }));
       },
 
       /** Finishing something opened from a course lesson counts that lesson as done. */

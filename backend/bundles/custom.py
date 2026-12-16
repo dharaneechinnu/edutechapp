@@ -29,6 +29,7 @@ from cms.views import Staff
 from . import builder
 from .manifest import Checked, check_bundle, parse_semver
 from .models import CustomBundle, new_key
+from .scoring import scoring_of
 
 MAX_TEXT = 4000
 
@@ -115,6 +116,7 @@ def info(bundle: CustomBundle, request=None, full=False) -> dict:
         "manifest_id": bundle.manifest_id,
         "version": bundle.version,
         "tags": [t for t in (bundle.manifest or {}).get("tags") or [] if isinstance(t, str)],
+        "scoring": scoring_of(bundle),
         "url": custom_url(bundle, request),
         "files": len(bundle.files),
         "size": bundle.size,

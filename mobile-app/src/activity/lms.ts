@@ -32,7 +32,8 @@ export function readLms(raw: unknown): LmsMessage | null {
     case 'submit': {
       const r = (m.result ?? {}) as Record<string, unknown>;
       const status = r.status === 'expired' || r.status === 'abandoned' ? r.status : 'completed';
-      return { type: 'submit', rawScore: Math.round(num(r.rawScore, 0, 100)), status };
+      // 0-100, or a points game's own score; the activity screen caps it at the game's max.
+      return { type: 'submit', rawScore: Math.round(num(r.rawScore, 0, 1_000_000)), status };
     }
     case 'updateProgress':
       return { type: 'updateProgress', current: num(m.current, 0, 10000), total: num(m.total, 0, 10000) };

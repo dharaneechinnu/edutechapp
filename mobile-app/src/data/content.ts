@@ -571,7 +571,20 @@ export type CustomActivityData = {
   payload: Record<string, unknown>;
   /** Also listed in the Games tab (it stays a normal activity in its course). */
   game?: boolean;
+  /** How the game scores (the bundle's manifest). Missing on older servers: a score out of 100. */
+  scoring?: GameScoring;
+  /** A leaderboard of best scores exists for this game (the bundle allows it and staff left it on). */
+  leaderboard?: boolean;
 };
+
+/** backend/bundles/scoring.py: percent (0-100) or the game's own points, where most or fewest wins. */
+export type GameScoring = { type: 'percent' | 'points'; max: number; label: string; better: 'higher' | 'lower'; leaderboard: boolean };
+export const PERCENT_SCORING: GameScoring = { type: 'percent', max: 100, label: '%', better: 'higher', leaderboard: true };
+
+/** "3,450 points", "42 seconds", "80%". */
+export function formatScore(n: number, s: GameScoring = PERCENT_SCORING): string {
+  return s.type === 'percent' ? `${n}%` : `${n.toLocaleString('en-IN')} ${s.label}`;
+}
 
 const cppQs: Question[] = [
   { kind: 'mcq', q: 'What does p store?', code: ['int x = 7;', 'int* p = &x;'], options: ['The value 7', 'The address of x', 'A copy of x'], answer: 1, why: 'p holds where x lives in memory.' },

@@ -101,6 +101,7 @@ export default function Bundles() {
                       <div className="small muted">
                         <span className="mono">{b.manifest_id}</span>
                         {b.tags.length ? ` · ${b.tags.join(', ')}` : ''}
+                        {b.scoring?.type === 'points' ? ` · scores in ${b.scoring.label}${b.scoring.leaderboard ? ', leaderboard' : ''}` : ''}
                       </div>
                     </td>
                     <td className="hide-sm mono">v{b.version}</td>

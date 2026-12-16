@@ -6,7 +6,7 @@ from .models import User
 class MeSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ["id", "phone", "email", "name", "stage", "interests", "daily_min", "reminder", "language", "xp", "streak", "is_demo", "date_joined"]
+        fields = ["id", "phone", "email", "name", "stage", "interests", "daily_min", "reminder", "language", "xp", "streak", "is_demo", "date_joined", "on_leaderboards"]
         read_only_fields = ["id", "phone", "email", "xp", "streak", "is_demo", "date_joined"]
 
     def validate_interests(self, value):

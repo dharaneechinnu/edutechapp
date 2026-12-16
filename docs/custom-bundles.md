@@ -49,6 +49,43 @@ Also available: `LMSBridge.haptic('selection')`, `playSound('correctAnswer')` (a
 
 `submit` sends the score to the server as a score out of 100. The learner gets the activity's XP once, and the lesson is marked done if it is open.
 
+## Scores and leaderboards
+
+Every game keeps each student's **best score**. The Games tab shows it on each game ("Best 3,450 points"), and the result screen says when a student beats it. A game can also have a **leaderboard**: a ranked list of best scores.
+
+### How a bundle scores
+
+Add an optional `scoring` block to `manifest.json`. Without one, a game scores out of 100, as before.
+
+```json
+"scoring": { "type": "points", "max": 5000, "label": "points", "better": "higher", "leaderboard": true }
+```
+
+| Field | What it means |
+|---|---|
+| `type` | `percent`: `rawScore` is 0–100 (the default). `points`: `rawScore` is the game's own points, from 0 to `max` |
+| `max` | Points games only: the highest possible score, a whole number up to 1,000,000. Higher scores are capped |
+| `label` | The word after the number in the app: `points`, `stars`, `moves`, `seconds` |
+| `better` | `higher` (most wins, the default) or `lower` (fewest moves or fastest time wins) |
+| `leaderboard` | `false` for a game where ranking makes no sense. The default is `true` |
+
+The game reports the score in its usual `submit` call, for example `LMSBridge.submit({ status: 'completed', rawScore: 3450 })`. It also gets `scoring` in `lms:init` (`e.detail.scoring`), so it can show "out of 5,000" itself. The upload check (code B30) reports a scoring block it can't read.
+
+Rules the server follows:
+- Only a **finished** play (`status: 'completed'`) can set a best score. A timed-out or quit play still counts as an attempt.
+- Each student has one best score per game.
+- For a points game, the score out of 100 that the CMS stats use is points ÷ max. For a "fewest wins" game, a finished play counts as full marks.
+- Older app versions can't send points. For a points game they still get XP, but no best score.
+- The game runs on the student's phone, so the server can't check its score. Leaderboards are for fun and never count towards marks.
+
+### Leaderboards
+
+- Turn on the **`game_leaderboards`** flag ([feature flags](feature-flags.md)). Until then, students see their best scores but no rankings.
+- Each custom activity has a **Leaderboard** switch, under **Show in Games**. It is on by default, and it is greyed out when the bundle has no leaderboard or the activity isn't in Games.
+- The board shows the **top 20** best scores. Equal scores share a rank, and whoever got there first is listed first. A student always sees their own best and rank, even outside the top 20.
+- Only a **first name and last initial** show, never phone numbers. Students can hide themselves in **Settings › Privacy › Show me on leaderboards**: they then still see their own rank, but nobody else sees them. Staff accounts never appear.
+- Students reach a board from the chart button on a game in the Games tab, or from **Leaderboard** on the result screen.
+
 ## Change the topic of an activity
 
 Open the activity and go to **Content for this topic → Write with AI**:

@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, BackHandler, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, IconButton, ProgressBar, Row, Sheet, Txt } from '@/components/ui';
-import type { ExerciseSet } from '@/data/content';
+import { PERCENT_SCORING, type ExerciseSet } from '@/data/content';
 import { useApp } from '@/store/AppStore';
 import { brand } from '@/theme/tokens';
 import { ActivityFrame } from './ActivityFrame';
@@ -56,6 +56,8 @@ export function CustomActivityScreen({ set, lesson }: { set: ExerciseSet; lesson
         payload: custom.payload,
         media: {},
         theme: lmsTheme(c, isDark, brand.green),
+        // How the game is scored, so it can show "out of 5,000" or "fewest moves wins" itself.
+        scoring: custom.scoring ?? PERCENT_SCORING,
       },
     });
   }, [custom, set.id, started, state.language, c, isDark]);
@@ -108,15 +110,21 @@ export function CustomActivityScreen({ set, lesson }: { set: ExerciseSet; lesson
         case 'submit':
           if (submitted.current) return;
           submitted.current = true;
-          // The bundle's 0-100 score goes to the server as score out of 100; time from the app's own clock.
-          update({ lastResult: { setId: set.id, score: m.rawScore, total: 100, seconds: Math.round((Date.now() - started) / 1000), web: true } });
+          {
+            // A percent game sends 0-100; a points game its own points, capped at its max. The server also gets a
+            // score out of 100 (full marks for a finished "fewest wins" game, where a percent means nothing).
+            const sc = custom?.scoring ?? PERCENT_SCORING;
+            const value = Math.min(m.rawScore, sc.max);
+            const pct = sc.type === 'percent' ? value : sc.better === 'lower' ? (m.status === 'completed' ? 100 : 0) : Math.round((100 * value) / sc.max);
+            update({ lastResult: { setId: set.id, score: pct, total: 100, seconds: Math.round((Date.now() - started) / 1000), web: true, status: m.status, ...(sc.type === 'points' ? { points: value } : {}) } });
+          }
           router.replace({ pathname: '/result', params: lesson ? { lesson } : {} });
           break;
         default:
           break;
       }
     },
-    [set.id, lesson, started, update],
+    [set.id, lesson, started, update, custom?.scoring],
   );
 
   const retry = () => {

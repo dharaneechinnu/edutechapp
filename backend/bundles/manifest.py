@@ -141,6 +141,14 @@ def check_bundle(files: dict[str, bytes]) -> Checked:
     if sample is not None and not isinstance(sample, dict):
         r.error("B10", "sampleData must be an object with payload and text.")
 
+    # B30: scoring (optional): how the game's score is read, for best scores and leaderboards (scoring.py)
+    from .scoring import check as check_scoring
+
+    if m.get("scoring") is None:
+        r.note("B30", "No scoring. The score is read as 0-100. Add \"scoring\": {\"type\": \"points\", \"max\": 5000} for a points game with a leaderboard.")
+    for problem in check_scoring(m.get("scoring"))[1]:
+        r.error("B30", problem)
+
     # B11: size (the per-file and total checks also ran while reading)
     total = sum(len(b) for b in files.values())
     if total > MAX_TOTAL:

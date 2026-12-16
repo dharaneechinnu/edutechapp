@@ -119,6 +119,9 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
           saved: toMap(me.saved),
           liked: toMap(me.liked),
           notesRead: toMap(me.notesRead),
+          // The server's bests win; a best set offline on this phone stays until the server knows a better one.
+          gameBest: me.gameScores ? { ...s.gameBest, ...me.gameScores } : s.gameBest,
+          privacy: me.on_leaderboards === undefined ? s.privacy : { ...s.privacy, showProfile: me.on_leaderboards },
           notifRead: Object.fromEntries(rest.notifications.map((n) => [n.id, !!n.read])),
           onboarded: s.onboarded || !!me.name,
         }));

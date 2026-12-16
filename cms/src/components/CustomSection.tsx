@@ -1,7 +1,7 @@
 import { Copy, ExternalLink, Sparkles } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { CustomBundle, CustomData, LangText } from '../api/client'
+import type { BundleScoring, CustomBundle, CustomData, LangText } from '../api/client'
 import { LEVELS, contentPrompt } from '../config/bundlePrompt'
 import { useData } from '../hooks/useData'
 import { useLangs } from '../hooks/useLangs'
@@ -100,6 +100,7 @@ export function CustomSection({
           </div>
           <Switch checked={value.game ?? true} onChange={(v) => onChange({ ...value, game: v })} label="Show in Games" disabled={readOnly} />
         </div>
+        {bundle ? <ScoreRow scoring={bundle.scoring} on={value.leaderboard ?? true} game={value.game ?? true} readOnly={readOnly} onChange={(v) => onChange({ ...value, leaderboard: v })} /> : null}
       </FormSection>
 
       {value.bundle && m ? (
@@ -254,3 +255,21 @@ function AiContent({
     </div>
   )
 }
+
+/** How this game scores (set in the bundle's manifest) and whether students see a leaderboard of best scores. */
+function ScoreRow({ scoring, on, game, readOnly, onChange }: { scoring?: BundleScoring; on: boolean; game: boolean; readOnly?: boolean; onChange: (v: boolean) => void }) {
+  const sc = scoring ?? { type: 'percent', max: 100, label: '%', better: 'higher', leaderboard: true }
+  const how = sc.type === 'points' ? `${sc.better === 'lower' ? 'Fewest' : 'Most'} ${sc.label} wins (up to ${sc.max.toLocaleString()})` : 'Score out of 100'
+  return (
+    <div className="row" style={{ justifyContent: 'space-between', gap: 12 }}>
+      <div>
+        <div style={{ fontWeight: 700 }}>Leaderboard</div>
+        <div className="small muted">
+          {how}. {sc.leaderboard ? 'Students see their best score and, when on, a ranked list of best scores (first name and initial only; students can hide themselves).' : 'This bundle has no leaderboard.'} Needs the game_leaderboards flag.
+        </div>
+      </div>
+      <Switch checked={sc.leaderboard && game && on} onChange={onChange} label="Leaderboard" disabled={readOnly || !sc.leaderboard || !game} />
+    </div>
+  )
+}
+

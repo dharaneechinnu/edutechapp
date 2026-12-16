@@ -2,7 +2,7 @@
  *
  * The page calls:                       The app sends (as window events):
  *   LMSBridge.ready()                     lms:init   { text, payload, media, theme, mode, language, resumeState }
- *   LMSBridge.submit({ rawScore: 80 })    lms:reset  before playing again
+ *   LMSBridge.submit({ rawScore: 80 })    0-100, or the game's points when its manifest says "scoring": {"type": "points"}    lms:reset  before playing again
  *   LMSBridge.updateProgress(3, 10)       lms:pause, lms:resume, lms:timeup
  *   LMSBridge.updateScore(40)
  *   LMSBridge.saveState({...}), playSound(name), haptic(type), track(event), exitReview(), t(key)
@@ -46,7 +46,7 @@
         type: 'submit',
         result: {
           status: result.status === 'expired' || result.status === 'abandoned' ? result.status : 'completed',
-          rawScore: Math.max(0, Math.min(100, Math.round(num(result.rawScore == null ? 100 : result.rawScore)))),
+          rawScore: Math.max(0, Math.min(1000000, Math.round(num(result.rawScore == null ? 100 : result.rawScore)))),
           timeSpentMs: Math.max(0, Math.round(num(result.timeSpentMs))),
           responses: result.responses && typeof result.responses === 'object' ? result.responses : {},
           metadata: result.metadata && typeof result.metadata === 'object' ? result.metadata : {}
