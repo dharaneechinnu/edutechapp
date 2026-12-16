@@ -1,7 +1,7 @@
 import { Copy, Eye, EyeOff, FileText, Link2, ListChecks, Package, Pencil, PlayCircle, Plus, Trash2, Zap, type LucideIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api, type Activity, type ActivityType, type NotePart, type NoteSection, type Options, type QualityIssue, type Question } from '../api/client'
+import { api, type Activity, type ActivityType, type NotePart, type NoteSection, type Options, type QualityIssue, type Question, type Taxonomy } from '../api/client'
 import { ConnectionsPanel } from '../components/ConnectionsPanel'
 import { MetadataPanel } from '../components/MetadataPanel'
 import { CustomSection } from '../components/CustomSection'
@@ -319,6 +319,12 @@ function ActivityForm({
   const [saved, setSaved] = useState<Partial<Activity>>(() => structuredClone(initial))
   const qs = e.questions ?? []
   const setQ = (i: number, patch: Partial<Question>) => set({ questions: qs.map((q, k) => (k === i ? { ...q, ...patch } : q)) })
+  // Topics from Subjects & tags, so each question can say what it checks (a miss then suggests an item on it).
+  const { data: taxonomy } = useData<Taxonomy>(type === 'quiz' ? '/cms/taxonomy/' : null)
+  const topics = useMemo(
+    () => (taxonomy?.subjects ?? []).flatMap((s) => s.topics.flatMap((t) => [{ id: t.id, label: `${s.name} › ${t.name}` }, ...(t.children ?? []).map((c) => ({ id: c.id, label: `${s.name} › ${t.name} › ${c.name}` }))])),
+    [taxonomy],
+  )
   const video = e.video ?? { duration: '5:00', video_url: '' }
   const setVideo = (patch: Partial<typeof video>) => set({ video: { ...video, ...patch } })
   const note = e.note ?? blankNote()
@@ -513,6 +519,12 @@ function ActivityForm({
                 ) : null}
               </div>
               <input className="input" value={q.why} placeholder="Why it's right (shown after answering)" onChange={(x) => setQ(i, { why: x.target.value })} aria-label="Explanation" />
+              {topics.length ? (
+                <select className="select" value={q.topic ?? ''} onChange={(x) => setQ(i, { topic: x.target.value ? Number(x.target.value) : null })} aria-label={`Topic of question ${i + 1}`}>
+                  <option value="">Topic (optional): what this question checks</option>
+                  {topics.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                </select>
+              ) : null}
             </div>
           ))}
           <button type="button" className="btn outline" style={{ justifySelf: 'start' }} onClick={() => set({ questions: [...qs, newQuestion()] })}>

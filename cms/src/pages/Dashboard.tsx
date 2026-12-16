@@ -2,10 +2,12 @@ import { BarChart3, BookOpen, Film, MessageCircle, Share2, Table2, ThumbsUp, Use
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Dashboard as D } from '../api/client'
+import { ConnectedInsights } from '../components/ConnectedInsights'
 import { LineChart } from '../components/LineChart'
 import { Counts, Seg, Spinner } from '../components/ui'
 import { useAttention } from '../hooks/useAttention'
 import { useData } from '../hooks/useData'
+import { useUrlState } from '../hooks/useUrlState'
 import { useSession } from '../session/useSession'
 import { PageTitle } from '../components/Layout'
 
@@ -14,11 +16,25 @@ const sum = (a: number[]) => a.reduce((x, y) => x + y, 0)
 export default function Dashboard() {
   const [days, setDays] = useState<'7' | '14' | '30'>('14')
   const [view, setView] = useState<'chart' | 'table'>('chart')
+  const [tab, setTab] = useUrlState<'overview' | 'connected'>('tab', 'overview')
   const { data, error } = useData<D>(`/cms/stats/?days=${days}`)
   const { me, can } = useSession()
   const attention = useAttention(can, me.role)
   const todo = attention?.filter((a) => a.count > 0) ?? []
 
+  const tabs = <Seg value={tab} onChange={setTab} label="Dashboard view" options={[{ value: 'overview', label: 'Overview' }, { value: 'connected', label: 'Connected learning' }]} />
+  const range = <Seg value={days} onChange={setDays} options={[{ value: '7', label: '7 days' }, { value: '14', label: '14 days' }, { value: '30', label: '30 days' }]} />
+  if (tab === 'connected') {
+    return (
+      <div className="stack" style={{ gap: 16 }}>
+        <div className="page-head">
+          <PageTitle>Dashboard</PageTitle>
+          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>{tabs}{range}</div>
+        </div>
+        <ConnectedInsights days={days} />
+      </div>
+    )
+  }
   if (error) return <div className="error-box">{error}</div>
   if (!data) return <Spinner />
   const t = data.totals
@@ -46,15 +62,7 @@ export default function Dashboard() {
     <div className="stack" style={{ gap: 16 }}>
       <div className="page-head">
         <PageTitle>Dashboard</PageTitle>
-        <Seg
-          value={days}
-          onChange={setDays}
-          options={[
-            { value: '7', label: '7 days' },
-            { value: '14', label: '14 days' },
-            { value: '30', label: '30 days' },
-          ]}
-        />
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>{tabs}{range}</div>
       </div>
 
       {attention?.length ? (
