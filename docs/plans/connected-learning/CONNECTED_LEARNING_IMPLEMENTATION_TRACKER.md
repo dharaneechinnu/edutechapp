@@ -69,16 +69,16 @@ Specs: [product](CONNECTED_LEARNING_PRODUCT_SPEC.md) · [technical](CONNECTED_LE
 
 | ID | Task | Pri | Depends | Status | Acceptance criteria |
 |---|---|---|---|---|---|
-| T3.1 | `assist` app: `Suggestion` model (audit) + migration | P0 | T1.3, T1.4 | ⬜ | Stores status, provider, requester, decider, payloads; no prompts or keys |
-| T3.2 | `schemas.py` + validator for each suggestion kind | P0 | T3.1 | ⬜ | Unknown uids/relations dropped; tested with bad JSON |
-| T3.3 | Candidate finder (local similarity, no new dependency) | P0 | T1.3 | ⬜ | Top 50 candidates; constant query count |
-| T3.4 | `service.py` via `ai_providers.client.chat(feature="assist")` + one retry | P0 | T3.2, T3.3 | ⬜ | Works with Claude and an OpenAI-compatible provider (mocked); failure stored as `failed` |
-| T3.5 | CMS API: suggest, list, accept (with edits), reject; throttle | P0 | T3.4 | ⬜ | Accept writes meta/links with origin=ai; reject writes nothing; viewers can't decide |
-| T3.6 | `/mcp/` endpoint: initialize, tools/list, tools/call; bearer staff auth | P0 | D3, T3.5 | ⬜ | `local-cms` client connects; tools per role; no publish/delete tool; spec-example tests |
-| T3.7 | CMS: "Suggest" buttons in panels + AI suggestions review page | P0 | T3.5 | ⬜ | Accept/edit/reject per item; AI badges; failure message keeps editor usable |
-| T3.8 | Duplicate warnings and placement suggestions | P1 | T3.4 | ⬜ | Warning only; never auto-merge |
-| T3.9 | AI draft learning path (`propose_path`) | P1 | T2.4, T3.4 | ⬜ | Creates an unpublished draft path after acceptance |
-| T3.10 | Docs + security review | P0 | T3.6 | ⬜ | `docs/ai-content-assistant.md`; no open high findings |
+| T3.1 | `assist` app: `Suggestion` model (audit) + migration | P0 | T1.3, T1.4 | ✅ | Stores status, provider, requester, decider, payloads; no prompts or keys |
+| T3.2 | `schemas.py` + validator for each suggestion kind | P0 | T3.1 | ✅ | Unknown uids/relations dropped; tested with bad JSON |
+| T3.3 | Candidate finder (local similarity, no new dependency) | P0 | T1.3 | ✅ | Top 50 candidates; constant query count |
+| T3.4 | `service.py` via `ai_providers.client.chat(feature="assist")` + one retry | P0 | T3.2, T3.3 | ✅ | Works with Claude and an OpenAI-compatible provider (mocked); failure stored as `failed` |
+| T3.5 | CMS API: suggest, list, accept (with edits), reject; throttle | P0 | T3.4 | ✅ | Accept writes meta/links with origin=ai; reject writes nothing; viewers can't decide |
+| T3.6 | `/mcp/` endpoint: initialize, tools/list, tools/call; bearer staff auth | P0 | D3, T3.5 | ✅ | `local-cms` client connects; tools per role; no publish/delete tool; spec-example tests |
+| T3.7 | CMS: "Suggest" buttons in panels + AI suggestions review page | P0 | T3.5 | ✅ | Accept/edit/reject per item; AI badges; failure message keeps editor usable |
+| T3.8 | Duplicate warnings and placement suggestions | P1 | T3.4 | 🟨 duplicates done; placement suggestions later | Warning only; never auto-merge |
+| T3.9 | AI draft learning path (`propose_path`) | P1 | T2.4, T3.4 | ✅ | Creates an unpublished draft path after acceptance |
+| T3.10 | Docs + security review | P0 | T3.6 | ✅ self-review (see PR); no open high findings | `docs/ai-content-assistant.md`; no open high findings |
 
 ## Phase 4: personalised learning and analytics
 
@@ -101,3 +101,4 @@ Specs: [product](CONNECTED_LEARNING_PRODUCT_SPEC.md) · [technical](CONNECTED_LE
 | 2026-12-16 | Phase 1 first slice: links, search, preview, bootstrap `links`, rules + shared cases, events endpoint, CMS **Next steps** panel, app suggestions on 5 screens, `docs/connected-learning.md`. Changes from plan: kinds are course / activity / reel only (sections have no student screen, so the Sections editor has no panel); taxonomy and metadata (T1.2, T1.3, T1.11) and the quality check (T1.16) move to a follow-up; reel suggestions show after the quick check, so reels without a quiz show none yet; events are sent at once, not queued offline |
 | 2026-12-16 | Phase 1 finished: subjects, topics and tags; item metadata with CMS panel and Subjects & tags page; bootstrap `meta`; "no next step" quality check (only while the flag is on); 180-day event retention (`prune_rec_events`, daily `jobs` service); app queues events offline. Metadata covers course, activity and reel (sections still have no student screen) |
 | 2026-12-16 | Phase 2 done: learning paths (models, progress, CMS page and API, student API, bootstrap `me.paths`, Home card, path screen, finish message, `learning_paths` flag, docs). Assigning one learner is API-only for now; the CMS assigns cohorts |
+| 2026-12-16 | Phase 3 done: `assist` app (Suggestion audit log, validation, candidate finder, provider-agnostic service with one retry), CMS Suggest buttons and AI suggestions page, `/mcp/` (own JSON-RPC handler, D3 as recommended), `ai_suggestions` flag, docs. Placement suggestions (which section an item belongs in) left for later |
