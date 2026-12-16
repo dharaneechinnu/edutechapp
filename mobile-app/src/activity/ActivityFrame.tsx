@@ -11,14 +11,16 @@ import { readMessage, type ActivityMessage, type FrameProps } from './bridge';
 export function ActivityFrame<M = ActivityMessage>({ url, config, onMessage, onLoaded, onFailed, parse, handle }: FrameProps<M>) {
   const base = useMemo(() => url.slice(0, url.lastIndexOf('/') + 1), [url]);
   const boot = `window.__CURIOMATE__ = ${JSON.stringify(config)}; true;`;
-  const view = useRef<WebView>(null);
+  // react-native-webview 14 defaults WebView's extra-props parameter to `undefined`, which turns its
+  // props into `never`; an empty object type keeps the real props.
+  const view = useRef<WebView<object>>(null);
   // JSON is valid JavaScript, so the message goes into the page as a literal.
   useImperativeHandle(handle, () => ({
     send: (msg) => view.current?.injectJavaScript(`window.__lmsReceive && window.__lmsReceive(${JSON.stringify(msg)}); true;`),
   }));
   const read = parse ?? (readMessage as (raw: unknown) => M | null);
   return (
-    <WebView
+    <WebView<object>
       ref={view}
       source={{ uri: url }}
       style={{ flex: 1, backgroundColor: 'transparent' }}

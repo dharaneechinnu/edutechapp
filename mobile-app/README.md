@@ -1,6 +1,6 @@
 # Curiomate app
 
-The learner app for Android, iOS and the web, built with Expo SDK 57, Expo Router and TypeScript. One codebase serves all three platforms; see [docs/web-app.md](../docs/web-app.md) for the wide-screen layout.
+The learner app for Android, iOS and the web, built with Expo SDK 58, Expo Router and TypeScript. One codebase serves all three platforms; see [docs/web-app.md](../docs/web-app.md) for the wide-screen layout.
 
 ## Run it
 

@@ -154,7 +154,7 @@ export default function Mentor() {
               <ActivityIndicator size="small" color={brand.purple} />
               <Txt muted>{name} is thinking…</Txt>
             </Row>
-          ) : null
+          ) : undefined
         }
       />
 

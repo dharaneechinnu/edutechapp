@@ -10,9 +10,9 @@ import { useActions } from '@/store/actions';
 import { useContent } from '@/store/ContentStore';
 import { useApp } from '@/store/AppStore';
 import { radius } from '@/theme/tokens';
-import type { ImageSourcePropType } from 'react-native';
+import type { AppImage } from '@/data/images';
 
-type Item = { key: string; kind: string; type: string; title: string; meta: string; image?: ImageSourcePropType; icon: IconName; open: () => void };
+type Item = { key: string; kind: string; type: string; title: string; meta: string; image?: AppImage; icon: IconName; open: () => void };
 
 /** Everything the learner saved with a bookmark: courses, videos, notes and reels. Opened from Settings. */
 export default function Saved() {

@@ -20,7 +20,7 @@ Team guides are in [`docs/`](docs/README.md).
 
 | Part | Folder | Built with |
 | --- | --- | --- |
-| Mobile app | `mobile-app/` | Expo SDK 57, Expo Router, TypeScript. Runs in **Expo Go** |
+| Mobile app | `mobile-app/` | Expo SDK 58, Expo Router, TypeScript. Runs in **Expo Go** |
 | Web app | `mobile-app/` (same code) | The mobile app in the browser, with a desktop layout and PWA install. See [docs/web-app.md](docs/web-app.md) |
 | API | `backend/` | Django 5.2 + Django REST Framework, JWT |
 | CMS | `cms/` | React + Vite + TypeScript |

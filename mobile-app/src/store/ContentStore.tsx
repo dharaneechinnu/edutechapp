@@ -1,12 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import type { ImageSourcePropType } from 'react-native';
 import { router } from '@/lib/router';
 import { hasApi, isAuthed, loadSession, session, setRequestLanguage } from '@/api/client';
 import { api, type AppLanguage, type Bootstrap, type InAppMessage } from '@/api/endpoints';
 import * as sample from '@/data/content';
 import type { Course, ExerciseSet, Note, Notif, Reel, Video } from '@/data/content';
-import { images } from '@/data/images';
+import { images, type AppImage } from '@/data/images';
 import { useFlags } from '@/flags/FlagsStore';
 import { useApp } from './AppStore';
 
@@ -25,7 +24,7 @@ const CACHE_KEY = 'curiomate:content:v2';
 const DEFAULT_LANGUAGES: AppLanguage[] = [
   { code: 'en', name: 'English', native_name: 'English', default: true },
 ];
-const bundledCovers = images.cover as Record<string, ImageSourcePropType>;
+const bundledCovers = images.cover as Record<string, AppImage>;
 
 type Ctx = Content & {
   /** 'sample' = bundled demo data, 'cache' = last API copy, 'live' = fresh from the API. */
@@ -44,7 +43,7 @@ type Ctx = Content & {
   courseById: (id: string) => Course;
   noteById: (id: string) => Note;
   exerciseById: (id: string) => ExerciseSet;
-  coverOf: (courseId: string) => ImageSourcePropType;
+  coverOf: (courseId: string) => AppImage;
 };
 
 const ContentContext = createContext<Ctx | null>(null);
