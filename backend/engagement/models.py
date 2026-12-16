@@ -62,6 +62,10 @@ class Attempt(models.Model):
     total = models.PositiveSmallIntegerField()
     seconds = models.PositiveIntegerField(default=0)
     xp_earned = models.PositiveSmallIntegerField(default=0)
+    # Graded on the server. Positions of the questions answered wrong, and their topics at that moment (questions are
+    # rebuilt when staff edit a quiz, so ids would not last). Empty for custom bundles and older attempts.
+    wrong = models.JSONField(default=list, blank=True)
+    wrong_topics = models.JSONField(default=list, blank=True)
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:

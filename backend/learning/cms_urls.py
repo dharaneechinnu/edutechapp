@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import cms_views, paths, taxonomy
+from . import cms_views, insights, paths, taxonomy
 
 urlpatterns = [
     path("links/", cms_views.LinkList.as_view()),
@@ -16,6 +16,7 @@ urlpatterns = [
     path("tags/", taxonomy.TagList.as_view()),
     path("tags/<int:pk>/", taxonomy.TagDetail.as_view()),
     path("meta/<str:kind>/<uuid:uid>/", taxonomy.MetaView.as_view()),
+    path("insights/connected/", insights.ConnectedInsightsView.as_view()),
     path("paths/", paths.PathList.as_view()),
     path("paths/<int:pk>/", paths.PathDetail.as_view()),
     path("paths/<int:pk>/assign/", paths.PathAssign.as_view()),

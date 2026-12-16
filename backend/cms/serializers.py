@@ -511,7 +511,7 @@ class ReelCms(WhoChanged, TranslatedCms, serializers.ModelSerializer):
 class QuestionCms(serializers.ModelSerializer):
     class Meta:
         model = Question
-        fields = ["kind", "prompt", "code", "before", "after", "options", "answer", "why"]
+        fields = ["kind", "prompt", "code", "before", "after", "options", "answer", "why", "topic"]
 
     def validate(self, q):
         opts = q.get("options") or []

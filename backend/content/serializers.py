@@ -219,10 +219,11 @@ class ReelSerializer(Translated, serializers.ModelSerializer):
 
 class QuestionSerializer(serializers.ModelSerializer):
     q = serializers.CharField(source="prompt")
+    topic = serializers.CharField(source="topic.name", default=None, read_only=True)
 
     class Meta:
         model = Question
-        fields = ["kind", "q", "code", "before", "after", "options", "answer", "why"]
+        fields = ["kind", "q", "code", "before", "after", "options", "answer", "why", "topic"]
 
     def to_representation(self, obj):
         data = super().to_representation(obj)

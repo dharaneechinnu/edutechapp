@@ -96,6 +96,13 @@ class Progress:
         self.facts = facts_for(self.user, [row.id for (kind, _), row in self.rows.items() if kind == "course"])
         return self
 
+    def for_user(self, user) -> "Progress":
+        """The same loaded paths and items, with another student's facts: for totals across many learners."""
+        other = Progress(user)
+        other.rows, other._paths = self.rows, self._paths
+        other.facts = facts_for(user, [row.id for (kind, _), row in self.rows.items() if kind == "course"])
+        return other
+
     def item_done(self, kind, uid, min_score=None, depth=0) -> bool:
         row = self.rows.get((kind, uid))
         if row is None:
