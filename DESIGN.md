@@ -198,7 +198,7 @@ A white-and-green transit palette with one black lit panel, plus five fare-ticke
 ### Secondary
 - **Board Black** (board-black): the LED destination board, the bus body, code panels in exercises (fill-in and MCQ code), and the streak tile on Result. The one dark object on a light screen.
 - **Board Line** (board-line): the board's bottom rule and the frame around the route-number cell.
-- **LED Amber** (led-amber): the board's route number and destination title, the bus window, the dot in the logo mark. (The live streak flame on Home uses its own fire colours: red edge, orange body, yellow core.) Never under body text on a light ground.
+- **LED Amber** (led-amber): the board's route number and destination title, the bus window, the dot in the logo mark. (The live streak fire on Home uses its own fire colours: red edge, orange body, yellow core, a white-hot spark at the base. It is drawn fresh each frame at a calm pace: the base stays put, ripples rise, the top splits into tips, a warm glow breathes and small embers drift up. See `components/LiveFire.tsx`.) Never under body text on a light ground.
 - **LED Dim** (led-dim): the "Next stop" label on the board.
 
 ### Tertiary (fare tickets)

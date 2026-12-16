@@ -1,7 +1,7 @@
 // Curiomate "route board" world: route green shell, board black with LED amber (board only),
 // fare-ticket colours per track. Every fill that carries white text is AA (4.5:1) or better.
 /** The streak flame (home top bar): red edge, orange body, yellow core, like a real campfire. Same in light and dark. */
-export const fire = { edge: '#E2401C', body: '#FF8A1F', core: '#FFD23F' };
+export const fire = { edge: '#E2401C', body: '#FF8A1F', core: '#FFD23F', spark: '#FFF6D6' };
 
 /** The runner on the route line (home): a person's colours, the same in light and dark. */
 export const figure = { skin: '#C68B59', hair: '#2B1B12', shirt: '#0A6B4B', shorts: '#26405E', shoe: '#FFB020', sole: '#F4F1E8' };
