@@ -250,7 +250,10 @@ export type Activity = {
 export type LangText = Record<string, Record<string, string>>
 
 /** `game`: also listed in the app's Games tab (it stays a normal activity in its course). */
-export type CustomData = { bundle: number | null; text: LangText; payload: Record<string, unknown>; game?: boolean; bundle_info?: CustomBundle }
+/** `leaderboard`: a ranked list of best scores in the app, when the bundle's scoring allows one. */
+export type CustomData = { bundle: number | null; text: LangText; payload: Record<string, unknown>; game?: boolean; leaderboard?: boolean; bundle_info?: CustomBundle }
+/** How a bundle scores, from its manifest (backend/bundles/scoring.py). */
+export type BundleScoring = { type: 'percent' | 'points'; max: number; label: string; better: 'higher' | 'lower'; leaderboard: boolean }
 
 export type BundleManifest = {
   id: string
@@ -275,6 +278,7 @@ export type CustomBundle = {
   manifest_id: string
   version: string
   tags: string[]
+  scoring?: BundleScoring
   url: string
   files: number
   size: number
