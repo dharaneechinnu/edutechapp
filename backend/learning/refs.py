@@ -5,8 +5,8 @@ is the permanent id every part of the system already shares (CMS share links, fi
 There is no database-level link, so every write goes through `resolve` here, and deleting an item removes the links
 that mention it (signals.py).
 
-Kinds a link can use: course, activity (video, notes, quiz or custom) and reel. Those are the kinds a student can
-open in the app. Sections have no screen of their own, so they are not linked yet.
+Kinds: course, activity (video, notes, quiz or custom), reel and learning path. Those are the kinds a student can
+open in the app. Sections have no screen of their own, so they are not linked.
 """
 
 import uuid
@@ -17,6 +17,15 @@ from rest_framework.exceptions import ValidationError
 from content.models import Activity, Course, Reel
 
 MODELS = {"course": Course, "activity": Activity, "reel": Reel}
+
+
+def _add_paths():
+    from .models import LearningPath  # learning.models imports content; added here once both are loaded
+
+    MODELS["path"] = LearningPath
+
+
+_add_paths()
 KINDS = tuple(MODELS)
 
 
@@ -60,6 +69,8 @@ def app_route(kind: str, row) -> str:
         return f"/course/{row.slug}"
     if kind == "reel":
         return f"/reels?start={row.slug}"
+    if kind == "path":
+        return f"/path/{row.slug}"
     return {"video": "/player/{}", "notes": "/note/{}"}.get(row.type, "/exercise/{}").format(row.slug)
 
 
