@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
+import { NextSteps } from '@/components/NextSteps';
 import { useIsFocused, useLocalSearchParams } from 'expo-router';
 import { router } from '@/lib/router';
 import { StatusBar } from 'expo-status-bar';
@@ -582,6 +583,7 @@ function QuizSheet({ reel, onClose }: { reel: Reel | null; onClose: () => void }
           <Txt variant="small" muted>{why}</Txt>
         </View>
       ) : null}
+      {answered ? <NextSteps source={`reel:${reel.id}`} surface="reel" onOpen={onClose} /> : null}
       <Button
         label={answered ? t.continue : t.skip}
         variant={answered ? 'primary' : 'outline'}

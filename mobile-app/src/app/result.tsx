@@ -3,6 +3,7 @@ import { router } from '@/lib/router';
 import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Button, Card, Flame, RouteLine, Row, Screen, Txt, useReducedMotion, type RouteStopData } from '@/components/ui';
+import { NextSteps, markCompleted } from '@/components/NextSteps';
 import { currentLesson } from '@/data/content';
 import { useActions } from '@/store/actions';
 import { useContent } from '@/store/ContentStore';
@@ -45,6 +46,7 @@ export default function Result() {
       if (r.web) learn.finishWebActivity(set.id, r.score, r.total, r.seconds, earned);
       else learn.finishPractice(set.id, r.answers ?? [], r.seconds, earned);
       learn.lessonDone(lesson);
+      markCompleted(`activity:${set.id}`);
     }
     const t = setTimeout(() => setMoved(true), reduced ? 0 : 450);
     return () => clearTimeout(t);
@@ -65,7 +67,7 @@ export default function Result() {
   }
 
   return (
-    <Screen scroll={false} contentStyle={{ paddingTop: 56 }}>
+    <Screen contentStyle={{ paddingTop: 56 }}>
       <Txt variant="h1" accessibilityRole="header">{title}</Txt>
       <Txt variant="body" muted style={{ marginTop: 4 }}>
         {r.score} of {r.total} correct · {time}{earned ? ` · +${earned} XP` : ''}
@@ -86,8 +88,10 @@ export default function Result() {
         <Txt variant="h3" style={{ fontFamily: font.display }}>{streak}</Txt>
       </Card>
 
-      <View style={{ flex: 1 }} />
-      <Row gap={10}>
+      {/* After a pass (or a finished activity): what's next. After a low score: another way to learn it. */}
+      <NextSteps source={`activity:${set.id}`} surface={r.web || pct >= 0.5 ? 'quiz_pass' : 'quiz_fail'} replace style={{ marginTop: 24 }} />
+
+      <Row gap={10} style={{ marginTop: 24 }}>
         <Button label="Retry" variant="outline" icon="rotate-ccw" style={{ flex: 1 }} onPress={() => router.replace(`/exercise/${set.id}`)} />
         <Button label="Back to route" icon="navigation" style={{ flex: 1.4 }} onPress={() => router.replace('/home')} />
       </Row>

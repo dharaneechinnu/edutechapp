@@ -1,4 +1,4 @@
-import type { Course, ExerciseSet, Note, Notif, Reel, Video } from '@/data/content';
+import type { ContentLink, Course, ExerciseSet, Note, Notif, Reel, Video } from '@/data/content';
 import { request } from './client';
 
 export type Profile = {
@@ -27,6 +27,8 @@ export type Bootstrap = {
   flags: Record<string, boolean>;
   /** In-app popups, banners and full pages set up in the CMS. */
   messages?: InAppMessage[];
+  /** Connections for next-step suggestions (servers before connected learning don't send it). */
+  links?: ContentLink[];
 };
 
 export type MessageTrigger = 'app_open' | 'screen' | 'lesson_done' | 'course_done' | 'practice_done' | 'streak';
@@ -151,5 +153,8 @@ export const api = {
   deleteMentorConversation: (id: number) => request<void>(`/mentor/conversations/${id}/`, { method: 'DELETE' }),
   messages: () => request<{ messages: InAppMessage[] }>('/messages/'),
   messageEvent: (id: string, kind: 'shown' | 'clicked' | 'dismissed') => request<{ ok: boolean }>(`/messages/${id}/events/`, { method: 'POST', body: { kind } }),
+  /** Next-step suggestions: opened / completed taps, and how often each was shown (a count). */
+  recEvents: (body: { events?: { link: string; surface: string; event: 'opened' | 'completed' }[]; shown?: { link: string; surface: string; n: number }[] }) =>
+    request<{ saved: number }>('/recs/events/', { method: 'POST', body }),
   readNotifications: (body: { ids: string[] } | { all: true }) => request<{ ok: boolean }>('/notifications/read/', { method: 'POST', body }),
 };

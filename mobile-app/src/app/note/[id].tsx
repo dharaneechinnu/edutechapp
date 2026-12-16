@@ -1,4 +1,5 @@
 import { Feather } from '@expo/vector-icons';
+import { NextSteps } from '@/components/NextSteps';
 import { useLocalSearchParams } from 'expo-router';
 import { router } from '@/lib/router';
 import React, { useState } from 'react';
@@ -94,6 +95,7 @@ export default function NoteReader() {
           <Feather name="chevron-right" size={18} color={c.purpleText} />
         </Pressable>
         ) : null}
+        <NextSteps source={`activity:${note.id}`} surface="lesson" style={{ marginTop: 24 }} />
       </Animated.ScrollView>
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 14, backgroundColor: c.navBg, borderTopWidth: 1, borderTopColor: c.lineSoft }}>

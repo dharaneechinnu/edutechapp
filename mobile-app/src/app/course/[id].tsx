@@ -9,6 +9,7 @@ import { currentLesson, type Lesson, type LessonType } from '@/data/content';
 import { CONTENT_MAX, useLayout } from '@/layout/useLayout';
 import { useActions } from '@/store/actions';
 import { useApp } from '@/store/AppStore';
+import { NextSteps } from '@/components/NextSteps';
 import { CourseCertificateCard } from '@/certificates/CourseCertificateCard';
 import { useContent } from '@/store/ContentStore';
 import { lessonHref } from '@/store/lessonRoute';
@@ -130,6 +131,9 @@ export default function CourseScreen() {
             title={lesson.title}
             meta={`${course.done} of ${course.lessons} stops passed`}
           />
+        ) : null}
+        {course.lessons > 0 && course.done >= course.lessons ? (
+          <NextSteps source={`course:${course.id}`} surface="course_done" style={{ marginTop: 16, paddingHorizontal: wide ? 0 : 20 }} />
         ) : null}
 
         <Row gap={24} style={{ marginTop: 8, paddingHorizontal: wide ? 0 : 20, borderBottomWidth: 1, borderBottomColor: c.line }}>
