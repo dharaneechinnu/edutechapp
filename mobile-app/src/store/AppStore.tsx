@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useColorScheme } from 'react-native';
+import type { GameResult } from '@/api/endpoints';
 import { streakDays } from '@/data/content';
 import { dark, light, type Palette } from '@/theme/tokens';
 
@@ -32,7 +33,9 @@ export type AppState = {
   xp: number;
   /** Day streak from the server; null in offline demo mode. */
   streak: number | null;
-  lastResult: { setId: string; score: number; total: number; seconds: number; answers?: number[]; web?: boolean } | null;
+  lastResult: { setId: string; score: number; total: number; seconds: number; answers?: number[]; web?: boolean; points?: number; status?: 'completed' | 'expired' | 'abandoned'; game?: GameResult } | null;
+  /** My best score per game ({activity id: best}), from the server and from games finished on this phone. */
+  gameBest: Record<string, number>;
   /** In-app message id → when this phone last showed it (for "once" and "daily"). */
   msgSeen: Record<string, number>;
   /** The "swipe up" hint on Reels shows until the learner has swiped once. */
@@ -63,6 +66,7 @@ const initial: AppState = {
   xp: 180,
   streak: null,
   lastResult: null,
+  gameBest: {},
   msgSeen: {},
   reelHintSeen: false,
 };
@@ -70,7 +74,7 @@ const initial: AppState = {
 const STORAGE_KEY = 'curiomate:state:v1';
 // Fields that survive an app restart.
 const PERSISTED: (keyof AppState)[] = [
-  'signedIn', 'onboarded', 'phone', 'name', 'stage', 'interests', 'dailyMin', 'reminder', 'themePref', 'saved', 'liked',
+  'signedIn', 'onboarded', 'phone', 'name', 'stage', 'interests', 'dailyMin', 'reminder', 'themePref', 'saved', 'liked', 'gameBest',
   'notesRead', 'downloads', 'notifRead', 'notifOn', 'language', 'privacy', 'freezeOn', 'xp', 'streak', 'msgSeen',
   'reelHintSeen',
 ];

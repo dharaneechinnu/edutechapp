@@ -10,7 +10,7 @@ import { brand } from '@/theme/tokens';
 
 type Key = keyof AppState['privacy'];
 const SWITCHES: { key: Key; icon: IconName; title: string; sub: string }[] = [
-  { key: 'showProfile', icon: 'user', title: 'Show my profile', sub: 'Name and streak on leaderboards' },
+  { key: 'showProfile', icon: 'user', title: 'Show me on leaderboards', sub: 'Your first name and best scores on game leaderboards. You always see your own' },
   { key: 'personalised', icon: 'sliders', title: 'Personalised picks', sub: 'Use my activity for recommendations' },
   { key: 'analytics', icon: 'bar-chart-2', title: 'Share usage data', sub: 'Help improve Curiomate' },
 ];
@@ -52,7 +52,7 @@ export default function Privacy() {
             </View>
             <Switch
               value={state.privacy[s.key]}
-              onValueChange={(v) => update((st) => ({ privacy: { ...st.privacy, [s.key]: v } }))}
+              onValueChange={(v) => (s.key === 'showProfile' ? account.setOnLeaderboards(v) : update((st) => ({ privacy: { ...st.privacy, [s.key]: v } })))}
               trackColor={{ true: brand.primary, false: c.line }}
               thumbColor="#FFFFFF"
               accessibilityLabel={s.title}

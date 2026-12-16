@@ -1,4 +1,4 @@
-import type { ContentLink, ItemMeta, LearningPath, WeakTopic, Course, ExerciseSet, Note, Notif, Reel, Video } from '@/data/content';
+import type { ContentLink, GameScoring, ItemMeta, LearningPath, WeakTopic, Course, ExerciseSet, Note, Notif, Reel, Video } from '@/data/content';
 import { request } from './client';
 
 export type Profile = {
@@ -12,6 +12,19 @@ export type Profile = {
   language: string;
   xp: number;
   streak: number;
+  /** Show my first name on game leaderboards (servers before game leaderboards don't send it). */
+  on_leaderboards?: boolean;
+};
+
+/** What the server says after a finished game: my best and where it ranks. */
+export type GameResult = { score: number; best: number; previous: number | null; new_best: boolean; rank: number; players: number };
+
+export type GameBoard = {
+  game: { id: string; title: string };
+  scoring: GameScoring;
+  top: { rank: number; name: string; score: number; me: boolean }[];
+  me: { score: number; plays: number; hidden: boolean; rank: number; players: number } | null;
+  players: number;
 };
 
 export type Bootstrap = {
@@ -21,7 +34,7 @@ export type Bootstrap = {
   reels: Reel[];
   exercises: ExerciseSet[];
   notifications: Notif[];
-  me: (Profile & { saved: string[]; liked: string[]; notesRead: string[]; paths?: LearningPath[]; weakTopics?: WeakTopic[] }) | null;
+  me: (Profile & { saved: string[]; liked: string[]; notesRead: string[]; paths?: LearningPath[]; weakTopics?: WeakTopic[]; gameScores?: Record<string, number> }) | null;
   lang: string;
   languages: AppLanguage[];
   flags: Record<string, boolean>;
@@ -117,7 +130,7 @@ export const api = {
   flags: () => request<{ flags: Record<string, boolean> }>('/flags/'),
   bootstrap: (lang: string) => request<Bootstrap>(`/bootstrap/?lang=${encodeURIComponent(lang)}`),
   logout: (refresh: string) => request<void>('/auth/logout/', { method: 'POST', body: { refresh } }),
-  updateMe: (patch: Partial<Pick<Profile, 'name' | 'stage' | 'interests' | 'daily_min' | 'reminder' | 'language'>>) =>
+  updateMe: (patch: Partial<Pick<Profile, 'name' | 'stage' | 'interests' | 'daily_min' | 'reminder' | 'language' | 'on_leaderboards'>>) =>
     request<Profile>('/me/', { method: 'PATCH', body: patch }),
   deleteMe: () => request<void>('/me/', { method: 'DELETE' }),
 
@@ -138,8 +151,10 @@ export const api = {
   attempt: (set: string, answers: number[], seconds: number) =>
     request<XpResult & { score: number; total: number }>(`/exercises/${set}/attempts/`, { method: 'POST', body: { answers, seconds } }),
   /** Interactive activities report their own score; the server gives XP for finishing, once. */
-  attemptWeb: (set: string, score: number, total: number, seconds: number) =>
-    request<XpResult & { score: number; total: number }>(`/exercises/${set}/attempts/`, { method: 'POST', body: { score, total, seconds } }),
+  /** `points`: a points game's own score; `status`: only a finished play can set a best score. */
+  attemptWeb: (set: string, score: number, total: number, seconds: number, extra: { points?: number; status?: 'completed' | 'expired' | 'abandoned' } = {}) =>
+    request<XpResult & { score: number; total: number; game?: GameResult }>(`/exercises/${set}/attempts/`, { method: 'POST', body: { score, total, seconds, ...extra } }),
+  leaderboard: (game: string) => request<GameBoard>(`/games/${encodeURIComponent(game)}/leaderboard/`),
   lessonDone: (lesson: number) => request<XpResult & { course: string; course_done: boolean }>(`/lessons/${lesson}/done/`, { method: 'POST' }),
   certificates: () => request<{ certificates: MyCertificate[] }>('/certificates/'),
   submitProject: (id: number, url: string, note: string) => request<MyCertificate>(`/certificates/${id}/project/`, { method: 'POST', body: { url, note } }),

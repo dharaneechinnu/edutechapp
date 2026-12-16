@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { ChipRow, IconButton, onBarBg, TopBar, Txt } from '@/components/ui';
 import { EmptyNote, ListRow, TabList } from '@/components/lists';
+import { formatScore, PERCENT_SCORING } from '@/data/content';
 import { useContent } from '@/store/ContentStore';
 import { useApp } from '@/store/AppStore';
 import { brand, font, radius } from '@/theme/tokens';
@@ -12,11 +13,13 @@ import { brand, font, radius } from '@/theme/tokens';
 /**
  * Games: custom bundle activities that staff marked "Show in Games" in the CMS. Each one is still a normal
  * activity: it can sit in its course's sections. XP is given once; playing it here doesn't mark the lesson done.
- * On by default; staff can hide it with the `games` flag.
+ * On by default; staff can hide it with the `games` flag. Each row shows the student's best score, and a
+ * leaderboard button when the game has one (`game_leaderboards` flag).
  */
 export default function Games() {
-  const { colors: c } = useApp();
+  const { colors: c, state } = useApp();
   const { exercises, courses, flag } = useContent();
+  const boards = flag('game_leaderboards', true);
   const [filter, setFilter] = useState('All');
 
   if (!flag('games', true)) return <Redirect href="/home" />;
@@ -44,9 +47,16 @@ export default function Games() {
         renderItem={({ item: g }) => {
           const course = courseOf(g.course);
           const done = g.status === 'Done';
-          const sub = [course?.title, g.meta, `${g.xp} XP`].filter(Boolean).join(' · ');
+          const best = state.gameBest[g.id];
+          const bestText = best !== undefined ? `Best ${formatScore(best, g.custom?.scoring ?? PERCENT_SCORING)}` : null;
+          const sub = [bestText, course?.title, bestText ? null : g.meta, bestText ? null : `${g.xp} XP`].filter(Boolean).join(' · ');
+          const board = boards && !!g.custom?.leaderboard;
           return (
-            <ListRow onPress={() => router.push(`/exercise/${g.id}`)} label={`${g.title}${course ? `, from ${course.title}` : ''}${done ? ', played' : ''}`}>
+            <ListRow
+              onPress={() => router.push(`/exercise/${g.id}`)}
+              label={`${g.title}${course ? `, from ${course.title}` : ''}${bestText ? `, ${bestText}` : done ? ', played' : ''}`}
+              right={board ? <IconButton icon="bar-chart-2" label={`Leaderboard for ${g.title}`} onPress={() => router.push(`/leaderboard/${g.id}`)} /> : undefined}
+            >
               <View style={{ width: 48, height: 48, borderRadius: radius.md, backgroundColor: done ? c.surface2 : brand.route, alignItems: 'center', justifyContent: 'center' }}>
                 <Feather name={done ? 'check' : 'play'} size={20} color={done ? c.text : '#FFFFFF'} />
               </View>
