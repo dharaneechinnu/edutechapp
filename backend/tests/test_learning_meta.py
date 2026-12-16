@@ -112,4 +112,4 @@ class Retention(LinksBase):
         call_command("prune_rec_events", stdout=io.StringIO())
         self.assertEqual(RecEvent.objects.count(), 1)
         d = RecDaily.objects.get(link=link)
-        self.assertEqual((d.opened, d.completed, d.date), (2, 1, old.date()))
+        self.assertEqual((d.opened, d.completed, d.date), (2, 1, timezone.localdate(old)))  # days are counted in the server's time zone
