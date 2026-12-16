@@ -533,10 +533,12 @@ export const notes: Note[] = [
 export const noteById = (id: string): Note => notes.find((n) => n.id === id) ?? notes[0];
 
 // ---------- exercises ----------
-export type Question =
+/** `topic`: the topic staff gave the question in the CMS, used to suggest what to look at after a miss. */
+export type Question = (
   | { kind: 'mcq'; q: string; code?: string[]; options: string[]; answer: number; why: string }
   | { kind: 'fill'; q: string; before: string; after: string; options: string[]; answer: number; why: string }
-  | { kind: 'tf'; q: string; options: string[]; answer: number; why: string };
+  | { kind: 'tf'; q: string; options: string[]; answer: number; why: string }
+) & { topic?: string | null };
 
 export type ExerciseSet = {
   id: string;
@@ -669,6 +671,9 @@ export const paths: LearningPath[] = [
     return { id: 'sample-path', title: 'Memory basics', description: 'From Big-O to pointers, one short step at a time.', done: 1, total: 3, percent: 33, complete: false, next: steps[1], steps };
   })(),
 ];
+
+/** A topic the student missed questions on in 2+ quizzes over the last 14 days, with one gentle intro item for it. */
+export type WeakTopic = { topic: string; misses: number; suggestion: { kind: string; id: string; title: string; route: string } | null };
 
 export type Notif = { id: string; group: 'Today' | 'Earlier'; icon: 'code' | 'flame' | 'reel' | 'play' | 'badge'; title: string; sub: string; time: string; to: string; read?: boolean };
 

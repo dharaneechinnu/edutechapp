@@ -87,6 +87,7 @@ export default function Settings() {
 
       {/* Learning */}
       <Group title="My learning">
+        <Item icon="map" tint={c.primaryText} label="Paths and refreshers" onPress={() => router.push('/my-learning')} />
         <Item icon="users" tint={c.greenText} label="Cohorts" onPress={() => router.push('/cohorts')} />
         <Item icon="award" tint={c.orangeText} label="Certificates" onPress={() => router.push('/certificates')} />
         <Item icon="bookmark" tint={c.orangeText} label="Saved" value={String(savedCount)} onPress={() => router.push('/saved')} last={!showDownloads} />
