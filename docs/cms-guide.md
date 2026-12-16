@@ -56,6 +56,10 @@ Look and feel ("clean neutral"): white pages, thin grey lines, compact rows, and
   - Refreshing or closing the tab with unsaved changes also asks.
 - **IDs** (like `cpp` or `r1`) are made from the title when you create an item and can't change afterwards. The app links to them, and learners' saved items use them.
 
+### Next steps
+
+Activity, reel and course editors end with a **Next steps** section. There you link what students should do after this item. Each change saves at once, separately from the editor's **Save**. See [connected learning](connected-learning.md).
+
 ## Roles
 
 | Role | Can do |

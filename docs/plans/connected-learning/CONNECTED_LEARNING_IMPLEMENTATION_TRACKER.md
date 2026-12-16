@@ -10,11 +10,11 @@ Specs: [product](CONNECTED_LEARNING_PRODUCT_SPEC.md) · [technical](CONNECTED_LE
 
 | # | Decision | Recommendation | Needed before | Status |
 |---|---|---|---|---|
-| D1 | Content references: `(kind, uid)` vs GenericForeignKey vs one FK per kind | `(kind, uid)` (tech plan §3) | T1.1 | ⏸ |
+| D1 | Content references: `(kind, uid)` vs GenericForeignKey vs one FK per kind | `(kind, uid)` (tech plan §3) | T1.1 | ✅ chosen as recommended |
 | D2 | Learning paths as a new model vs extending Course | New `LearningPath` model; courses unchanged (§5.2) | T2.1 | ⏸ |
 | D3 | MCP: own minimal JSON-RPC handler vs official `mcp` SDK | Own handler, no new dependency (§7) | T3.6 | ⏸ |
-| D4 | Links shipped in bootstrap (offline) vs fetched per screen | Bootstrap (§1, §8) | T1.7 | ⏸ |
-| D5 | Fix the `local-cms` MCP client now or wait for Phase 3 | Wait; remove or disable the client entry until `/mcp/` exists | — | ⏸ |
+| D4 | Links shipped in bootstrap (offline) vs fetched per screen | Bootstrap (§1, §8) | T1.7 | ✅ chosen as recommended |
+| D5 | Fix the `local-cms` MCP client now or wait for Phase 3 | Wait; remove or disable the client entry until `/mcp/` exists | — | ✅ wait (Phase 3) |
 
 ## Phase 0: audit and planning
 
@@ -30,24 +30,24 @@ Specs: [product](CONNECTED_LEARNING_PRODUCT_SPEC.md) · [technical](CONNECTED_LE
 
 | ID | Task | Pri | Depends | Status | Acceptance criteria |
 |---|---|---|---|---|---|
-| T1.1 | `learning` app + `refs.py` (resolve, validate, published, title, app route) | P0 | D1 | ⬜ | Resolves every kind by uid; unknown or self refs raise a validation error; unit tests |
-| T1.2 | Taxonomy models + CMS API (`subjects/`, `topics/`, `tags/`) + migration | P0 | T1.1 | ⬜ | CRUD with role checks; tags normalised and unique; two topic levels max |
-| T1.3 | `ContentMeta` (+ translation) + `meta/<kind>/<uid>/` API | P0 | T1.2 | ⬜ | Save/read for course, section, activity, reel; Tamil falls back to English; origin and reviewed recorded |
-| T1.4 | `ContentLink` (+ translation) + `links/` API, reorder, preview | P0 | T1.1 | ⬜ | Refuses self, duplicate, bad relation; viewer read-only; preview matches app rules |
-| T1.5 | Delete cleanup signals + delete-impact counts in `cms/usage.py` | P0 | T1.3, T1.4 | ⬜ | Deleting an item removes its links/meta; impact view lists counts first |
-| T1.6 | Cross-type CMS search `search/?q=&kind=` | P0 | T1.1 | ⬜ | Returns courses, sections, activities (with type), reels; ≤ fixed query count |
-| T1.7 | Bootstrap: `links` + `meta` (additive) | P0 | T1.3, T1.4, D4 | ⬜ | Old app builds unaffected; unpublished targets hidden; query count constant |
-| T1.8 | `recommend.py` rules + shared fixture cases | P0 | T1.4 | ⬜ | Surface relations, done/locked ordering, cap 3 — all fixture cases pass |
-| T1.9 | `RecEvent`, `RecDaily`, `POST recs/events/` + aggregation command | P1 | T1.4 | ⬜ | Batch accepted; anonymous via device id; throttled; shown stored only as daily counts |
-| T1.10 | CMS `ConnectionsPanel` in Activities, Reels, Courses, Sections editors | P0 | T1.4, T1.6 | ⬜ | Add / reorder / remove links, incoming list, preview; unsaved guard; build + lint pass |
-| T1.11 | CMS `MetadataPanel` + Taxonomy page | P0 | T1.2, T1.3 | ⬜ | Edit all fields; viewers see read-only; build + lint pass |
-| T1.12 | App: types, store, cache `v3`, sample links in `data/content.ts` | P0 | T1.7 | ⬜ | No-server mode shows sample next steps; typecheck + lint pass |
-| T1.13 | App: `nextSteps.ts` (port of T1.8) + `NextSteps` component | P0 | T1.12 | ⬜ | Same fixture results as server; max 3, one primary, hidden when empty |
-| T1.14 | App surfaces: reel, player, note, custom activity, quiz result (pass/fail), course 100% | P0 | T1.13 | ⬜ | Each shows correct relations; works offline; 360px + desktop, light + dark, EN + TA |
-| T1.15 | App: queue and flush rec events | P1 | T1.9, T1.13 | ⬜ | Events sent once after reconnect; none when flag off |
-| T1.16 | Quality check "published item has no next step" (`should`) | P2 | T1.4 | ⬜ | Appears in CMS quality report |
-| T1.17 | Docs: `docs/connected-learning.md` (teachers), `docs/cms-guide.md`, `docs/README.md` table | P0 | T1.10 | ⬜ | Staff can link content using only the doc |
-| T1.18 | Security review (`/curiomate-security`) | P0 | T1.9 | ⬜ | No open high findings |
+| T1.1 | `learning` app + `refs.py` (resolve, validate, published, title, app route) | P0 | D1 | ✅ | Resolves every kind by uid; unknown or self refs raise a validation error; unit tests |
+| T1.2 | Taxonomy models + CMS API (`subjects/`, `topics/`, `tags/`) + migration | P0 | T1.1 | ⬜ deferred | CRUD with role checks; tags normalised and unique; two topic levels max |
+| T1.3 | `ContentMeta` (+ translation) + `meta/<kind>/<uid>/` API | P0 | T1.2 | ⬜ deferred | Save/read for course, section, activity, reel; Tamil falls back to English; origin and reviewed recorded |
+| T1.4 | `ContentLink` (+ translation) + `links/` API, reorder, preview | P0 | T1.1 | ✅ | Refuses self, duplicate, bad relation; viewer read-only; preview matches app rules |
+| T1.5 | Delete cleanup signals + delete-impact counts in `cms/usage.py` | P0 | T1.3, T1.4 | ✅ links only | Deleting an item removes its links/meta; impact view lists counts first |
+| T1.6 | Cross-type CMS search `search/?q=&kind=` | P0 | T1.1 | ✅ | Returns courses, sections, activities (with type), reels; ≤ fixed query count |
+| T1.7 | Bootstrap: `links` + `meta` (additive) | P0 | T1.3, T1.4, D4 | ✅ links only | Old app builds unaffected; unpublished targets hidden; query count constant |
+| T1.8 | `recommend.py` rules + shared fixture cases | P0 | T1.4 | ✅ | Surface relations, done/locked ordering, cap 3 — all fixture cases pass |
+| T1.9 | `RecEvent`, `RecDaily`, `POST recs/events/` + aggregation command | P1 | T1.4 | 🟨 no aggregation command yet | Batch accepted; anonymous via device id; throttled; shown stored only as daily counts |
+| T1.10 | CMS `ConnectionsPanel` in Activities, Reels, Courses, Sections editors | P0 | T1.4, T1.6 | ✅ Activities, Reels, Courses | Add / reorder / remove links, incoming list, preview; unsaved guard; build + lint pass |
+| T1.11 | CMS `MetadataPanel` + Taxonomy page | P0 | T1.2, T1.3 | ⬜ deferred | Edit all fields; viewers see read-only; build + lint pass |
+| T1.12 | App: types, store, cache `v3`, sample links in `data/content.ts` | P0 | T1.7 | ✅ | No-server mode shows sample next steps; typecheck + lint pass |
+| T1.13 | App: `nextSteps.ts` (port of T1.8) + `NextSteps` component | P0 | T1.12 | ✅ | Same fixture results as server; max 3, one primary, hidden when empty |
+| T1.14 | App surfaces: reel, player, note, custom activity, quiz result (pass/fail), course 100% | P0 | T1.13 | ✅ | Each shows correct relations; works offline; 360px + desktop, light + dark, EN + TA |
+| T1.15 | App: queue and flush rec events | P1 | T1.9, T1.13 | 🟨 sent at once, not queued offline | Events sent once after reconnect; none when flag off |
+| T1.16 | Quality check "published item has no next step" (`should`) | P2 | T1.4 | ⬜ deferred | Appears in CMS quality report |
+| T1.17 | Docs: `docs/connected-learning.md` (teachers), `docs/cms-guide.md`, `docs/README.md` table | P0 | T1.10 | ✅ | Staff can link content using only the doc |
+| T1.18 | Security review (`/curiomate-security`) | P0 | T1.9 | ✅ | No open high findings |
 
 **Phase 1 done when:** a content admin links a reel to a lesson and a quiz to a practice item in the CMS; a student sees them after the reel and on a failed quiz result; opened/completed events appear in the database; all checks pass.
 
@@ -98,3 +98,4 @@ Specs: [product](CONNECTED_LEARNING_PRODUCT_SPEC.md) · [technical](CONNECTED_LE
 | Date | Change |
 |---|---|
 | 2026-12-16 | Phase 0 docs created from the repository audit |
+| 2026-12-16 | Phase 1 first slice: links, search, preview, bootstrap `links`, rules + shared cases, events endpoint, CMS **Next steps** panel, app suggestions on 5 screens, `docs/connected-learning.md`. Changes from plan: kinds are course / activity / reel only (sections have no student screen, so the Sections editor has no panel); taxonomy and metadata (T1.2, T1.3, T1.11) and the quality check (T1.16) move to a follow-up; reel suggestions show after the quick check, so reels without a quiz show none yet; events are sent at once, not queued offline |
