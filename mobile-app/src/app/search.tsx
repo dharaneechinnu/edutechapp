@@ -2,14 +2,15 @@ import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from '@/lib/router';
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View, type ImageSourcePropType } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chip, IconButton, Row, Txt, type IconName } from '@/components/ui';
 import { useContent } from '@/store/ContentStore';
 import { useApp } from '@/store/AppStore';
 import { font } from '@/theme/tokens';
+import type { AppImage } from '@/data/images';
 
-type Hit = { key: string; kind: string; title: string; sub: string; image?: ImageSourcePropType; icon: IconName; go: () => void };
+type Hit = { key: string; kind: string; title: string; sub: string; image?: AppImage; icon: IconName; go: () => void };
 const POPULAR = ['Pointers', 'SQL', 'pandas', 'React', 'Big-O', 'LLM'];
 
 // A stable empty list, so the search results aren't rebuilt on every render while the Notes flag is off.

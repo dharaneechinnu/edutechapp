@@ -66,6 +66,15 @@ Open the bundle and upload the new folder. It needs the same `id` and a higher `
 
 Each course has an **Activities** tab next to Lessons, Notes and About. It lists every activity in the course: those placed as lessons, in lesson order, then any activity tied to the course in the CMS that no lesson uses yet. Learners can open them for practice **whatever the lesson order or dates say**. Practising a closed lesson's activity gives XP but doesn't mark the lesson done. That still follows the course's unlock rules.
 
+## Games
+
+Every custom activity is also a game: it shows in the app's **Games** tab. To keep one out, open it in the activity editor and, under **Bundle**, switch off **Show in Games**.
+
+- The Games tab (bottom bar) groups games by course, so learners can find and replay them there.
+- It stays a normal activity: it can still sit in its course's sections as a lesson. XP is given once, wherever it is played. Like the course's Activities tab, playing it from Games doesn't mark the lesson done; that still follows the course's unlock rules.
+- Pick the course in the activity's **Course** field so the Games tab can filter by course.
+- Staff can hide the whole tab with the `games` feature flag (see [feature flags](feature-flags.md)).
+
 ## Safety
 
 Bundles run in a sandbox with no access to the learner's account, the app's storage or cookies (`allow-scripts` without `allow-same-origin`). Their files are served with a strict security policy, and each upload gets a new address, so a new version never mixes with old cached files.

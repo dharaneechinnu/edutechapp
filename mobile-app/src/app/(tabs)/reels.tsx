@@ -7,7 +7,7 @@ import { router } from '@/lib/router';
 import { StatusBar } from 'expo-status-bar';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, FlatList, Platform, Pressable, Share, View, type GestureResponderEvent, type TextStyle, type ViewToken } from 'react-native';
+import { Animated, Easing, FlatList, Platform, Pressable, Share, View, type GestureResponderEvent, type HostInstance, type ListViewToken, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CommentsSheet } from '@/components/CommentsSheet';
 import { Button, Sheet, Txt, useReducedMotion } from '@/components/ui';
@@ -85,7 +85,7 @@ export default function Reels() {
     requestAnimationFrame(() => listRef.current?.scrollToOffset({ offset: startIndex * height, animated: false }));
   }, [startIndex, height]);
 
-  const onViewable = useCallback(({ viewableItems }: { viewableItems: ViewToken<Reel>[] }) => {
+  const onViewable = useCallback(({ viewableItems }: { viewableItems: ListViewToken[] }) => {
     const first = viewableItems[0];
     if (first?.index != null) setActive(first.index);
   }, []);
@@ -362,7 +362,7 @@ function ReelItem({ reel, height, near, current, playing, muted, onQuiz, onComme
   useEffect(() => () => {
     if (tapTimer.current) clearTimeout(tapTimer.current);
   }, []);
-  const surface = useRef<View>(null);
+  const surface = useRef<HostInstance>(null);
   const onSurface = (e: GestureResponderEvent) => {
     const now = Date.now();
     if (now - lastTap.current < DOUBLE_TAP_MS) {

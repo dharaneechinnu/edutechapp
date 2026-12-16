@@ -6,7 +6,7 @@ An **LMS for school and college students, across every subject** (coding is one 
 
 | Part | Folder | Stack | Check |
 |---|---|---|---|
-| Student app (Android, iOS, web) | `mobile-app/` | Expo SDK 57, Expo Router, TS. Must run in Expo Go. Read `mobile-app/AGENTS.md` | `npm run typecheck && npm run lint` |
+| Student app (Android, iOS, web) | `mobile-app/` | Expo SDK 58, Expo Router, TS. Must run in Expo Go. Read `mobile-app/AGENTS.md` | `npm run typecheck && npm run lint` |
 | API | `backend/` | Django 5.2 + DRF, JWT | `python manage.py makemigrations --check --dry-run && python manage.py test tests` |
 | CMS (staff) | `cms/` | React + Vite + TS | `npm run build && npm run lint` |
 | Deploy | `deploy/` | Docker Compose + Caddy | see `docs/test-server.md` |

@@ -7,7 +7,7 @@ import { useData } from '../hooks/useData'
 import { useLangs } from '../hooks/useLangs'
 import { useToast } from '../lib/toast'
 import { LmsPreview, TextKeys } from './LmsPreview'
-import { Field, FormSection } from './ui'
+import { Field, FormSection, Switch } from './ui'
 
 const pretty = (v: unknown) => JSON.stringify(v ?? {}, null, 2)
 
@@ -93,6 +93,13 @@ export function CustomSection({
             {bundle.description} <Link to={`/bundles`}>Open the catalog <ExternalLink size={12} aria-hidden /></Link>
           </div>
         ) : null}
+        <div className="row" style={{ justifyContent: 'space-between', gap: 12 }}>
+          <div>
+            <div style={{ fontWeight: 700 }}>Show in Games</div>
+            <div className="small muted">On for every custom activity unless you switch it off. It stays in its course's sections as well.</div>
+          </div>
+          <Switch checked={value.game ?? true} onChange={(v) => onChange({ ...value, game: v })} label="Show in Games" disabled={readOnly} />
+        </div>
       </FormSection>
 
       {value.bundle && m ? (

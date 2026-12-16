@@ -1,9 +1,9 @@
 import { Feather } from '@expo/vector-icons';
 import { router } from '@/lib/router';
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, FadeIn, Flame, IconButton, LedBoard, onBarBg, TopBar, RouteLine, Row, Screen, SectionHeader, Tap, Txt, type RouteStopData } from '@/components/ui';
+import { Button, FadeIn, IconButton, LedBoard, LiveFlame, onBarBg, TopBar, RouteLine, Row, Screen, SectionHeader, Tap, Txt, useReducedMotion, type RouteStopData } from '@/components/ui';
 import { currentLesson, type Course, type Lesson } from '@/data/content';
 import { useContent } from '@/store/ContentStore';
 import { lessonHref, lessonVerb } from '@/store/lessonRoute';
@@ -26,6 +26,16 @@ export default function Home() {
   const streak = useStreak();
   const { wide, cols } = useLayout();
   const unread = notifications.filter((n) => !state.notifRead[n.id]).length;
+  // Tapping the streak makes the flame flare up first, then opens the streak page.
+  const reduced = useReducedMotion();
+  const [kick, setKick] = useState(0);
+  const opening = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (opening.current) clearTimeout(opening.current); }, []);
+  const openStreak = () => {
+    setKick((k) => k + 1);
+    if (opening.current) clearTimeout(opening.current);
+    opening.current = setTimeout(() => router.push('/streak'), reduced ? 0 : 320);
+  };
   const interests = state.interests.length ? state.interests : ['C++', 'Data Science'];
 
   // The route in front: the course furthest along, else the learner's first interest.
@@ -87,13 +97,17 @@ export default function Home() {
       {/* Top bar */}
       <TopBar logo>
         <Tap
-          onPress={() => router.push('/streak')}
+          onPress={openStreak}
           accessibilityRole="button"
           accessibilityLabel={`${streak} day streak, open streak`}
-          style={{ minHeight: 44, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: onBarBg, flexDirection: 'row', alignItems: 'center', gap: 6 }}
+          style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: onBarBg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}
         >
-          <Flame size={16} color="#FFFFFF" />
-          <Txt variant="caption" color="#FFFFFF" style={{ fontFamily: font.bold, fontSize: 14 }}>{streak} {streak === 1 ? 'day' : 'days'}</Txt>
+          {/* The flame drawing is narrower than its square box; this slot is the flame's own width so the pill's
+              contents sit centred, and nudges it down to the text's middle. */}
+          <View style={{ width: 16, height: 30, alignItems: 'center', justifyContent: 'center', transform: [{ translateY: 1 }] }}>
+            <LiveFlame size={30} kick={kick} />
+          </View>
+          <Txt variant="caption" color="#FFFFFF" style={{ fontFamily: font.bold, fontSize: 17, lineHeight: 24 }}>{streak} {streak === 1 ? 'day' : 'days'}</Txt>
         </Tap>
         <IconButton icon="search" label="Search" color="#FFFFFF" bg={onBarBg} onPress={() => router.push('/search')} />
         <IconButton icon="bell" label={unread ? `Notifications, ${unread} unread` : 'Notifications'} color="#FFFFFF" bg={onBarBg} badge={unread || undefined} onPress={() => router.push('/notifications')} />

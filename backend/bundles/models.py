@@ -54,6 +54,9 @@ class CustomActivity(models.Model):
     bundle = models.ForeignKey(CustomBundle, related_name="activities", on_delete=models.PROTECT)
     text = models.JSONField(default=dict, blank=True, help_text="Activity text: {language: {key: value}}. Wins over the bundle's text")
     payload = models.JSONField(default=dict, blank=True, help_text="Structural data, the same in every language")
+    # Every custom activity is also listed in the app's Games tab unless staff switch this off. It stays a normal
+    # activity either way (it can sit in a course's sections).
+    is_game = models.BooleanField(default=True, help_text="Also show it in the app's Games tab")
 
     def __str__(self):
         return f"{self.exercise.slug} → {self.bundle.manifest_id}"

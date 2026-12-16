@@ -19,7 +19,7 @@ type Item = { key: string; label: string; icon: IconName; href: string; match: s
  */
 export function Sidebar({ full }: { full: boolean }) {
   const { colors: c, state } = useApp();
-  const { notifications, exercises } = useContent();
+  const { notifications, exercises, flag } = useContent();
   const { available, open, info } = useMentor();
   const pathname = usePathname();
   const streak = useStreak();
@@ -31,6 +31,7 @@ export function Sidebar({ full }: { full: boolean }) {
     { key: 'home', label: 'Home', icon: 'home', href: '/home', match: ['/home', '/streak'] },
     { key: 'courses', label: 'Courses', icon: 'book-open', href: '/courses', match: ['/courses', '/course', '/player', '/note', '/search'] },
     { key: 'reels', label: 'Reels', icon: 'film', href: '/reels', match: ['/reels'] },
+    ...(flag('games', true) ? [{ key: 'games', label: 'Games', icon: 'target' as IconName, href: '/games', match: ['/games'] }] : []),
     { key: 'cohorts', label: 'Cohorts', icon: 'users', href: '/cohorts', match: ['/cohorts', '/cohort/'] },
     { key: 'certificates', label: 'Certificates', icon: 'award', href: '/certificates', match: ['/certificates', '/certificate/'] },
   ];

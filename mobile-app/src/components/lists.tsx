@@ -39,9 +39,9 @@ export function TabList<T>({
       keyExtractor={keyOf}
       numColumns={columns}
       columnWrapperStyle={columns ? { gap: 8 } : undefined}
-      ListHeaderComponent={header}
-      ListFooterComponent={footer}
-      ListEmptyComponent={empty}
+      ListHeaderComponent={header ?? undefined}
+      ListFooterComponent={footer ?? undefined}
+      ListEmptyComponent={empty ?? undefined}
       contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 110, gap: columns ? 8 : 0 }}
       style={{ flex: 1, backgroundColor: c.bg }}
       showsVerticalScrollIndicator={false}

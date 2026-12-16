@@ -567,6 +567,8 @@ export type CustomActivityData = {
   bundle_text: LangText;
   text: LangText;
   payload: Record<string, unknown>;
+  /** Also listed in the Games tab (it stays a normal activity in its course). */
+  game?: boolean;
 };
 
 const cppQs: Question[] = [

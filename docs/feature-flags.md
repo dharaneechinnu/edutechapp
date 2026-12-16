@@ -11,6 +11,7 @@ Turn parts of the app on or off for everyone, or for some learners, without ship
 | `offline_downloads` | Download notes and videos (Courses › Notes, player, Settings › Downloads). Notes downloads also need the `notes` flag | On, Android and iOS |
 | `streak_freeze` | Protect one missed day on the Streak screen | On, signed-in learners |
 | `notes` | The standalone **Notes** list under Courses, the "Read" step on Home and notes in Search. Notes that are lessons inside a course always open | **Off** |
+| `games` | The **Games** tab in the bottom bar (where **Me** used to be; profile and settings now open from the avatar in the top bar). It lists every custom bundle activity whose **Show in Games** switch is on (the default) | On, everyone |
 | `new_practice_ui` | A trial practice layout (not used by the app yet) | Off, 20% rollout |
 
 `python manage.py seed_demo` creates these.

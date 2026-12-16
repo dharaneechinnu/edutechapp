@@ -573,7 +573,7 @@ class ActivityCms(WhoChanged, TranslatedCms, serializers.ModelSerializer):
         else:
             from bundles.custom import info
 
-            data["custom"] = {"bundle": c.bundle_id, "text": c.text, "payload": c.payload, "bundle_info": info(c.bundle, self.context.get("request"), full=True)}
+            data["custom"] = {"bundle": c.bundle_id, "text": c.text, "payload": c.payload, "game": c.is_game, "bundle_info": info(c.bundle, self.context.get("request"), full=True)}
         return data
 
     def get_sections(self, a):
@@ -599,7 +599,7 @@ class ActivityCms(WhoChanged, TranslatedCms, serializers.ModelSerializer):
         if value in (None, ""):
             return None
         if not isinstance(value, dict):
-            raise serializers.ValidationError("Send {bundle, text, payload}.")
+            raise serializers.ValidationError("Send {bundle, text, payload, game}.")
         bundle = CustomBundle.objects.filter(pk=value.get("bundle")).first() if str(value.get("bundle") or "").isdigit() else None
         if not bundle:
             raise serializers.ValidationError("Pick a bundle from the catalog.")
@@ -612,7 +612,13 @@ class ActivityCms(WhoChanged, TranslatedCms, serializers.ModelSerializer):
         missing = [k for k in schema.get("required") or [] if isinstance(k, str) and k not in payload]
         if missing:
             raise serializers.ValidationError(f"The payload needs: {', '.join(missing)}.")
-        return {"bundle": bundle, "text": clean_text(value.get("text"), "custom"), "payload": payload}
+        out = {"bundle": bundle, "text": clean_text(value.get("text"), "custom"), "payload": payload}
+        # "Show in Games". Left out (an older CMS), the saved choice stays as it is.
+        if "game" in value:
+            if not isinstance(value["game"], bool):
+                raise serializers.ValidationError("`game` must be true or false.")
+            out["is_game"] = value["game"]
+        return out
 
     def validate(self, data):
         inst = self.instance

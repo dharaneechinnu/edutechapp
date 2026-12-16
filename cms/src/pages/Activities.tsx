@@ -37,7 +37,7 @@ const startOf = (type: ActivityType): Partial<Activity> => ({
   questions: type === 'quiz' ? [newQuestion()] : [],
   video: type === 'video' ? { duration: '5:00', video_url: '' } : null,
   note: type === 'notes' ? blankNote() : null,
-  custom: type === 'custom' ? { bundle: null, text: {}, payload: {} } : undefined,
+  custom: type === 'custom' ? { bundle: null, text: {}, payload: {}, game: true } : undefined,
 })
 
 /** The second line of a list row: what is inside the activity. */
@@ -115,7 +115,7 @@ export default function Activities() {
         body: {
           ...a, id: undefined, uid: undefined, slug: undefined, stats: undefined, sections: undefined, updated: undefined, is_published: false,
           title: `${a.title} (copy)`.slice(0, 80),
-          custom: a.custom ? { bundle: a.custom.bundle, text: a.custom.text, payload: a.custom.payload } : undefined,
+          custom: a.custom ? { bundle: a.custom.bundle, text: a.custom.text, payload: a.custom.payload, game: a.custom.game ?? true } : undefined,
         },
       })
       toast('Duplicated as a draft', 'ok', { label: 'Open', run: () => setEditing(copy) })
@@ -364,7 +364,7 @@ function ActivityForm({
       slug: e.slug || undefined, // the server makes it from the title
       video: type === 'video' ? video : undefined,
       note: type === 'notes' ? cleanNote() : undefined,
-      custom: type === 'custom' && e.custom ? { bundle: e.custom.bundle, text: e.custom.text, payload: e.custom.payload } : undefined,
+      custom: type === 'custom' && e.custom ? { bundle: e.custom.bundle, text: e.custom.text, payload: e.custom.payload, game: e.custom.game ?? true } : undefined,
       questions: type === 'quiz' ? qs.map((q) => ({ ...q, options: q.kind === 'tf' ? ['True', 'False'] : q.options.map((o) => o.trim()).filter(Boolean) })) : undefined,
     }
     try {
