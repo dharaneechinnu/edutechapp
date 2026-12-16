@@ -66,6 +66,7 @@ INSTALLED_APPS = [
     "cohorts",       # batches of learners taking a course together: sessions, updates, leaderboard
     "content",       # courses, lessons, reels, notes, activities
     "engagement",    # likes, shares, comments, saves, progress
+    "learning",      # connected learning: links between content, next-step suggestions
     "cms",           # staff-only API for the CMS
 ]
 
@@ -160,6 +161,7 @@ REST_FRAMEWORK = {
         "otp_request": "200/hour",
         "otp_verify": "400/hour",
         "staff_login": "60/hour",
+        "recs": "60/min",  # next-step suggestion events (learning/views.py), batched by the app
     },
 }
 

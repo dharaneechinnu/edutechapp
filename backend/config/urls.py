@@ -28,6 +28,8 @@ urlpatterns = [
     path("api/", include("cohorts.urls")),
     path("api/", include("content.urls")),
     path("api/", include("engagement.urls")),
+    path("api/", include("learning.urls")),
+    path("api/cms/", include("learning.cms_urls")),
     path("api/cms/", include("cms.urls")),
 ]
 
