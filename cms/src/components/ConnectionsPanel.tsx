@@ -1,8 +1,10 @@
-import { ArrowRight, Link2, Plus } from 'lucide-react'
+import { ArrowRight, Link2, Plus, Sparkles } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type { ContentLinkRow, LinkEnd, LinkKind, LinkRelation, LinkSurface } from '../api/client'
 import { useData } from '../hooks/useData'
+import { useAssistOn, useSuggest } from '../hooks/useAssist'
+import { SuggestionCard } from './SuggestionCard'
 import { useToast } from '../lib/toast'
 import { Field, FormSection, RowTools, Seg } from './ui'
 
@@ -61,6 +63,8 @@ function Panel({ kind, uid, type, readOnly }: { kind: LinkKind; uid?: string; ty
   const preview = useData<ContentLinkRow[]>(source && uid ? `/cms/links/preview/${kind}/${uid}/?surface=${surface}&v=${out.data?.length ?? 0}` : null)
   const [adding, setAdding] = useState(false)
   const [busy, setBusy] = useState(false)
+  const assistOn = useAssistOn()
+  const ai = useSuggest('links', source)
 
   if (!source) {
     return (
@@ -98,12 +102,22 @@ function Panel({ kind, uid, type, readOnly }: { kind: LinkKind; uid?: string; ty
       desc="What students are offered after this item. The app shows up to 3 that fit the moment, unfinished ones first. Changes here save straight away."
       action={
         readOnly || adding ? null : (
-          <button type="button" className="btn ghost sm" onClick={() => setAdding(true)}>
-            <Plus size={15} /> Add link
+          <div className="row" style={{ gap: 6 }}>
+            {assistOn && kind !== 'path' ? (
+              <button type="button" className="btn ghost sm" onClick={ai.ask} disabled={ai.busy} title="Ask the AI assistant. You review the answer before anything is saved.">
+            <Sparkles size={15} /> {ai.busy ? 'Thinking…' : 'Suggest'}
           </button>
+            ) : null}
+            <button type="button" className="btn ghost sm" onClick={() => setAdding(true)}>
+              <Plus size={15} /> Add link
+            </button>
+          </div>
         )
       }
     >
+      {ai.current && ai.current.status !== 'failed' ? (
+        <SuggestionCard s={ai.current} readOnly={readOnly} onDone={(s) => { ai.setCurrent(s.status === 'pending' ? s : null); out.reload(); preview.reload() }} />
+      ) : null}
       {out.error ? <div className="small" style={{ color: 'var(--danger)' }}>{out.error}</div> : null}
       {out.data === null && !out.error ? <span className="small muted">Loading links…</span> : null}
       {out.data && !links.length && !adding ? <span className="small muted">No links yet. Students see no suggestions here until you add one.</span> : null}

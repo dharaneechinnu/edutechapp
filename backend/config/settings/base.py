@@ -67,6 +67,7 @@ INSTALLED_APPS = [
     "content",       # courses, lessons, reels, notes, activities
     "engagement",    # likes, shares, comments, saves, progress
     "learning",      # connected learning: links between content, next-step suggestions
+    "assist",        # AI content assistant: suggestions for staff to review, and the /mcp/ endpoint
     "cms",           # staff-only API for the CMS
 ]
 
@@ -162,6 +163,7 @@ REST_FRAMEWORK = {
         "otp_verify": "400/hour",
         "staff_login": "60/hour",
         "recs": "60/min",  # next-step suggestion events (learning/views.py), batched by the app
+        "assist": "30/hour",  # AI suggestions per staff member (assist/views.py): each one is a paid provider call
     },
 }
 

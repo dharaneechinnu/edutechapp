@@ -15,6 +15,8 @@ admin.site.site_title = "Curiomate admin"
 admin.site.login_form = AdminLoginForm
 
 
+from assist.mcp import MCPView  # noqa: E402
+
 urlpatterns = [
     path(settings.ADMIN_URL, admin.site.urls),  # hidden path in production (ADMIN_URL)
     path("api/health/", health),
@@ -30,6 +32,8 @@ urlpatterns = [
     path("api/", include("engagement.urls")),
     path("api/", include("learning.urls")),
     path("api/cms/", include("learning.cms_urls")),
+    path("api/cms/", include("assist.urls")),
+    path("mcp/", MCPView.as_view()),
     path("api/cms/", include("cms.urls")),
 ]
 
