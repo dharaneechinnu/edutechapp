@@ -54,16 +54,37 @@ People with view-only access see the links and the preview, without the controls
 
 The **What a student sees** box in the editor applies these same rules, so you can check the result for each place before you turn the flag on.
 
+## Subjects, topics and tags
+
+Each activity, reel and course editor also has a **Subject and tags** section. In it, say what the item is about and who it suits:
+
+- **Subject, topic and subtopic**: chosen from lists. Edit the lists under **Content › Subjects & tags**. Topics go two levels deep: a topic, then its subtopics.
+- **Tags**: free words, separated by commas. They are always stored in lower case, so "Loops" and "loops" are one tag. Renaming a tag to one that already exists merges the two.
+- **Short description**: one or two sentences.
+- **What learners can do after it**: up to 8 short lines.
+- **Difficulty**: intro, core or stretch.
+- **Suits**: anyone, school students or college students. For school students you can add a class range, such as 6 to 8.
+- **Minutes**: about how long it takes.
+
+Select **Save details** to save this section. It saves separately from the editor's **Save**. The app receives this information with the rest of the content. Later phases use it for topic-aware suggestions and search.
+
+## Quality check
+
+While the `connected_learning` flag is on, the content quality report lists published items that have **no next step** linked. This is a "should": nothing is broken, but students get no suggestion after that item.
+
 ## Deleting items
 
-Deleting an activity, reel or course also deletes its links, both ways. The delete check in the CMS says how many links go with it.
+Deleting an activity, reel or course also deletes its links, both ways, and its subject and tags. The delete check in the CMS says how many links go with it.
 
 ## What we measure
 
-Each time suggestions appear, the server adds to a **daily count** per link and place. It stores no list of who saw what. When a student taps a suggestion, it stores an **opened** event. If they then finish that item, it stores a **completed** event. Signed-out students are counted by device, not by name. A CMS report on these numbers comes in a later phase.
+Each time suggestions appear, the server adds to a **daily count** per link and place. It stores no list of who saw what. When a student taps a suggestion, it stores an **opened** event. If they then finish that item, it stores a **completed** event. Signed-out students are counted by device, not by name. Tap events are kept for **180 days**. Each day, older events are added to the daily totals and then deleted (the `jobs` service in `deploy/` runs `python manage.py prune_rec_events`). On phones, events wait while the phone is offline and are sent when the app next opens.
+
+A CMS report on these numbers comes in a later phase.
 
 ## For developers
 
 - Backend: `backend/learning/`. The rules are in `recommend.py`, and the shared test cases in `fixtures/next_steps_cases.json`.
 - App: `mobile-app/src/store/nextStepRules.ts`, `nextSteps.ts` and `components/NextSteps.tsx`. Run `node --experimental-strip-types scripts/check-next-steps.mjs` in `mobile-app/` to check the app's copy of the rules against the same cases.
+- Taxonomy and metadata API: `GET /api/cms/taxonomy/`, `subjects/`, `topics/`, `tags/`, `GET/PUT /api/cms/meta/<kind>/<uid>/`. The app receives `meta` in `/api/bootstrap/`.
 - API: `GET/POST /api/cms/links/`, `/api/cms/links/<id>/`, `/api/cms/links/reorder/`, `/api/cms/links/preview/<kind>/<uid>/`, `/api/cms/search/`. The app receives `links` in `/api/bootstrap/` and sends events to `POST /api/recs/events/`.

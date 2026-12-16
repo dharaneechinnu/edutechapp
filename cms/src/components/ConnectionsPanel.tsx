@@ -44,7 +44,12 @@ function EndLine({ e }: { e: LinkEnd }) {
  * Every change saves at once, apart from the editor's own Save, so it never leaves the editor dirty.
  * Viewers see the links and the preview, without controls.
  */
-export function ConnectionsPanel({ kind, uid, type, readOnly }: { kind: LinkKind; uid?: string; type?: string; readOnly?: boolean }) {
+export function ConnectionsPanel(props: { kind: LinkKind; uid?: string; type?: string; readOnly?: boolean }) {
+  // A fresh panel per item, so a half-filled "Add link" never follows the editor to the next record.
+  return <Panel key={`${props.kind}:${props.uid ?? 'new'}`} {...props} />
+}
+
+function Panel({ kind, uid, type, readOnly }: { kind: LinkKind; uid?: string; type?: string; readOnly?: boolean }) {
   const toast = useToast()
   const source = uid ? `${kind}:${uid}` : null
   const out = useData<ContentLinkRow[]>(source ? `/cms/links/?source=${encodeURIComponent(source)}` : null)

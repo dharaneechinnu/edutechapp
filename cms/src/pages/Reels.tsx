@@ -7,6 +7,7 @@ import { useEditorUrl, usePublishRows, useSelection } from '../hooks/useListActi
 import { usePublish } from '../hooks/usePublish'
 import { useDirtyState } from '../hooks/useDirty'
 import { ConnectionsPanel } from '../components/ConnectionsPanel'
+import { MetadataPanel } from '../components/MetadataPanel'
 import { ReelPreview } from '../components/ReelPreview'
 import { VideoField } from '../components/VideoField'
 import { copyLink, openRow, byStatus, type StatusFilter } from '../lib/utils'
@@ -407,6 +408,7 @@ function ReelForm({
         ) : null}
       </FormSection>
 
+      <MetadataPanel kind="reel" uid={isNew ? undefined : r.uid} readOnly={readOnly} />
       <ConnectionsPanel kind="reel" uid={isNew ? undefined : r.uid} readOnly={readOnly} />
     </Drawer>
   )

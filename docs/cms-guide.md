@@ -56,6 +56,10 @@ Look and feel ("clean neutral"): white pages, thin grey lines, compact rows, and
   - Refreshing or closing the tab with unsaved changes also asks.
 - **IDs** (like `cpp` or `r1`) are made from the title when you create an item and can't change afterwards. The app links to them, and learners' saved items use them.
 
+### Subject and tags
+
+Activity, reel and course editors have a **Subject and tags** section: subject, topic, tags, difficulty, who the item suits and how long it takes. It saves with its own **Save details** button. The lists live under **Content › Subjects & tags**. See [connected learning](connected-learning.md).
+
 ### Next steps
 
 Activity, reel and course editors end with a **Next steps** section. There you link what students should do after this item. Each change saves at once, separately from the editor's **Save**. See [connected learning](connected-learning.md).

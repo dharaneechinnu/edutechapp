@@ -6,6 +6,7 @@ from rest_framework.views import APIView
 
 from accounts.serializers import MeSerializer
 from flags.service import flags_for
+from learning.taxonomy import meta_for_app
 from learning.views import links_for_app
 from messaging.service import messages_for
 from i18n.lang import request_language
@@ -145,6 +146,7 @@ class Bootstrap(APIView):
             "messages": messages_for(request),
             # Connections between items, for next-step suggestions (learning/). Old apps ignore the key.
             "links": links_for_app(lang),
+            "meta": meta_for_app(lang),
         }
         if ctx.authed:
             data["me"] = {

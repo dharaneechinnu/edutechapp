@@ -50,6 +50,8 @@ CHECKS: dict[str, Check] = {
     "notes_empty": Check(MUST, "No section with text. Learners open empty notes."),
     "takeaway_missing": Check(SHOULD, "No takeaway line at the end of the notes."),
     "bundle_missing": Check(MUST, "No bundle is chosen, so there is nothing to play."),
+    # Connected learning (only while the `connected_learning` flag is switched on)
+    "no_next_step": Check(SHOULD, "No next step is linked, so learners get no suggestion after it. Add one under Next steps."),
     # Any
     "not_translated": Check(SHOULD, "The title isn’t translated, so learners in that language see English."),
 }
@@ -179,7 +181,22 @@ def report(course=None):
         items += activity_issues(a, languages)
     for r in reels:
         items += reel_issues(r, languages)
+    items += _next_step_items(courses, activities, reels)
     return items
+
+
+def _next_step_items(courses, activities, reels):
+    """Published items with no outgoing link, while connected learning is switched on (otherwise it is only noise)."""
+    from flags.models import FeatureFlag
+    from learning.models import ContentLink
+
+    if not FeatureFlag.objects.filter(key="connected_learning", enabled=True).exists():
+        return []
+    linked = set(ContentLink.objects.values_list("source_kind", "source_uid").distinct())
+    out = []
+    for kind, rows in (("course", courses), ("activity", activities), ("reel", reels)):
+        out += [_item(kind, row, "no_next_step") for row in rows if row.is_published and (kind, row.uid) not in linked]
+    return out
 
 
 def summary(items):

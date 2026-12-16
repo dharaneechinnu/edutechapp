@@ -631,6 +631,17 @@ export const links: ContentLink[] = [
   { id: 's7', source: 'course:cpp', target: 'course:ds', relation: 'next', order: 0, note: '' },
 ];
 
+/** What an item is about, from the CMS ("Subject and tags"), keyed "kind:id" like links. */
+export type ItemMeta = { subject: string | null; topic: string | null; subtopic: string | null; tags: string[]; difficulty: 'intro' | 'core' | 'stretch' | null; minutes: number | null; description: string | null };
+
+/** Sample metadata, so search and suggestions can use topics without a server. */
+export const meta: Record<string, ItemMeta> = {
+  'activity:cpp': { subject: 'Computer science', topic: 'Pointers', subtopic: null, tags: ['c++', 'memory'], difficulty: 'core', minutes: 5, description: null },
+  'activity:v1': { subject: 'Computer science', topic: 'Pointers', subtopic: null, tags: ['c++', 'memory'], difficulty: 'intro', minutes: 2, description: null },
+  'activity:bigo': { subject: 'Computer science', topic: 'Big-O', subtopic: null, tags: ['algorithms'], difficulty: 'core', minutes: 6, description: null },
+  'reel:big-o': { subject: 'Computer science', topic: 'Big-O', subtopic: null, tags: ['algorithms'], difficulty: 'intro', minutes: 1, description: null },
+};
+
 export type Notif = { id: string; group: 'Today' | 'Earlier'; icon: 'code' | 'flame' | 'reel' | 'play' | 'badge'; title: string; sub: string; time: string; to: string; read?: boolean };
 
 export const notifications: Notif[] = [

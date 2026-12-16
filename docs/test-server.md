@@ -86,6 +86,7 @@ Run these in `deploy/`:
 | --- | --- |
 | See what's running | `docker compose ps` |
 | API logs | `docker compose logs -f api` |
+| Daily jobs (suggestion event clean-up) | `docker compose logs -f jobs` |
 | Django shell | `docker compose exec api python manage.py shell` |
 | Back up the database | `docker compose exec db pg_dump -U curiomate curiomate > backup.sql` |
 | Stop everything | `docker compose down` (data is kept) |
