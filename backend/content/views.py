@@ -6,6 +6,7 @@ from rest_framework.views import APIView
 
 from accounts.serializers import MeSerializer
 from flags.service import flags_for
+from learning.paths import paths_for_app
 from learning.taxonomy import meta_for_app
 from learning.views import links_for_app
 from messaging.service import messages_for
@@ -154,5 +155,7 @@ class Bootstrap(APIView):
                 "saved": sorted(ctx.saved),
                 "liked": [r["id"] for r in data["reels"] if r["liked"]],
                 "notesRead": sorted(ctx.read),
+                # Learning paths assigned to me, with my progress (learning/paths.py). Old apps ignore the key.
+                "paths": paths_for_app(request.user, lang),
             }
         return Response(data)

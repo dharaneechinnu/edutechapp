@@ -55,15 +55,15 @@ Specs: [product](CONNECTED_LEARNING_PRODUCT_SPEC.md) · [technical](CONNECTED_LE
 
 | ID | Task | Pri | Depends | Status | Acceptance criteria |
 |---|---|---|---|---|---|
-| T2.1 | `LearningPath`, `PathStep`, `PathAssignment` (+ translation) + migration | P0 | D2, T1.1 | ⬜ | Steps accept any kind; assignment is cohort XOR user |
-| T2.2 | `progress.py` is_done / done_set from existing tables | P0 | T2.1 | ⬜ | Correct per kind (activity, quiz min score, reel, course, path); tests per kind |
-| T2.3 | Step locking + completion modes | P0 | T2.2 | ⬜ | Locked reason text; all-required and percent modes tested |
-| T2.4 | CMS `paths/` API: CRUD, steps reorder, assign, publish | P0 | T2.1 | ⬜ | Role checks; draft invisible to students |
-| T2.5 | Student `paths/<slug>/` + bootstrap `paths`, `me.paths` | P0 | T2.3 | ⬜ | Only assigned, published paths; progress matches server rules |
-| T2.6 | CMS Learning paths page (list, editor, assignment) | P0 | T2.4 | ⬜ | Build + lint; unsaved guard |
-| T2.7 | App: path screen, Home "Continue", completion moment | P0 | T2.5 | ⬜ | Offline from cache; UI check passes |
-| T2.8 | Paths as link targets (`path` kind in refs and panels) | P1 | T2.1, T1.4 | ⬜ | Course done can point to a path |
-| T2.9 | Docs: `docs/learning-paths.md` | P0 | T2.6 | ⬜ | Teacher can build and assign a path from the doc |
+| T2.1 | `LearningPath`, `PathStep`, `PathAssignment` (+ translation) + migration | P0 | D2, T1.1 | ✅ | Steps accept any kind; assignment is cohort XOR user |
+| T2.2 | `progress.py` is_done / done_set from existing tables | P0 | T2.1 | ✅ | Correct per kind (activity, quiz min score, reel, course, path); tests per kind |
+| T2.3 | Step locking + completion modes | P0 | T2.2 | ✅ | Locked reason text; all-required and percent modes tested |
+| T2.4 | CMS `paths/` API: CRUD, steps reorder, assign, publish | P0 | T2.1 | ✅ | Role checks; draft invisible to students |
+| T2.5 | Student `paths/<slug>/` + bootstrap `paths`, `me.paths` | P0 | T2.3 | ✅ | Only assigned, published paths; progress matches server rules |
+| T2.6 | CMS Learning paths page (list, editor, assignment) | P0 | T2.4 | ✅ | Build + lint; unsaved guard |
+| T2.7 | App: path screen, Home "Continue", completion moment | P0 | T2.5 | ✅ | Offline from cache; UI check passes |
+| T2.8 | Paths as link targets (`path` kind in refs and panels) | P1 | T2.1, T1.4 | ✅ | Course done can point to a path |
+| T2.9 | Docs: `docs/learning-paths.md` | P0 | T2.6 | ✅ | Teacher can build and assign a path from the doc |
 
 ## Phase 3: AI-assisted CMS (flag `ai_suggestions`)
 
@@ -100,3 +100,4 @@ Specs: [product](CONNECTED_LEARNING_PRODUCT_SPEC.md) · [technical](CONNECTED_LE
 | 2026-12-16 | Phase 0 docs created from the repository audit |
 | 2026-12-16 | Phase 1 first slice: links, search, preview, bootstrap `links`, rules + shared cases, events endpoint, CMS **Next steps** panel, app suggestions on 5 screens, `docs/connected-learning.md`. Changes from plan: kinds are course / activity / reel only (sections have no student screen, so the Sections editor has no panel); taxonomy and metadata (T1.2, T1.3, T1.11) and the quality check (T1.16) move to a follow-up; reel suggestions show after the quick check, so reels without a quiz show none yet; events are sent at once, not queued offline |
 | 2026-12-16 | Phase 1 finished: subjects, topics and tags; item metadata with CMS panel and Subjects & tags page; bootstrap `meta`; "no next step" quality check (only while the flag is on); 180-day event retention (`prune_rec_events`, daily `jobs` service); app queues events offline. Metadata covers course, activity and reel (sections still have no student screen) |
+| 2026-12-16 | Phase 2 done: learning paths (models, progress, CMS page and API, student API, bootstrap `me.paths`, Home card, path screen, finish message, `learning_paths` flag, docs). Assigning one learner is API-only for now; the CMS assigns cohorts |

@@ -3,7 +3,7 @@ import { router } from '@/lib/router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, FadeIn, IconButton, LedBoard, LiveFlame, onBarBg, TopBar, RouteLine, Row, Screen, SectionHeader, Tap, Txt, useReducedMotion, type RouteStopData } from '@/components/ui';
+import { Button, FadeIn, IconButton, LedBoard, LiveFlame, onBarBg, ProgressBar, TopBar, RouteLine, Row, Screen, SectionHeader, Tap, Txt, useReducedMotion, type RouteStopData } from '@/components/ui';
 import { currentLesson, type Course, type Lesson } from '@/data/content';
 import { useContent } from '@/store/ContentStore';
 import { lessonHref, lessonVerb } from '@/store/lessonRoute';
@@ -21,7 +21,8 @@ function stopsOf(course: Course) {
 
 export default function Home() {
   const { colors: c, state } = useApp();
-  const { courses, notes, exercises, notifications, source, refreshing, refresh, flag } = useContent();
+  const { courses, notes, exercises, notifications, source, refreshing, refresh, flag, paths } = useContent();
+  const activePath = paths.find((p) => !p.complete && p.next);
   const insets = useSafeAreaInsets();
   const streak = useStreak();
   const { wide, cols } = useLayout();
@@ -173,6 +174,26 @@ export default function Home() {
             <Txt variant="title" color={c.primaryText} style={{ fontSize: 14 }}>{state.xp} XP</Txt>
           </Pressable>
         </Row>
+
+        {/* Learning paths a teacher assigned: the next step of the first unfinished one. */}
+        {activePath?.next ? (
+          <Pressable
+            onPress={() => router.push(`/path/${activePath.id}`)}
+            accessibilityRole="button"
+            accessibilityLabel={`Continue your path ${activePath.title}. ${activePath.done} of ${activePath.total} steps done. Next: ${activePath.next.title}`}
+            style={({ pressed }) => ({ marginTop: 18, opacity: pressed ? 0.85 : 1 })}
+          >
+            <View style={{ borderWidth: 1, borderColor: c.line, borderRadius: radius.lg, backgroundColor: c.surface, padding: 14, gap: 8 }}>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Txt variant="caption" muted style={{ fontFamily: font.semibold }}>Your path · {activePath.done} of {activePath.total}</Txt>
+                <Feather name="chevron-right" size={18} color={c.muted} />
+              </Row>
+              <Txt variant="title" numberOfLines={1}>{activePath.title}</Txt>
+              <ProgressBar value={activePath.percent / 100} height={4} track={c.lineSoft} />
+              <Txt variant="small" color={c.primaryText} numberOfLines={1}>Next: {activePath.next.title}</Txt>
+            </View>
+          </Pressable>
+        ) : null}
 
         {/* Other routes */}
         {others.length ? (

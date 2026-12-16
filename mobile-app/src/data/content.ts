@@ -642,6 +642,34 @@ export const meta: Record<string, ItemMeta> = {
   'reel:big-o': { subject: 'Computer science', topic: 'Big-O', subtopic: null, tags: ['algorithms'], difficulty: 'intro', minutes: 1, description: null },
 };
 
+/** One step of a learning path, with this student's state. The server works out the states (learning/progress.py). */
+export type PathStep = {
+  kind: 'course' | 'activity' | 'reel' | 'path';
+  id: string;
+  type: string | null;
+  title: string;
+  route: string;
+  required: boolean;
+  minScore: number | null;
+  state: 'done' | 'open' | 'locked';
+  reason: string;
+};
+
+/** A learning path a teacher assigned: a route through items from any course. */
+export type LearningPath = { id: string; title: string; description: string; done: number; total: number; percent: number; complete: boolean; next: PathStep | null; steps: PathStep[] };
+
+/** A sample path, so the path screen works without a server. */
+export const paths: LearningPath[] = [
+  (() => {
+    const steps: PathStep[] = [
+      { kind: 'reel', id: 'big-o', type: null, title: 'Big-O notation in 45 seconds', route: '/reels?start=big-o', required: true, minScore: null, state: 'done', reason: '' },
+      { kind: 'activity', id: 'v1', type: 'video', title: 'Pointers, visually', route: '/player/v1', required: true, minScore: null, state: 'open', reason: '' },
+      { kind: 'activity', id: 'cpp', type: 'quiz', title: 'Pointers practice', route: '/exercise/cpp', required: true, minScore: 60, state: 'locked', reason: 'Finish “Pointers, visually” first.' },
+    ];
+    return { id: 'sample-path', title: 'Memory basics', description: 'From Big-O to pointers, one short step at a time.', done: 1, total: 3, percent: 33, complete: false, next: steps[1], steps };
+  })(),
+];
+
 export type Notif = { id: string; group: 'Today' | 'Earlier'; icon: 'code' | 'flame' | 'reel' | 'play' | 'badge'; title: string; sub: string; time: string; to: string; read?: boolean };
 
 export const notifications: Notif[] = [

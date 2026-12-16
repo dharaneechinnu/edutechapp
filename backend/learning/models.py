@@ -20,7 +20,7 @@ class ContentLink(models.Model):
         ("alternative", "Another way: explains it differently (after a failed quiz)"),
         ("advanced", "Go further: harder, for after a pass"),
     ]
-    KINDS = [("course", "Course"), ("activity", "Activity"), ("reel", "Reel")]
+    KINDS = [("course", "Course"), ("activity", "Activity"), ("reel", "Reel"), ("path", "Learning path")]
     ORIGINS = [("staff", "Staff"), ("ai", "AI suggestion")]
 
     uid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, help_text="Permanent reference. Never changes")
@@ -196,3 +196,69 @@ class ContentMetaTranslation(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["meta", "language"], name="one_meta_translation_per_language")]
+
+
+# ---------- learning paths (phase 2) ----------
+
+from content.models import Base  # noqa: E402  (kept next to the models that use it)
+
+
+class LearningPath(Base):
+    """A route through items from any course: activities, reels, whole courses, even other paths.
+
+    Courses stay as they are; a path is the layer across them. Students see a path when it is published and assigned
+    to them, or to a cohort they belong to.
+    """
+
+    COMPLETION = [("all_required", "Every required step"), ("percent", "A share of the steps")]
+
+    title = models.CharField(max_length=80)
+    description = models.CharField(max_length=300, blank=True)
+    completion = models.CharField(max_length=12, choices=COMPLETION, default="all_required")
+    completion_percent = models.PositiveSmallIntegerField(default=100, help_text="With “A share of the steps”: the percent of steps to finish")
+
+    class Meta(Base.Meta):
+        pass
+
+
+class PathStep(models.Model):
+    """One step: an item (kind, uid, see refs.py). It opens when the step before it (or the one named) is done."""
+
+    path = models.ForeignKey(LearningPath, related_name="steps", on_delete=models.CASCADE)
+    kind = models.CharField(max_length=10, choices=[("course", "Course"), ("activity", "Activity"), ("reel", "Reel"), ("path", "Learning path")])
+    uid = models.UUIDField()
+    order = models.PositiveIntegerField(default=0)
+    required = models.BooleanField(default=True, help_text="Optional steps never hold the path back")
+    requires_step = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+", help_text="Opens after this step instead of the one before it")
+    min_score = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Quizzes: the percent needed for the step to count as done")
+
+    class Meta:
+        ordering = ["order", "id"]
+        indexes = [models.Index(fields=["kind", "uid"])]
+
+
+class PathAssignment(models.Model):
+    """Who sees a path: one cohort, or one learner."""
+
+    path = models.ForeignKey(LearningPath, related_name="assignments", on_delete=models.CASCADE)
+    cohort = models.ForeignKey("cohorts.Cohort", null=True, blank=True, on_delete=models.CASCADE, related_name="paths")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE, related_name="paths")
+    assigned_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=(Q(cohort__isnull=False) & Q(user__isnull=True)) | (Q(cohort__isnull=True) & Q(user__isnull=False)), name="assignment_cohort_xor_user"),
+            models.UniqueConstraint(fields=["path", "cohort"], name="one_assignment_per_cohort"),
+            models.UniqueConstraint(fields=["path", "user"], name="one_assignment_per_learner"),
+        ]
+
+
+class LearningPathTranslation(models.Model):
+    path = models.ForeignKey(LearningPath, related_name="translations", on_delete=models.CASCADE)
+    language = models.ForeignKey("i18n.Language", related_name="+", on_delete=models.CASCADE)
+    title = models.CharField(max_length=120, blank=True)
+    description = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["path", "language"], name="one_path_translation_per_language")]

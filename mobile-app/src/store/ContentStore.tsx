@@ -4,7 +4,7 @@ import { router } from '@/lib/router';
 import { hasApi, isAuthed, loadSession, session, setRequestLanguage } from '@/api/client';
 import { api, type AppLanguage, type Bootstrap, type InAppMessage } from '@/api/endpoints';
 import * as sample from '@/data/content';
-import type { ContentLink, ItemMeta, Course, ExerciseSet, Note, Notif, Reel, Video } from '@/data/content';
+import type { ContentLink, ItemMeta, LearningPath, Course, ExerciseSet, Note, Notif, Reel, Video } from '@/data/content';
 import { images, type AppImage } from '@/data/images';
 import { useFlags } from '@/flags/FlagsStore';
 import { useApp } from './AppStore';
@@ -43,6 +43,8 @@ type Ctx = Content & {
   patchReel: (id: string, patch: Partial<Reel>) => void;
   /** Update one lesson video here so every screen (Library, Home) shows new progress at once. */
   patchVideo: (id: string, patch: Partial<Video>) => void;
+  /** Learning paths assigned to this student (sample ones without a server; none when signed out). */
+  paths: LearningPath[];
   courseById: (id: string) => Course;
   noteById: (id: string) => Note;
   exerciseById: (id: string) => ExerciseSet;
@@ -79,6 +81,9 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
   const [refreshing, setRefreshing] = useState(false);
   const [languages, setLanguages] = useState<AppLanguage[]>(DEFAULT_LANGUAGES);
   const [messages, setMessages] = useState<InAppMessage[]>([]);
+  // With a server, paths come from bootstrap (and its cached copy); the sample path is only for sample mode.
+  const [paths, setPaths] = useState<LearningPath[]>(hasApi ? [] : sample.paths);
+  const pathsRef = useRef<LearningPath[]>([]);
   const started = useRef(false);
 
   const apply = useCallback(
@@ -87,9 +92,16 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
       setContent({ ...rest, links: rest.links ?? [], meta: rest.meta ?? {} });
       if (f) applyServerFlags(f);
       setMessages(msgs ?? []);
+      const next = me?.paths ?? [];
+      // The moment a path is finished: say so once, the first time the app hears it (not on every launch after).
+      const before = pathsRef.current;
+      const finished = before.length ? next.filter((p) => p.complete && before.some((b) => b.id === p.id && !b.complete)) : [];
+      if (finished[0]) toast(`Path finished: ${finished[0].title}. Well done!`);
+      pathsRef.current = next;
+      setPaths(next);
       if (langs?.length) setLanguages(langs);
       setSource('live');
-      AsyncStorage.setItem(CACHE_KEY, JSON.stringify({ ...rest, languages: langs, messages: msgs ?? [] })).catch(() => {});
+      AsyncStorage.setItem(CACHE_KEY, JSON.stringify({ ...rest, languages: langs, messages: msgs ?? [], paths: next })).catch(() => {});
       if (me) {
         update((s) => ({
           name: me.name || s.name,
@@ -108,7 +120,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
         }));
       }
     },
-    [update, applyServerFlags],
+    [update, applyServerFlags, toast],
   );
 
   const refresh = useCallback(async () => {
@@ -132,9 +144,11 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
       try {
         const raw = await AsyncStorage.getItem(CACHE_KEY);
         if (raw) {
-          const cached = JSON.parse(raw) as Content & { languages?: AppLanguage[]; messages?: InAppMessage[] };
+          const cached = JSON.parse(raw) as Content & { languages?: AppLanguage[]; messages?: InAppMessage[]; paths?: LearningPath[] };
           setContent({ ...cached, links: cached.links ?? [], meta: cached.meta ?? {} });
           setMessages(cached.messages ?? []);
+          pathsRef.current = cached.paths ?? [];
+          setPaths(cached.paths ?? []);
           if (cached.languages?.length) setLanguages(cached.languages);
           setSource('cache');
         }
@@ -178,6 +192,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
       languages,
       messages,
       setMessages,
+      paths: flag('learning_paths', true) ? paths : [],
       patchReel,
       patchVideo,
       courseById: (id) => content.courses.find((c) => c.id === id) ?? first(content.courses, sample.courses[0]),
@@ -189,7 +204,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
         return bundledCovers[courseId] ?? images.cover.cpp;
       },
     };
-  }, [content, source, refreshing, refresh, patchReel, patchVideo, flag, languages, messages]);
+  }, [content, source, refreshing, refresh, patchReel, patchVideo, flag, languages, messages, paths]);
 
   return <ContentContext.Provider value={value}>{children}</ContentContext.Provider>;
 }
