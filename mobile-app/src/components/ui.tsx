@@ -1,6 +1,5 @@
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import * as Haptics from 'expo-haptics';
 import { useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -8,7 +7,6 @@ import { usePressGuard } from '@/lib/pressGuard';
 import { router } from '@/lib/router';
 import {
   AccessibilityInfo,
-  Platform,
   ActivityIndicator,
   Animated,
   Easing,
@@ -27,11 +25,12 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
+import { LiveFlame as LiveFire } from './LiveFire';
 import { images } from '@/data/images';
 import { useT } from '@/i18n/strings';
 import { CONTENT_MAX, TABLET, TABLET_MAX, useLayout } from '@/layout/useLayout';
 import { useApp, useColors } from '@/store/AppStore';
-import { brand, figure, fire, font, radius } from '@/theme/tokens';
+import { brand, figure, font, radius } from '@/theme/tokens';
 
 export type IconName = React.ComponentProps<typeof Feather>['name'];
 
@@ -540,72 +539,9 @@ function wave(clock: Animated.Value, f: (t: number) => number, unit = '') {
 }
 const TAU = Math.PI * 2;
 
-const FLAME = 'M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-6 1-9.5z';
-
-// A flame's inner core, drawn inside FLAME so the two read as one fire.
-const FLAME_CORE = 'M12 9.5c.8 2.4 3 3.8 3 6.6a3 3 0 0 1-6 0c0-1.3.6-2.2 1.3-2.8 0 1.2.6 1.8 1.2 1.8 0-1.8-.5-3.6.5-5.6z';
-
-/**
- * The streak's flame, alive: one fire whose base stays put while the tip flickers taller and shorter and licks a
- * little from side to side, the way a real flame does (no swaying of the whole shape). The hot core breathes on its
- * own rhythm inside it. Change `kick` (e.g. on tap) and it flares up with a light tap of haptics.
- * Under Reduce Motion it is the still flame.
- */
+/** The live streak fire (components/LiveFire.tsx); still under Reduce Motion. */
 export function LiveFlame({ size = 24, kick = 0 }: { size?: number; kick?: number }) {
-  const reduced = useReducedMotion();
-  const flare = useState(() => new Animated.Value(1))[0];
-  // One 2.4 s cycle; whole-number frequencies keep every wave seamless where it restarts. Fast, uneven mixes
-  // (about 3 to 8 flickers a second) are what make fire look alive rather than rocking.
-  const clock = useLoopClock(2400, reduced);
-  const noise = (t: number, a: number, b: number, c: number) => (Math.sin(TAU * a * t) + 0.55 * Math.sin(TAU * b * t + 1.3) + 0.3 * Math.sin(TAU * c * t + 2.1)) / 1.85;
-
-  useEffect(() => {
-    if (!kick) return;
-    if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    if (reduced) return;
-    flare.setValue(1);
-    Animated.sequence([
-      Animated.timing(flare, { toValue: 1.35, duration: 120, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-      Animated.spring(flare, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }),
-    ]).start();
-  }, [kick, reduced, flare]);
-
-  if (reduced) return <Flame size={size} color={fire.body} />;
-
-  return (
-    <Animated.View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{ width: size, height: size, transformOrigin: 'bottom', transform: [{ scale: flare }] }}
-    >
-      <Animated.View
-        style={{
-          width: size, height: size, transformOrigin: 'bottom',
-          transform: [
-            // taller and shorter, slimmer as it stretches
-            { scaleY: wave(clock, (t) => 1 + 0.08 * noise(t, 7, 11, 17)) },
-            { scaleX: wave(clock, (t) => 1 - 0.04 * noise(t, 7, 11, 17)) },
-            // the tip licks sideways; skew keeps the base where it is
-            { skewX: wave(clock, (t) => 5 * noise(t, 4, 9, 13), 'deg') },
-          ],
-        }}
-      >
-        <Svg width={size} height={size} viewBox="0 0 24 24">
-          <Path d={FLAME} fill={fire.edge} />
-          <Path d={FLAME} fill={fire.body} transform="translate(12 22) scale(0.78) translate(-12 -22)" />
-        </Svg>
-        <Animated.View
-          style={{
-            position: 'absolute', left: 0, top: 0, width: size, height: size, transformOrigin: 'bottom',
-            opacity: wave(clock, (t) => 0.85 + 0.15 * noise(t, 9, 14, 19)),
-            transform: [{ scaleY: wave(clock, (t) => 1 + 0.1 * noise(t, 6, 10, 15)) }],
-          }}
-        >
-          <Svg width={size} height={size} viewBox="0 0 24 24"><Path d={FLAME_CORE} fill={fire.core} /></Svg>
-        </Animated.View>
-      </Animated.View>
-    </Animated.View>
-  );
+  return <LiveFire size={size} kick={kick} reduced={useReducedMotion()} />;
 }
 
 /**
