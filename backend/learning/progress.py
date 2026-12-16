@@ -30,7 +30,7 @@ class Facts:
     course_lessons: dict = field(default_factory=dict)  # course id -> lesson ids
 
 
-def facts_for(user) -> Facts:
+def facts_for(user, course_ids=()) -> Facts:
     from content.models import CourseSection, SectionActivity
     from engagement.models import Attempt, LessonDone, NoteRead, QuizAnswer, ReelView, VideoProgress
 
@@ -47,11 +47,14 @@ def facts_for(user) -> Facts:
     f.activities |= set(done.values_list("lesson__activity_id", flat=True))
     f.reels = set(ReelView.objects.filter(user=user, completed=True).values_list("reel_id", flat=True))
     f.reels |= set(QuizAnswer.objects.filter(user=user).values_list("reel_id", flat=True))
+    if not course_ids:
+        return f
     modules: dict[int, list[int]] = {}
-    for course_id, module_id in CourseSection.objects.values_list("course_id", "module_id"):
+    for course_id, module_id in CourseSection.objects.filter(course_id__in=course_ids).values_list("course_id", "module_id"):
         modules.setdefault(course_id, []).append(module_id)
     by_module: dict[int, set] = {}
-    for module_id, lesson_id in SectionActivity.objects.values_list("module_id", "id"):
+    wanted = {m for ms in modules.values() for m in ms}
+    for module_id, lesson_id in SectionActivity.objects.filter(module_id__in=wanted).values_list("module_id", "id"):
         by_module.setdefault(module_id, set()).add(lesson_id)
     f.course_lessons = {c: set().union(*(by_module.get(m, set()) for m in ms)) for c, ms in modules.items()}
     return f
@@ -60,9 +63,10 @@ def facts_for(user) -> Facts:
 class Progress:
     """Step states for any number of paths, for one student."""
 
-    def __init__(self, user, rows: dict | None = None):
-        self.facts = facts_for(user)
-        self.rows = rows if rows is not None else {}  # (kind, uid) -> model row, filled by load()
+    def __init__(self, user):
+        self.user = user
+        self.facts = Facts()
+        self.rows: dict = {}  # (kind, uid) -> model row, filled by load()
         self._paths: dict = {}
 
     def load(self, paths):
@@ -88,6 +92,8 @@ class Progress:
             todo = [p for p in LearningPath.objects.filter(uid__in=nested).prefetch_related("steps") if p.uid not in self._paths]
             if not todo:
                 break
+        # Only the courses these paths use need their lesson lists.
+        self.facts = facts_for(self.user, [row.id for (kind, _), row in self.rows.items() if kind == "course"])
         return self
 
     def item_done(self, kind, uid, min_score=None, depth=0) -> bool:

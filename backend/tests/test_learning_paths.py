@@ -124,3 +124,22 @@ class StudentPaths(PathsBase):
         self.note.delete()
         self.assertEqual(PathStep.objects.filter(path_id=self.p["id"]).count(), 2)
         self.assertEqual(len(self.mine().data["steps"]), 2)
+
+
+class CourseSteps(PathsBase):
+    def test_a_course_step_is_done_when_every_lesson_is(self):
+        from content.models import CourseSection, Module, SectionActivity
+        from engagement.models import LessonDone
+
+        module = Module.objects.create(title="Basics")
+        CourseSection.objects.create(course=self.course, module=module)
+        lessons = [SectionActivity.objects.create(module=module, activity=a) for a in (self.video, self.quiz)]
+        p = self.make_path([{"item": ref("course", self.course)}])
+        self.publish(p["id"])
+        self.as_(self.editor).post(f"/api/cms/paths/{p['id']}/assign/", {"cohort": self.cohort.id}, format="json")
+        mine = lambda: self.as_(self.student).get(f"/api/paths/{p['slug']}/").data  # noqa: E731
+        LessonDone.objects.create(user=self.student, lesson=lessons[0])
+        self.assertFalse(mine()["complete"])
+        LessonDone.objects.create(user=self.student, lesson=lessons[1])
+        d = mine()
+        self.assertEqual((d["steps"][0]["state"], d["complete"]), ("done", True))

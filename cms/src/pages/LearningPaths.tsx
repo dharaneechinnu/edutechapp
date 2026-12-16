@@ -94,11 +94,14 @@ function PathEditor({ id, readOnly, onClose }: { id: number; readOnly: boolean; 
   const set = (patch: Partial<Draft>) => setDraft({ ...d, ...patch })
   const setStep = (i: number, patch: Partial<PathStepRow>) => set({ steps: d.steps.map((s, j) => (j === i ? { ...s, ...patch } : s)) })
   const move = (i: number, by: number) => {
-    const steps = [...d.steps]
-    const [s] = steps.splice(i, 1)
-    steps.splice(i + by, 0, s)
-    // "Waits for" points at a position, so moving steps clears waits that would point below or at themselves.
-    set({ steps: steps.map((x, j) => (x.requires !== null && x.requires >= j ? { ...x, requires: null } : x)) })
+    // "Waits for" is a position: remember which item each step waits for, move, then find that item again.
+    // A wait that would now point at itself or a step below is cleared.
+    const waitsFor = d.steps.map((x) => (x.requires === null ? null : d.steps[x.requires]?.item.uid ?? null))
+    const order = d.steps.map((_, j) => j)
+    const [moved] = order.splice(i, 1)
+    order.splice(i + by, 0, moved)
+    const at = (uid: string | null) => (uid === null ? -1 : order.findIndex((j) => d.steps[j].item.uid === uid))
+    set({ steps: order.map((j, pos) => { const w = at(waitsFor[j]); return { ...d.steps[j], requires: w >= 0 && w < pos ? w : null } }) })
   }
   const remove = (i: number) => set({ steps: d.steps.filter((_, j) => j !== i).map((x) => (x.requires === null ? x : x.requires === i ? { ...x, requires: null } : x.requires > i ? { ...x, requires: x.requires - 1 } : x)) })
 
