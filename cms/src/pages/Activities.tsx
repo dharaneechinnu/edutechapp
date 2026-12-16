@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, type Activity, type ActivityType, type NotePart, type NoteSection, type Options, type QualityIssue, type Question } from '../api/client'
 import { ConnectionsPanel } from '../components/ConnectionsPanel'
+import { MetadataPanel } from '../components/MetadataPanel'
 import { CustomSection } from '../components/CustomSection'
 import { Drawer, DrawerCancel, Empty, Field, FormSection, RowTools, SaveButtons, Seg, Spinner, Status, StringList, SearchBox, StatusTiles } from '../components/ui'
 import { BulkBar, DeleteDialog, RowMenu, SelectAllCell, SelectCell } from '../components/list'
@@ -519,6 +520,7 @@ function ActivityForm({
           </button>
         </FormSection>
       )}
+      <MetadataPanel kind="activity" uid={e.uid} readOnly={readOnly} />
       <ConnectionsPanel kind="activity" uid={e.uid} type={type} readOnly={readOnly} />
     </Drawer>
   )

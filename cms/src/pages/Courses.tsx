@@ -1,4 +1,5 @@
 import { ConnectionsPanel } from '../components/ConnectionsPanel'
+import { MetadataPanel } from '../components/MetadataPanel'
 import { ArrowUpDown, BookOpen, ChevronDown, ChevronRight, Eye, EyeOff, FileText, ImagePlus, Link2, ListChecks, Lock, Package, Pencil, PlayCircle, Plus, Trash2 } from 'lucide-react'
 import { Fragment, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -709,6 +710,7 @@ function CourseForm({
           </Field>
           </>
           )}
+          <MetadataPanel kind="course" uid={isNew ? undefined : initial.uid} readOnly={readOnly} />
           <ConnectionsPanel kind="course" uid={isNew ? undefined : initial.uid} readOnly={readOnly} />
         </>
       )}

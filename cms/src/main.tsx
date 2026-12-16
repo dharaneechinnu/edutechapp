@@ -17,6 +17,7 @@ import Learners from './pages/Learners'
 import Messages from './pages/Messages'
 import Login from './pages/Login'
 import Sections from './pages/Sections'
+import Taxonomy from './pages/Taxonomy'
 import Notifications from './pages/Notifications'
 import Reels from './pages/Reels'
 import Security from './pages/Security'
@@ -47,6 +48,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="ai-mentor" element={<AiMentor />} />
             <Route path="cohorts/*" element={<Cohorts />} />
             <Route path="sections/*" element={<Sections />} />
+            <Route path="taxonomy" element={<Taxonomy />} />
             <Route path="videos" element={<Navigate to="/activities?type=video" replace />} />
             <Route path="notes" element={<Navigate to="/activities?type=notes" replace />} />
             <Route path="comments" element={<Comments />} />

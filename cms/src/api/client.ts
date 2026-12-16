@@ -529,3 +529,15 @@ export type LinkSurface = 'reel' | 'lesson' | 'quiz_fail' | 'quiz_pass' | 'cours
 /** One end of a link, described by the server. `missing` when the item was deleted elsewhere. */
 export type LinkEnd = { kind: LinkKind; uid: string; id?: string; type?: string | null; title?: string; published?: boolean; route?: string; missing?: boolean }
 export type ContentLinkRow = { id: number; uid: string; source: LinkEnd; target: LinkEnd; relation: LinkRelation; order: number; note: string; origin: 'staff' | 'ai' }
+
+export type TopicNode = { id: number; uid: string; name: string; slug: string; order: number; subject: number; parent: number | null; children?: TopicNode[] }
+export type SubjectNode = { id: number; uid: string; name: string; slug: string; order: number; topics: TopicNode[] }
+export type TagRow = { id: number; name: string; used: number }
+export type Taxonomy = { subjects: SubjectNode[]; tags: TagRow[] }
+export type Difficulty = '' | 'intro' | 'core' | 'stretch'
+export type ContentMetaRow = {
+  kind: string; uid: string; description: string; subject: number | null; topic: number | null; subtopic: number | null
+  tags: string[]; objectives: string[]; difficulty: Difficulty; audience: 'any' | 'school' | 'college'
+  class_from: number | null; class_to: number | null; minutes: number | null
+  origin: Record<string, 'ai' | 'staff'>; reviewed: boolean; translations: { language: string; description: string; objectives: string[] }[]; saved: boolean
+}
