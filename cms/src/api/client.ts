@@ -549,3 +549,10 @@ export type LearningPathRow = {
   is_published: boolean; updated: string; steps_count: number | null; assigned_count: number | null
   steps?: PathStepRow[]; assignments?: PathAssignmentRow[]; translations?: { language: string; title: string; description: string }[]; problems?: string[]
 }
+
+export type SuggestionKind = 'metadata' | 'links' | 'path' | 'duplicate'
+export type SuggestionRow = {
+  id: number; kind: SuggestionKind; target: LinkEnd | null; status: 'pending' | 'accepted' | 'edited' | 'rejected' | 'failed'
+  payload: Record<string, unknown>; edited_payload: Record<string, unknown> | null; result: Record<string, unknown>
+  source: 'cms' | 'mcp'; provider: string; error: string; requested_by: string; decided_by: string; created: string; decided_at: string | null
+}

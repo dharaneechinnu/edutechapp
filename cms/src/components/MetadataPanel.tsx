@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import type { ContentMetaRow, Difficulty, LinkKind, Taxonomy } from '../api/client'
 import { useData } from '../hooks/useData'
+import { useAssistOn, useSuggest } from '../hooks/useAssist'
+import { SuggestionCard } from './SuggestionCard'
 import { useToast } from '../lib/toast'
 import { Field, FormSection, Seg, Switch } from './ui'
 
@@ -41,6 +43,8 @@ function Panel({ kind, uid, readOnly }: { kind: LinkKind; uid?: string; readOnly
   const meta = useData<ContentMetaRow>(uid ? `/cms/meta/${kind}/${uid}/` : null)
   const [form, setForm] = useState<Form | null>(null)
   const [busy, setBusy] = useState(false)
+  const assistOn = useAssistOn()
+  const suggest = useSuggest('metadata', uid ? `${kind}:${uid}` : null)
 
   if (!uid) {
     return (
@@ -97,6 +101,11 @@ function Panel({ kind, uid, readOnly }: { kind: LinkKind; uid?: string; readOnly
       action={
         readOnly ? null : (
           <div className="row" style={{ gap: 6 }}>
+            {assistOn && !dirty ? (
+              <button type="button" className="btn ghost sm" onClick={suggest.ask} disabled={suggest.busy} title="Ask the AI assistant. You review the answer before anything is saved.">
+                <Sparkles size={15} /> {suggest.busy ? 'Thinking…' : 'Suggest'}
+              </button>
+            ) : null}
             {dirty ? (
               <button type="button" className="btn ghost sm" onClick={() => setForm(null)} disabled={busy}>
                 Undo
@@ -109,6 +118,9 @@ function Panel({ kind, uid, readOnly }: { kind: LinkKind; uid?: string; readOnly
         )
       }
     >
+      {suggest.current && suggest.current.status !== 'failed' ? (
+        <SuggestionCard s={suggest.current} readOnly={readOnly} onDone={(s) => { suggest.setCurrent(s.status === 'pending' ? s : null); meta.reload() }} />
+      ) : null}
       <fieldset disabled={readOnly} style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: 12 }}>
         <Field label="Short description" hint="One or two plain sentences, up to 300 characters.">
           <textarea className="textarea" rows={2} maxLength={300} value={f.description} onChange={(e) => set({ description: e.target.value })} />
