@@ -4,7 +4,7 @@ import { router } from '@/lib/router';
 import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, Switch, TextInput, View } from 'react-native';
 import { beginThemeTransition } from '@/components/ThemeTransition';
-import { Button, Card, Row, Screen, Sheet, Txt, useReducedMotion, type IconName } from '@/components/ui';
+import { BackHeader, Button, Card, Row, Screen, Sheet, Txt, useReducedMotion, type IconName } from '@/components/ui';
 import { dailyGoals, stages } from '@/data/content';
 import { images } from '@/data/images';
 import { useActions } from '@/store/actions';
@@ -42,8 +42,9 @@ export default function Settings() {
   };
 
   return (
-    <Screen maxWidth={NARROW} bottomSpace={110}>
-      <Txt variant="h1" style={{ fontSize: 32, lineHeight: 38 }}>Settings</Txt>
+    // Opens from the avatar in the top bar (and the desktop sidebar), on top of the screen the learner was on.
+    <Screen maxWidth={NARROW} bottomSpace={40}>
+      <BackHeader title="Settings" />
 
       {/* Profile */}
       <Card style={{ marginTop: 16, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>

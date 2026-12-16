@@ -85,6 +85,7 @@ function Shell() {
         <Stack.Screen name="exercise/[id]" options={{ animation: 'slide_from_bottom', gestureEnabled: false, contentStyle: column(820) }} />
         <Stack.Screen name="result" options={{ animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="mentor" options={{ animation: 'slide_from_bottom', contentStyle: column(820) }} />
+        <Stack.Screen name="settings" />
       </Stack>
       </View>
       </View>

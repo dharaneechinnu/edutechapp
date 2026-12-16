@@ -276,6 +276,49 @@ class CustomBundleTests(TestCase):
         self.assertEqual(rows["words-1"]["course"], course.slug)
         self.assertTrue(all("course" in r for r in rows.values()))
 
+    def test_an_activity_can_be_shown_in_games_and_stays_in_its_course(self):
+        b = self.upload()
+        r = self.activity(b["id"], game=True)
+        self.assertEqual(r.status_code, 201, r.data)
+        self.assertTrue(r.data["custom"]["game"])
+        course = Course.objects.live().first()
+        ex = Activity.objects.get(slug="words-1")
+        Activity.objects.filter(pk=ex.pk).update(course=course)
+
+        rows = {x["id"]: x for x in self.rows(self.learner().get("/api/exercises/").data)}
+        self.assertTrue(rows["words-1"]["custom"]["game"])
+        self.assertEqual(rows["words-1"]["course"], course.slug)
+
+        # A save that leaves `game` out (an older CMS) keeps it; an explicit false turns it off.
+        self.cms.patch(f"/api/cms/activities/{ex.id}/", {"custom": {"bundle": b["id"], "text": {}, "payload": {"words": ["cat"]}}}, format="json")
+        self.assertTrue(CustomActivity.objects.get(exercise=ex).is_game)
+        r = self.cms.patch(f"/api/cms/activities/{ex.id}/", {"custom": {"bundle": b["id"], "text": {}, "payload": {"words": ["cat"]}, "game": False}}, format="json")
+        self.assertEqual(r.status_code, 200, r.data)
+        self.assertFalse(CustomActivity.objects.get(exercise=ex).is_game)
+
+    def test_every_custom_activity_is_a_game_unless_switched_off(self):
+        b = self.upload()
+        r = self.activity(b["id"])
+        self.assertEqual(r.status_code, 201, r.data)
+        self.assertTrue(r.data["custom"]["game"])
+        self.assertTrue(CustomActivity.objects.get(exercise__slug="words-1").is_game)
+
+    def test_game_must_be_true_or_false(self):
+        b = self.upload()
+        r = self.activity(b["id"], game="yes")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("custom", r.data)
+
+    def test_games_flag_exists_and_starts_on(self):
+        from flags.models import FeatureFlag
+
+        flag = FeatureFlag.objects.get(key="games")
+        self.assertTrue(flag.enabled)
+
+    @staticmethod
+    def rows(feed):
+        return feed["results"] if isinstance(feed, dict) else feed
+
     def test_finishing_gives_xp_once_and_keeps_the_score(self):
         b = self.upload()
         self.activity(b["id"])

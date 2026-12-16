@@ -1,4 +1,6 @@
 import { Feather } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import * as Haptics from 'expo-haptics';
 import { useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -6,6 +8,7 @@ import { usePressGuard } from '@/lib/pressGuard';
 import { router } from '@/lib/router';
 import {
   AccessibilityInfo,
+  Platform,
   ActivityIndicator,
   Animated,
   Easing,
@@ -23,11 +26,12 @@ import {
   type TextStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Line, Path } from 'react-native-svg';
+import { images } from '@/data/images';
 import { useT } from '@/i18n/strings';
 import { CONTENT_MAX, TABLET, TABLET_MAX, useLayout } from '@/layout/useLayout';
 import { useApp, useColors } from '@/store/AppStore';
-import { brand, font, radius } from '@/theme/tokens';
+import { brand, figure, fire, font, radius } from '@/theme/tokens';
 
 export type IconName = React.ComponentProps<typeof Feather>['name'];
 
@@ -101,11 +105,14 @@ export function Tap({ style, children, scaleTo = 0.97, guard = true, onPress, ..
       delete (inner as Record<string, unknown>)[k];
     }
   }
-  if (outer.width !== undefined) inner.width = '100%';
-  if (outer.flex !== undefined || outer.flexGrow !== undefined) inner.flexGrow = 1;
+  // Style objects are read-only in RN 0.88 types, so the fill rules go in their own object.
+  const fill: ViewStyle = {
+    ...(outer.width !== undefined ? { width: '100%' } : null),
+    ...(outer.flex !== undefined || outer.flexGrow !== undefined ? { flexGrow: 1 } : null),
+  };
   return (
     <Pressable {...rest} onPress={guard ? guarded : onPress} style={outer} onPressIn={(e) => { to(scaleTo); rest.onPressIn?.(e); }} onPressOut={(e) => { to(1); rest.onPressOut?.(e); }}>
-      <Animated.View style={[inner, { transform: [{ scale }] }, rest.disabled ? { opacity: 0.55 } : null]}>{children}</Animated.View>
+      <Animated.View style={[inner, fill, { transform: [{ scale }] }, rest.disabled ? { opacity: 0.55 } : null]}>{children}</Animated.View>
     </Pressable>
   );
 }
@@ -420,9 +427,13 @@ export const onBarBg = 'rgba(0,0,0,0.22)';
  * The green top bar shared by the tab screens: a title on the left, controls on the right.
  * It sits under the status bar, so the status bar icons go light while the screen is in front.
  */
-/** The route-green app bar. Pass `logo` to show the brand mark instead of a text title. */
-export function TopBar({ title, logo = false, children }: { title?: string; logo?: boolean; children?: React.ReactNode }) {
-  const { isDark } = useApp();
+/**
+ * The route-green app bar. Pass `logo` to show the brand mark instead of a text title.
+ * The learner's avatar sits at the right end and opens profile and settings; on wide screens the sidebar has it instead.
+ */
+export function TopBar({ title, logo = false, profile = true, children }: { title?: string; logo?: boolean; profile?: boolean; children?: React.ReactNode }) {
+  const { isDark, state } = useApp();
+  const { wide } = useLayout();
   const insets = useSafeAreaInsets();
   useFocusEffect(
     useCallback(() => {
@@ -441,6 +452,17 @@ export function TopBar({ title, logo = false, children }: { title?: string; logo
           <Txt variant="h3" color="#FFFFFF" style={{ flex: 1, fontFamily: font.display }} accessibilityRole="header" numberOfLines={1}>{title}</Txt>
         )}
         {children}
+        {profile && !wide ? (
+          <Pressable
+            onPress={() => router.push('/settings')}
+            accessibilityRole="button"
+            accessibilityLabel={`${state.name || 'Your'} profile and settings`}
+            hitSlop={4}
+            style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}
+          >
+            <Image source={images.avatarUser} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: 'rgba(255,255,255,0.85)' }} />
+          </Pressable>
+        ) : null}
       </Row>
     </View>
   );
@@ -486,6 +508,107 @@ export function Flame({ size = 16, color = brand.led }: { size?: number; color?:
 }
 
 /**
+ * A clock that runs 0 → 1 at a steady speed, forever. Looks are made from it with `wave`, so motion never eases to a
+ * stop between steps. (The loop is two steps, run then jump back to 0, because a one-step loop stops after one round
+ * on web. Every wave has the same value at 0 and 1, so the jump can't be seen.) Stands at 0 under Reduce Motion.
+ */
+function useLoopClock(period: number, reduced: boolean) {
+  const clock = useState(() => new Animated.Value(0))[0];
+  useEffect(() => {
+    clock.setValue(0);
+    if (reduced) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(clock, { toValue: 1, duration: period, easing: Easing.linear, useNativeDriver: true }),
+        Animated.timing(clock, { toValue: 0, duration: 0, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [clock, period, reduced]);
+  return clock;
+}
+
+/** Samples a periodic function f(t), t in 0..1, finely enough that the line between samples reads as a curve. */
+function wave(clock: Animated.Value, f: (t: number) => number, unit = '') {
+  const n = 48;
+  const inputRange = Array.from({ length: n + 1 }, (_, i) => i / n);
+  const values = inputRange.map((t) => Math.round(f(t) * 1000) / 1000);
+  return unit
+    ? clock.interpolate({ inputRange, outputRange: values.map((v) => `${v}${unit}`) })
+    : clock.interpolate({ inputRange, outputRange: values });
+}
+const TAU = Math.PI * 2;
+
+const FLAME = 'M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-6 1-9.5z';
+
+// A flame's inner core, drawn inside FLAME so the two read as one fire.
+const FLAME_CORE = 'M12 9.5c.8 2.4 3 3.8 3 6.6a3 3 0 0 1-6 0c0-1.3.6-2.2 1.3-2.8 0 1.2.6 1.8 1.2 1.8 0-1.8-.5-3.6.5-5.6z';
+
+/**
+ * The streak's flame, alive: one fire whose base stays put while the tip flickers taller and shorter and licks a
+ * little from side to side, the way a real flame does (no swaying of the whole shape). The hot core breathes on its
+ * own rhythm inside it. Change `kick` (e.g. on tap) and it flares up with a light tap of haptics.
+ * Under Reduce Motion it is the still flame.
+ */
+export function LiveFlame({ size = 24, kick = 0 }: { size?: number; kick?: number }) {
+  const reduced = useReducedMotion();
+  const flare = useState(() => new Animated.Value(1))[0];
+  // One 2.4 s cycle; whole-number frequencies keep every wave seamless where it restarts. Fast, uneven mixes
+  // (about 3 to 8 flickers a second) are what make fire look alive rather than rocking.
+  const clock = useLoopClock(2400, reduced);
+  const noise = (t: number, a: number, b: number, c: number) => (Math.sin(TAU * a * t) + 0.55 * Math.sin(TAU * b * t + 1.3) + 0.3 * Math.sin(TAU * c * t + 2.1)) / 1.85;
+
+  useEffect(() => {
+    if (!kick) return;
+    if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    if (reduced) return;
+    flare.setValue(1);
+    Animated.sequence([
+      Animated.timing(flare, { toValue: 1.35, duration: 120, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      Animated.spring(flare, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }),
+    ]).start();
+  }, [kick, reduced, flare]);
+
+  if (reduced) return <Flame size={size} color={fire.body} />;
+
+  return (
+    <Animated.View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ width: size, height: size, transformOrigin: 'bottom', transform: [{ scale: flare }] }}
+    >
+      <Animated.View
+        style={{
+          width: size, height: size, transformOrigin: 'bottom',
+          transform: [
+            // taller and shorter, slimmer as it stretches
+            { scaleY: wave(clock, (t) => 1 + 0.08 * noise(t, 7, 11, 17)) },
+            { scaleX: wave(clock, (t) => 1 - 0.04 * noise(t, 7, 11, 17)) },
+            // the tip licks sideways; skew keeps the base where it is
+            { skewX: wave(clock, (t) => 5 * noise(t, 4, 9, 13), 'deg') },
+          ],
+        }}
+      >
+        <Svg width={size} height={size} viewBox="0 0 24 24">
+          <Path d={FLAME} fill={fire.edge} />
+          <Path d={FLAME} fill={fire.body} transform="translate(12 22) scale(0.78) translate(-12 -22)" />
+        </Svg>
+        <Animated.View
+          style={{
+            position: 'absolute', left: 0, top: 0, width: size, height: size, transformOrigin: 'bottom',
+            opacity: wave(clock, (t) => 0.85 + 0.15 * noise(t, 9, 14, 19)),
+            transform: [{ scaleY: wave(clock, (t) => 1 + 0.1 * noise(t, 6, 10, 15)) }],
+          }}
+        >
+          <Svg width={size} height={size} viewBox="0 0 24 24"><Path d={FLAME_CORE} fill={fire.core} /></Svg>
+        </Animated.View>
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+/**
  * The LED destination board: route number in dot-matrix amber, a "next stop" label in the app language over the lesson title.
  * When the destination changes the lettering blinks twice, like an LED panel refreshing (skipped under Reduce Motion).
  */
@@ -527,7 +650,7 @@ export function LedBoard({ code, title, meta, style }: { code: string; title: st
 
 export type RouteStopData = { key: string; title: string; meta: string; state: 'done' | 'now' | 'up' | 'locked'; onPress?: () => void };
 
-// Lanes, left to right: the bus, the route line with its stop marks, then the text.
+// Lanes, left to right: the runner, the route line with its stop marks, then the text.
 const BUS_LANE = 32;
 const LINE_X = BUS_LANE + 11;
 const MARK_TOP = 14;
@@ -550,21 +673,58 @@ function StopMark({ state, c }: { state: RouteStopData['state']; c: ReturnType<t
   return <View style={[base, { backgroundColor: c.bg, borderWidth: 3, borderColor: c.stopUp }]}>{state === 'locked' ? <Feather name="lock" size={9} color={c.muted} /> : null}</View>;
 }
 
-function Bus({ outline }: { outline: string }) {
+/**
+ * The learner on the route: a runner at the current stop. Legs bend at the knee and swing from the hip, arms pump
+ * the other way, and the body bobs on each stride. Faces along the route. Under Reduce Motion it holds one pose.
+ */
+function Runner() {
+  const reduced = useReducedMotion();
+  // One stride every 640 ms. Limbs swing like pendulums (a sine wave), so they slow at each end of the swing and
+  // never stop dead.
+  const clock = useLoopClock(640, reduced);
+  const swing = (amp: number, phase = 0, mid = 0) => wave(clock, (t) => mid + amp * Math.sin(TAU * t + phase), 'deg');
+  // Two bobs per stride: up as each foot pushes off.
+  const bob = wave(clock, (t) => -1.6 * Math.abs(Math.sin(TAU * t)));
+  // The knee bends most while the thigh swings forward (its angle falling, i.e. cos < 0) and straightens as the foot
+  // pushes back on the ground. Bending it on the back swing instead makes the runner look like it runs backwards.
+  const knee = (phase: number) => wave(clock, (t) => 38 - 30 * Math.cos(TAU * t + phase), 'deg');
+
+  // Negative rotation swings a hanging limb forward (to the right, the way the runner faces).
+  const leg = (thigh: Animated.AnimatedInterpolation<string>, knee: Animated.AnimatedInterpolation<string>, shade: number) => (
+    <Animated.View style={{ position: 'absolute', left: 11, top: 18, width: 4.5, height: 8, borderRadius: 2.2, backgroundColor: figure.skin, opacity: shade, transformOrigin: 'top', transform: [{ rotate: thigh }] }}>
+      <Animated.View style={{ position: 'absolute', left: 0.5, top: 6.5, width: 3.6, height: 8, borderRadius: 1.8, backgroundColor: figure.skin, transformOrigin: 'top', transform: [{ rotate: knee }] }}>
+        <View style={{ position: 'absolute', left: -0.5, top: 6.5, width: 6.5, height: 3, borderRadius: 1.5, backgroundColor: figure.shoe, borderBottomWidth: 1, borderBottomColor: figure.sole }} />
+      </Animated.View>
+    </Animated.View>
+  );
+  const arm = (shoulder: Animated.AnimatedInterpolation<string>, shade: number) => (
+    <Animated.View style={{ position: 'absolute', left: 12, top: 9, width: 3.4, height: 6, borderRadius: 1.7, backgroundColor: figure.shirt, opacity: shade, transformOrigin: 'top', transform: [{ rotate: shoulder }] }}>
+      <View style={{ position: 'absolute', left: 0.3, top: 4.6, width: 2.8, height: 5.5, borderRadius: 1.4, backgroundColor: figure.skin, transformOrigin: 'top', transform: [{ rotate: '-80deg' }] }} />
+    </Animated.View>
+  );
   return (
-    <Svg width={30} height={20} viewBox="0 0 32 20">
-      <Rect x={1} y={1} width={30} height={14} rx={3} fill={brand.board} stroke={outline} strokeWidth={1.5} />
-      <Rect x={4} y={4} width={18} height={5} rx={1} fill={brand.led} />
-      <Circle cx={8} cy={16} r={3} fill={brand.route} />
-      <Circle cx={24} cy={16} r={3} fill={brand.route} />
-    </Svg>
+    <Animated.View style={{ width: 28, height: 34, transform: [{ translateY: bob }] }}>
+      {/* far side first (a shade darker), near side last */}
+      {arm(swing(42, Math.PI), 0.75)}
+      {leg(swing(38, 0, -8), knee(0), 0.8)}
+      {/* shorts and shirt, leaning into the run */}
+      <View style={{ position: 'absolute', left: 10, top: 15.5, width: 7.5, height: 5.5, borderRadius: 2, backgroundColor: figure.shorts, transform: [{ rotate: '8deg' }] }} />
+      <View style={{ position: 'absolute', left: 10.5, top: 7.5, width: 7.5, height: 10.5, borderRadius: 3, backgroundColor: figure.shirt, transform: [{ rotate: '12deg' }] }} />
+      {/* head: face, hair over the top and back, an ear */}
+      <View style={{ position: 'absolute', left: 12, top: 0, width: 7, height: 8, borderRadius: 3.5, backgroundColor: figure.skin, overflow: 'hidden' }}>
+        <View style={{ position: 'absolute', left: -1, top: -1, width: 8, height: 4, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: figure.hair }} />
+        <View style={{ position: 'absolute', left: -1, top: 1, width: 3, height: 5, backgroundColor: figure.hair }} />
+      </View>
+      {leg(swing(38, Math.PI, -8), knee(Math.PI), 1)}
+      {arm(swing(42), 1)}
+    </Animated.View>
   );
 }
 
 /**
- * A course drawn as a bus route. State is carried by line form, not colour alone:
+ * A course drawn as a route. State is carried by line form, not colour alone:
  * solid line + filled stop = done, black ring = current, dashed line + hollow stop = upcoming.
- * The bus token glides to the current stop when it changes.
+ * The runner glides to the current stop when it changes.
  */
 export function RouteLine({ stops }: { stops: RouteStopData[] }) {
   const c = useColors();
@@ -578,10 +738,10 @@ export function RouteLine({ stops }: { stops: RouteStopData[] }) {
     if (target === undefined) return;
     if (!placed.current || reduced) {
       placed.current = true;
-      y.setValue(target + MARK_TOP + 1);
+      y.setValue(target + MARK_TOP - 7);
       return;
     }
-    Animated.timing(y, { toValue: target + MARK_TOP + 1, duration: 550, easing: Easing.out(Easing.exp), useNativeDriver: true }).start();
+    Animated.timing(y, { toValue: target + MARK_TOP - 7, duration: 550, easing: Easing.out(Easing.exp), useNativeDriver: true }).start();
   }, [target, reduced, y]);
 
   return (
@@ -612,8 +772,8 @@ export function RouteLine({ stops }: { stops: RouteStopData[] }) {
         );
       })}
       {target !== undefined ? (
-        <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, transform: [{ translateY: y }] }}>
-          <Bus outline={c.muted} />
+        <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 4, top: 0, transform: [{ translateY: y }] }}>
+          <Runner />
         </Animated.View>
       ) : null}
     </View>

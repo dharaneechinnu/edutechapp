@@ -198,7 +198,7 @@ A white-and-green transit palette with one black lit panel, plus five fare-ticke
 ### Secondary
 - **Board Black** (board-black): the LED destination board, the bus body, code panels in exercises (fill-in and MCQ code), and the streak tile on Result. The one dark object on a light screen.
 - **Board Line** (board-line): the board's bottom rule and the frame around the route-number cell.
-- **LED Amber** (led-amber): the board's route number and destination title, the bus window, the streak flame, the dot in the logo mark. Never under body text on a light ground.
+- **LED Amber** (led-amber): the board's route number and destination title, the bus window, the dot in the logo mark. (The live streak flame on Home uses its own fire colours: red edge, orange body, yellow core.) Never under body text on a light ground.
 - **LED Dim** (led-dim): the "Next stop" label on the board.
 
 ### Tertiary (fare tickets)
@@ -298,7 +298,7 @@ Stat tiles on Course "About" and Result are borderline cards: 14px radius, 1px l
 Full-width board-black panel, 14/20/16px padding, 1px board-line rules top and bottom. Top row: route number in Doto amber inside a 2px framed cell (min 88px wide), then the "Next stop" label in led-dim. Below it, the destination title in 22px extra-bold amber, two lines max. Optional meta line below in a cool grey. It is announced as a header ("Next stop: ..."). When the destination changes the lettering blinks twice (four 90ms steps), skipped under Reduce Motion.
 
 ### Route Line (signature)
-A course drawn as a bus route. Three lanes left to right: the bus token, the 4px line with 22px stop marks, then title and label meta. Done: solid green line in and out, filled green stop with a white check. Current: 4px ink ring on the page ground. Upcoming: dashed (6/6) stop-upcoming line, 3px hollow ring. Locked: same as upcoming with a 9px lock in the ring; tapping it raises a "blocked" toast. Rows are 64px minimum, rounded 10px, surface-2 when pressed, and expose title, meta and state to screen readers. The bus token (board-black body, amber window, green wheels) glides to the current stop over 550ms exponential ease-out, and is set in place instantly under Reduce Motion.
+A course drawn as a bus route. Three lanes left to right: the runner, the 4px line with 22px stop marks, then title and label meta. Done: solid green line in and out, filled green stop with a white check. Current: 4px ink ring on the page ground. Upcoming: dashed (6/6) stop-upcoming line, 3px hollow ring. Locked: same as upcoming with a 9px lock in the ring; tapping it raises a "blocked" toast. Rows are 64px minimum, rounded 10px, surface-2 when pressed, and expose title, meta and state to screen readers. A small runner (the learner: route-green shirt, amber shoes) stands at the current stop and runs in place, limbs swinging on a steady sine-wave clock so the motion never stops dead; it glides to a new current stop over 550ms exponential ease-out. Under Reduce Motion it holds one pose and is set in place instantly.
 
 ### Ticket Strip
 Today's goal as a fare ticket: 14px radius, 1px line frame. A 92px stub in the course's ticket fill holds "Today", the minute goal and "min goal" in white; a dashed perforation separates it from the body, where each task is a 48px punch row with a 20px ring that fills green when done. A label line counts "N of M punched".
@@ -318,7 +318,7 @@ Answer options are 58px, 16px-radius blocks with a 2px border: line at rest, gre
 - **Do** keep every white-text fill at 4.5:1 or better in both themes.
 - **Do** give every tappable thing at least 44pt (buttons 52pt, list and stop rows 64pt, punch rows 48pt), using hitSlop for inline text actions.
 - **Do** use Feather line icons or drawn SVG marks (flame, bus, logo) for every icon.
-- **Do** honour Reduce Motion: skip the board blink, place the bus instantly, shorten fades and drop their travel.
+- **Do** honour Reduce Motion: skip the board blink, place the runner instantly and hold it still, keep the streak flame still, shorten fades and drop their travel.
 - **Do** keep Tamil line heights at about 1.4x or more and let text wrap rather than truncate titles to one line on the board.
 
 ### Don't:

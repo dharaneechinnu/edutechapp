@@ -249,7 +249,8 @@ export type Activity = {
 /** {language: {key: value}} */
 export type LangText = Record<string, Record<string, string>>
 
-export type CustomData = { bundle: number | null; text: LangText; payload: Record<string, unknown>; bundle_info?: CustomBundle }
+/** `game`: also listed in the app's Games tab (it stays a normal activity in its course). */
+export type CustomData = { bundle: number | null; text: LangText; payload: Record<string, unknown>; game?: boolean; bundle_info?: CustomBundle }
 
 export type BundleManifest = {
   id: string

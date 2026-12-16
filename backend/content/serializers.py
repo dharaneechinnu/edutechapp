@@ -268,6 +268,8 @@ class ExerciseSerializer(serializers.ModelSerializer):
             "bundle_text": b.text,
             "text": c.text,
             "payload": c.payload,
+            # Listed in the Games tab too (still a normal activity in its course).
+            "game": c.is_game,
         }
 
     def get_bundle_url(self, e):

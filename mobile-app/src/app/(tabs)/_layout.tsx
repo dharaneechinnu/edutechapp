@@ -10,18 +10,22 @@ import { useApp } from '@/store/AppStore';
 import { useContent } from '@/store/ContentStore';
 import { brand, dark, font } from '@/theme/tokens';
 
+// Profile and settings open from the top bar's avatar (and the desktop sidebar), so they are not a tab.
 const TABS: { name: string; label: string; icon: IconName }[] = [
   { name: 'home', label: 'Route', icon: 'navigation' },
   { name: 'courses', label: 'Courses', icon: 'book-open' },
   { name: 'reels', label: 'Reels', icon: 'film' },
-  { name: 'settings', label: 'Me', icon: 'user' },
+  { name: 'games', label: 'Games', icon: 'target' },
 ];
 
-type BarProps = { state: { index: number; routes: { name: string; key: string }[] }; navigation: { navigate: (name: string) => void } };
+// Expo Router 58 doesn't always hand custom tab bars a `navigation` object, so taps use the router instead.
+type BarProps = { state: { index: number; routes: { name: string; key: string }[] } };
 
-function TabBar({ state, navigation }: BarProps) {
+function TabBar({ state }: BarProps) {
   const { colors } = useApp();
-  const { exercises } = useContent();
+  const { exercises, flag } = useContent();
+  // Games takes the place the Me tab had. Staff can hide it with the `games` flag in the CMS.
+  const gamesOn = flag('games', true);
   const practice = exercises.find((e) => e.status !== 'Done') ?? exercises[0];
   const insets = useSafeAreaInsets();
   const current = state.routes[state.index]?.name;
@@ -34,7 +38,7 @@ function TabBar({ state, navigation }: BarProps) {
     return (
       <Pressable
         key={t.name}
-        onPress={() => navigation.navigate(t.name)}
+        onPress={() => router.navigate(`/${t.name}`)}
         accessibilityRole="tab"
         accessibilityState={{ selected: active }}
         accessibilityLabel={t.label}
@@ -69,16 +73,18 @@ function TabBar({ state, navigation }: BarProps) {
         )}
       </Pressable>
       {item(TABS[2])}
-      {item(TABS[3])}
+      {gamesOn ? item(TABS[3]) : null}
     </View>
   );
 }
 
 export default function TabsLayout() {
+  const { flag } = useContent();
+  const gamesOn = flag('games', true);
   return (
     <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...(props as unknown as BarProps)} />}>
       {TABS.map((t) => (
-        <Tabs.Screen key={t.name} name={t.name} options={{ title: t.label }} />
+        <Tabs.Screen key={t.name} name={t.name} options={{ title: t.label, ...(t.name === 'games' && !gamesOn ? { href: null } : null) }} />
       ))}
       {/* Old /library links redirect to Courses; the screen is not a tab of its own. */}
       <Tabs.Screen name="library" options={{ href: null }} />
