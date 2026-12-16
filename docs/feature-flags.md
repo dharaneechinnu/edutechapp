@@ -13,6 +13,7 @@ Turn parts of the app on or off for everyone, or for some learners, without ship
 | `notes` | The standalone **Notes** list under Courses, the "Read" step on Home and notes in Search. Notes that are lessons inside a course always open | **Off** |
 | `games` | The **Games** tab in the bottom bar (where **Me** used to be; profile and settings now open from the avatar in the top bar). It lists every custom bundle activity whose **Show in Games** switch is on (the default) | On, everyone |
 | `connected_learning` | **Next steps** suggestions after reels, lessons, quizzes and finished courses, from links staff add in the CMS ([connected learning](connected-learning.md)). The app shows them in sample mode | **Off** on servers until links are added |
+| `learning_paths` | **Learning paths** on Home and the path screen, for paths staff assign in the CMS ([learning paths](learning-paths.md)). The app shows a sample path in sample mode | **Off** on servers until paths are assigned |
 | `new_practice_ui` | A trial practice layout (not used by the app yet) | Off, 20% rollout |
 
 `python manage.py seed_demo` creates these.
