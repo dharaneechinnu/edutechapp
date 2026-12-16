@@ -57,6 +57,31 @@ class CustomActivity(models.Model):
     # Every custom activity is also listed in the app's Games tab unless staff switch this off. It stays a normal
     # activity either way (it can sit in a course's sections).
     is_game = models.BooleanField(default=True, help_text="Also show it in the app's Games tab")
+    # A ranked list of best scores in the app, when the bundle's scoring allows one (scoring.py). Staff can switch
+    # it off for a game where ranking students would not help.
+    leaderboard = models.BooleanField(default=True, help_text="Show a leaderboard of best scores in the app")
 
     def __str__(self):
         return f"{self.exercise.slug} → {self.bundle.manifest_id}"
+
+
+class GameScore(models.Model):
+    """A student's best score in one game, kept up to date as they play (only finished plays count).
+
+    One row per student and game, so a leaderboard is a single ordered query. The score is what the game reported:
+    it runs on the phone and can't be checked here, so boards are for fun and never affect marks.
+    """
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="game_scores", on_delete=models.CASCADE)
+    exercise = models.ForeignKey("content.Activity", related_name="game_scores", on_delete=models.CASCADE)
+    best = models.PositiveIntegerField()
+    plays = models.PositiveIntegerField(default=1)
+    best_at = models.DateTimeField(help_text="When the best was set: of two equal scores, the earlier one ranks first")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "exercise"], name="one_game_score_per_student")]
+        indexes = [models.Index(fields=["exercise", "best"])]
+
+    def __str__(self):
+        return f"{self.user_id} · {self.exercise_id}: {self.best}"
+

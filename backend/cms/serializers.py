@@ -573,7 +573,7 @@ class ActivityCms(WhoChanged, TranslatedCms, serializers.ModelSerializer):
         else:
             from bundles.custom import info
 
-            data["custom"] = {"bundle": c.bundle_id, "text": c.text, "payload": c.payload, "game": c.is_game, "bundle_info": info(c.bundle, self.context.get("request"), full=True)}
+            data["custom"] = {"bundle": c.bundle_id, "text": c.text, "payload": c.payload, "game": c.is_game, "leaderboard": c.leaderboard, "bundle_info": info(c.bundle, self.context.get("request"), full=True)}
         return data
 
     def get_sections(self, a):
@@ -618,6 +618,11 @@ class ActivityCms(WhoChanged, TranslatedCms, serializers.ModelSerializer):
             if not isinstance(value["game"], bool):
                 raise serializers.ValidationError("`game` must be true or false.")
             out["is_game"] = value["game"]
+        # "Leaderboard" for this game, the same way.
+        if "leaderboard" in value:
+            if not isinstance(value["leaderboard"], bool):
+                raise serializers.ValidationError("`leaderboard` must be true or false.")
+            out["leaderboard"] = value["leaderboard"]
         return out
 
     def validate(self, data):

@@ -41,6 +41,8 @@ class User(AbstractBaseUser, PermissionsMixin):
     reminder = models.CharField(max_length=10, default="evening")
     language = models.CharField(max_length=10, default="en", help_text="Language code, e.g. en or ta")
     is_demo = models.BooleanField(default=False, help_text="Created by a demo account login")
+    # Students choose whether their first name shows on game leaderboards (they always see their own best).
+    on_leaderboards = models.BooleanField(default=True, help_text="Show my name on game leaderboards")
     # Staff only. Empty = learner. Super admin is set from Django admin / createsuperuser.
     role = models.CharField(max_length=20, choices=ROLES, blank=True, db_index=True)
     access = models.JSONField(default=dict, blank=True, help_text="Staff only: per-area changes to the role's access, e.g. {\"learners\": \"view\"}")
