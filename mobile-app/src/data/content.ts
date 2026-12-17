@@ -647,6 +647,35 @@ export const links: ContentLink[] = [
 ];
 
 /** What an item is about, from the CMS ("Subject and tags"), keyed "kind:id" like links. */
+/**
+ * Rank badges, earned by reaching a place in the all-games ranking. The server decides who has earned which (and keeps
+ * them for good); the app only needs their names and the place each one is for.
+ */
+export const RANK_BADGES = [
+  { key: 'top20', label: 'Top 20', at: 20, icon: 'trending-up', color: '#B4693A' },
+  { key: 'top10', label: 'Top 10', at: 10, icon: 'award', color: '#7C8A99' },
+  { key: 'top5', label: 'Top 5', at: 5, icon: 'star', color: '#C99700' },
+  { key: 'podium', label: 'Podium', at: 3, icon: 'award', color: '#E07B00' },
+  { key: 'champion', label: 'Champion', at: 1, icon: 'flag', color: '#0F7A4A' },
+] as const;
+
+/** "Badge earned: Top 10!" for the badges the server has just awarded (the newest, hardest one first). */
+export function badgeToast(keys: string[] | undefined, toast: (text: string) => void) {
+  const b = [...RANK_BADGES].reverse().find((x) => keys?.includes(x.key));
+  if (b) toast(`Badge earned: ${b.label}!`);
+}
+
+/**
+ * How high up the mountain a place is, 0 (the foot) to 1 (the summit, rank 1). With more than 20 players the upper
+ * half is the top 20, one step per place, and the lower half is everyone below; with fewer, the whole slope is shared.
+ */
+export function climbHeight(rank: number, players: number): number {
+  if (players <= 1) return 1;
+  if (players <= 20) return Math.max(0.06, (players - rank) / (players - 1));
+  if (rank <= 20) return 0.5 + (0.5 * (20 - rank)) / 19;
+  return Math.max(0.06, (0.5 * (players - rank)) / (players - 20));
+}
+
 export type ItemMeta = { subject: string | null; topic: string | null; subtopic: string | null; tags: string[]; difficulty: 'intro' | 'core' | 'stretch' | null; minutes: number | null; description: string | null };
 
 /** Sample metadata, so search and suggestions can use topics without a server. */

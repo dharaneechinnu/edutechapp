@@ -16,8 +16,11 @@ export type Profile = {
   on_leaderboards?: boolean;
 };
 
-/** What the server says after a finished game: my best and where it ranks. */
-export type GameResult = { score: number; best: number; previous: number | null; new_best: boolean; rank: number; players: number };
+/** My place by total score across all games, against everyone who shows (the top bar chip). */
+export type GameRank = { rank: number; players: number; points: number; games: number; badges?: string[]; new_badges?: string[] };
+
+/** What the server says after a finished game: my best, where it ranks, and my new overall place. */
+export type GameResult = { score: number; best: number; previous: number | null; new_best: boolean; rank: number; players: number; overall?: GameRank | null };
 
 export type GameBoard = {
   game: { id: string; title: string };
@@ -34,7 +37,7 @@ export type Bootstrap = {
   reels: Reel[];
   exercises: ExerciseSet[];
   notifications: Notif[];
-  me: (Profile & { saved: string[]; liked: string[]; notesRead: string[]; paths?: LearningPath[]; weakTopics?: WeakTopic[]; gameScores?: Record<string, number> }) | null;
+  me: (Profile & { saved: string[]; liked: string[]; notesRead: string[]; paths?: LearningPath[]; weakTopics?: WeakTopic[]; gameScores?: Record<string, number>; gameRank?: GameRank | null }) | null;
   lang: string;
   languages: AppLanguage[];
   flags: Record<string, boolean>;

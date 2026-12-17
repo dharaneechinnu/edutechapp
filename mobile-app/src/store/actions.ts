@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { isAuthed, refreshToken, setTokens } from '@/api/client';
 import { api } from '@/api/endpoints';
+import { badgeToast } from '@/data/content';
 import { settle } from '@/lib/settle';
 import { useMessages } from '@/messages/MessageHost';
 import { useApp } from './AppStore';
@@ -81,7 +82,8 @@ export function useActions() {
           quiet(api.attemptWeb(setId, score, total, seconds, game ? { points: game.points, status: game.status } : {}), (r) => {
             setXp(r);
             const g = r.game;
-            if (g) update((s) => ({ gameBest: { ...s.gameBest, [setId]: g.best }, lastResult: s.lastResult?.setId === setId ? { ...s.lastResult, game: g } : s.lastResult }));
+            if (g?.overall) badgeToast(g.overall.new_badges, toast);
+            if (g) update((s) => ({ gameBest: { ...s.gameBest, [setId]: g.best }, ...(g.overall ? { gameRank: g.overall } : {}), lastResult: s.lastResult?.setId === setId ? { ...s.lastResult, game: g } : s.lastResult }));
           });
         }
         fire('practice_done', setId);
@@ -136,7 +138,7 @@ export function useActions() {
       async logOut() {
         const refresh = refreshToken();
         if (isAuthed() && refresh) await api.logout(refresh).catch(() => {});
-        if (isAuthed()) update({ saved: {}, liked: {}, notesRead: {}, notifRead: {}, xp: 0, streak: null, name: '', stage: null, interests: [] });
+        if (isAuthed()) update({ saved: {}, liked: {}, notesRead: {}, notifRead: {}, xp: 0, streak: null, name: '', stage: null, interests: [], gameBest: {}, gameRank: null });
         await setTokens(null);
         signOut();
       },
