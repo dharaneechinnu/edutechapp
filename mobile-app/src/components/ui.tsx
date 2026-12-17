@@ -525,7 +525,8 @@ function RankChip({ rank, players }: { rank: number; players: number }) {
   );
 }
 
-export function TopBar({ title, logo = false, profile = true, children }: { title?: string; logo?: boolean; profile?: boolean; children?: React.ReactNode }) {
+/** `rank`: show the student's game rank chip (the Games tab only; Home keeps the streak instead). */
+export function TopBar({ title, logo = false, profile = true, rank = false, children }: { title?: string; logo?: boolean; profile?: boolean; rank?: boolean; children?: React.ReactNode }) {
   const { isDark, state } = useApp();
   const { wide } = useLayout();
   const insets = useSafeAreaInsets();
@@ -546,7 +547,7 @@ export function TopBar({ title, logo = false, profile = true, children }: { titl
           <Txt variant="h3" color="#FFFFFF" style={{ flex: 1, fontFamily: font.display }} accessibilityRole="header" numberOfLines={1}>{title}</Txt>
         )}
         {children}
-        {state.gameRank ? <RankChip rank={state.gameRank.rank} players={state.gameRank.players} /> : null}
+        {rank && state.gameRank ? <RankChip rank={state.gameRank.rank} players={state.gameRank.players} /> : null}
         {profile && !wide ? (
           <Pressable
             onPress={() => router.push('/settings')}
