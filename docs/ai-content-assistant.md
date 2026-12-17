@@ -49,6 +49,12 @@ When the assistant can't help, it says so and nothing changes. For example, when
 - **Content admins and up** also get:
   - `propose_metadata`, `propose_links`, `propose_path` and `flag_duplicate`, which each create a pending suggestion;
   - `accept_suggestion` and `reject_suggestion`.
+- **Build tools** (content admins and up) make content as **drafts**: `video_create_draft`, `video_set_media`, `quiz_create_draft`, `quiz_add_questions`, `section_create`, `section_attach_activity`, `section_set_unlock_rule`, `course_create_draft`, `course_update`, `course_reorder_sections`. Read helpers: `video_check_media`, `quiz_lint`, `course_get_tree`. Rules for all of them:
+  - New items are always drafts (`is_published` stays off, whatever is sent).
+  - A tool changes only an item that is still a draft. A section is off limits once a published course holds it. For a published item, propose a change or edit it in the CMS.
+  - Every write previews first: `dry_run` is on unless the call sends `dry_run: false`. The preview includes the [form coach](form-coach.md) advice.
+  - Saves go through the same checks as the CMS forms, record the staff member as the creator, and are limited to 30 a minute each.
+  - Cover pictures and bundle files are uploaded in the CMS; a tool never takes a file path.
 - No tool publishes or deletes anything. Publishing stays a person's action in the CMS.
 - Each staff member can make up to 120 calls a minute. The endpoint is off while the flag is off.
 
