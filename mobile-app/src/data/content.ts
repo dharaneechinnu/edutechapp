@@ -659,12 +659,6 @@ export const RANK_BADGES = [
   { key: 'champion', label: 'Champion', at: 1, icon: 'flag', color: '#0F7A4A' },
 ] as const;
 
-/** "Badge earned: Top 10!" for the badges the server has just awarded (the newest, hardest one first). */
-export function badgeToast(keys: string[] | undefined, toast: (text: string) => void) {
-  const b = [...RANK_BADGES].reverse().find((x) => keys?.includes(x.key));
-  if (b) toast(`Badge earned: ${b.label}!`);
-}
-
 /**
  * How high up the mountain a place is, 0 (the foot) to 1 (the summit, rank 1). With more than 20 players the upper
  * half is the top 20, one step per place, and the lower half is everyone below; with fewer, the whole slope is shared.

@@ -4,6 +4,7 @@ import { router } from '@/lib/router';
 import { hasApi, isAuthed, loadSession, session, setRequestLanguage } from '@/api/client';
 import { api, type AppLanguage, type Bootstrap, type InAppMessage } from '@/api/endpoints';
 import * as sample from '@/data/content';
+import { celebrateBadges } from '@/store/celebrate';
 import type { ContentLink, ItemMeta, LearningPath, WeakTopic, Course, ExerciseSet, Note, Notif, Reel, Video } from '@/data/content';
 import { images, type AppImage } from '@/data/images';
 import { useFlags } from '@/flags/FlagsStore';
@@ -103,7 +104,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
       pathsRef.current = next;
       setPaths(next);
       setWeakTopics(me?.weakTopics ?? []);
-      sample.badgeToast(me?.gameRank?.new_badges, toast);
+      celebrateBadges(me?.gameRank?.new_badges);
       if (langs?.length) setLanguages(langs);
       setSource('live');
       AsyncStorage.setItem(CACHE_KEY, JSON.stringify({ ...rest, languages: langs, messages: msgs ?? [], paths: next, weakTopics: me?.weakTopics ?? [] })).catch(() => {});
