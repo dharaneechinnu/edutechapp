@@ -104,8 +104,8 @@ export async function api<T = unknown>(path: string, opts: { method?: string; bo
     auth.set(null)
     onSignedOut.current()
   }
-  // A save or delete anywhere in the CMS: views that summarise content (the quality report) reload.
-  const changed = method !== 'GET' && path.startsWith('/cms/') && !path.startsWith('/cms/auth/')
+  // A save or delete anywhere in the CMS: views that summarise content (the quality report) reload. The form coach only reads.
+  const changed = method !== 'GET' && path.startsWith('/cms/') && !path.startsWith('/cms/auth/') && !path.startsWith('/cms/coach/')
   if (res.status === 204) {
     if (changed) window.dispatchEvent(new Event(CONTENT_CHANGED))
     return undefined as T
@@ -573,3 +573,9 @@ export type ConnectedInsights = {
   paths: { id: number; title: string; learners: number; started: number; completed: number; sampled: boolean }[]
   topics: { topic: string; misses: number; learners: number }[]
 }
+
+export type CoachGroup = 'must' | 'should' | 'noise' | 'connect'
+export type CoachFinding = { check: string; group: CoachGroup; field: string; message: string }
+/** Advice on a form before it is saved. `enabled` false = the `form_coach` flag is off. */
+export type CoachResult = ({ enabled: true; score: number } & Record<CoachGroup, CoachFinding[]>) | { enabled: false }
+export type CoachForm = 'course' | 'section' | 'video' | 'notes' | 'quiz' | 'game' | 'reel' | 'notification'

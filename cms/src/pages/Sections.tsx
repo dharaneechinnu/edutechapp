@@ -11,6 +11,7 @@ import { useData } from '../hooks/useData'
 import { useDirtyState } from '../hooks/useDirty'
 import { useUrlState } from '../hooks/useUrlState'
 import { useQuality, type Quality } from '../hooks/useQuality'
+import { FormCoach } from '../components/FormCoach'
 import { NeedsAttention, QualityChip } from '../components/Quality'
 import { copyLink, openRow } from '../lib/utils'
 import { useToast } from '../lib/toast'
@@ -188,6 +189,7 @@ function SectionForm({ initial, quality, readOnly, onClose, onSaved }: { initial
       error={err ?? (dirty ? blocker : null)}
       footer={<SaveButtons isNew={isNew} busy={busy} canSave={!busy && !blocker} onSave={save} onDiscard={() => setF(structuredClone(saved))} noun="section" />}
     >
+      <FormCoach form="section" uid={initial.uid} draft={{ title: f.title }} />
       {!isNew && quality ? (
         // The section's own problems, then those of the activities in it.
         <NeedsAttention issues={[...quality.issues('section', initial.id), ...f.items.flatMap((l) => quality.issues('activity', l.activity))]} self={{ kind: 'section', id: initial.id }} />

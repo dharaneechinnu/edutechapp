@@ -42,6 +42,7 @@ When the assistant can't help, it says so and nothing changes. For example, when
   - `get_content`
   - `list_links`
   - `list_taxonomy`
+  - `coach_check_form` and `coach_pending_course` (while the `form_coach` flag is on; see [form coach](form-coach.md))
   - `field_schema` (what a course, section, video, notes, quiz, game, reel or notification form accepts: required fields, lengths, choices)
   - `quality_report`
   - `list_suggestions`

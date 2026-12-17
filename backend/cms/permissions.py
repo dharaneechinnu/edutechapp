@@ -17,7 +17,8 @@ class CmsArea(BasePermission):
             return False
         if getattr(view, "any_staff", False):  # own account: who am I, change my password
             return True
-        write = request.method not in SAFE_METHODS
+        # A view that only reads but takes its input in a POST body (the form coach) says so, so a viewer can use it.
+        write = request.method not in SAFE_METHODS and not getattr(view, "post_is_read", False)
         area = getattr(view, "cms_area", "content")
         if not write:
             area = getattr(view, "cms_read_area", area)  # e.g. content roles may read the language list
