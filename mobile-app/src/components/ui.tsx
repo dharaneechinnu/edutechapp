@@ -25,6 +25,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
+import { climbHeight, RANK_BADGES } from '@/data/content';
 import { LiveFlame as LiveFire } from './LiveFire';
 import { images } from '@/data/images';
 import { useT } from '@/i18n/strings';
@@ -430,6 +431,100 @@ export const onBarBg = 'rgba(0,0,0,0.22)';
  * The route-green app bar. Pass `logo` to show the brand mark instead of a text title.
  * The learner's avatar sits at the right end and opens profile and settings; on wide screens the sidebar has it instead.
  */
+/** The fixed rope up the slope: from near the foot to the summit anchor. */
+const ROPE = { from: { x: 6.5, y: 31.5 }, to: { x: 20.5, y: 17.2 } };
+// The slope runs from the lower left to the peak at (21, 17). His feet start at `start` and end `climb` further on,
+// still on the slope. He is drawn 0.44 size so his head stays inside the pill even at the summit.
+const MOUNTAIN = { w: 46, h: 40, start: { x: 5, y: 34.5 }, climb: { x: 13.5, y: 14.8 }, man: { w: 12, h: 15, scale: 0.44 } };
+/** Set once the opening climb has played, so switching tabs doesn't make him start over each time. */
+let climbShown = false;
+
+/**
+ * "Where I stand": the student's place by total score across all games, shown as the adult man on a mountain. The
+ * better the place, the higher he is on the slope, and rank #1 puts him at the summit under a flag. The first time
+ * the bar appears in a session he walks up from the foot of the mountain to his place. When the place improves he
+ * climbs on to the new spot at a brisk pace and the number pops; a place that drops just moves him back down, with
+ * nothing sad about it. Where he stops he keeps a slow hiking step. Under Reduce Motion he stands still and moves
+ * without animation. Tapping opens My rank, with the badges.
+ */
+function RankChip({ rank, players }: { rank: number; players: number }) {
+  const { state } = useApp();
+  const reduced = useReducedMotion();
+  // 0 at the foot of the mountain, 1 at the summit; rank 1 is the summit (data/content.ts).
+  const height = climbHeight(rank, players);
+  const earned = state.gameRank?.badges ?? [];
+  const [seen, setSeen] = useState(rank);
+  // Counts up on every improvement, so the brisk pace restarts if the place improves again while he climbs.
+  const [burst, setBurst] = useState(0);
+  const pop = useState(() => new Animated.Value(1))[0];
+  // The first time: he starts at the foot and walks up. After that he is already where he belongs.
+  const [arriving, setArriving] = useState(!climbShown && !reduced);
+  const climb = useState(() => new Animated.Value(climbShown ? height : 0))[0];
+  // Derived during render, the way React wants it: a better place is a lower number.
+  if (seen !== rank) {
+    setSeen(rank);
+    if (rank < seen) setBurst((b) => b + 1);
+  }
+  useEffect(() => {
+    if (reduced) {
+      climb.setValue(height);
+      return;
+    }
+    climbShown = true;
+    const move = Animated.timing(climb, { toValue: height, duration: 2600, easing: Easing.inOut(Easing.cubic), useNativeDriver: true });
+    move.start(() => setArriving(false));
+    return () => move.stop();
+  }, [height, reduced, climb]);
+  useEffect(() => {
+    if (!burst) return;
+    const done = setTimeout(() => setBurst(0), 1700);
+    if (!reduced) {
+      Animated.sequence([
+        Animated.timing(pop, { toValue: 1.35, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.spring(pop, { toValue: 1, friction: 4, useNativeDriver: true }),
+      ]).start();
+    }
+    return () => clearTimeout(done);
+  }, [burst, reduced, pop]);
+  const x = climb.interpolate({ inputRange: [0, 1], outputRange: [0, MOUNTAIN.climb.x] });
+  const y = climb.interpolate({ inputRange: [0, 1], outputRange: [0, -MOUNTAIN.climb.y] });
+
+  return (
+    <Pressable
+      onPress={() => router.push('/rank')}
+      accessibilityRole="button"
+      accessibilityLabel={`Game rank ${rank} of ${players} players. Opens your rank and badges`}
+      hitSlop={4}
+      style={({ pressed }) => ({ height: 40, paddingLeft: 6, paddingRight: 12, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.16)', opacity: pressed ? 0.8 : 1 })}
+    >
+      <View style={{ width: MOUNTAIN.w, height: MOUNTAIN.h }}>
+        <Svg width={MOUNTAIN.w} height={MOUNTAIN.h} viewBox="0 0 46 40">
+          <Path d="M0 40 L21 17 L27 25 L32 20 L46 40 Z" fill="rgba(0,0,0,0.3)" />
+          <Path d="M21 17 L24.2 21.4 L21 20.4 L18.4 21.6 Z" fill="#FFFFFF" />
+          {/* The fixed rope up the slope, anchored at the summit, with a peg at each badge: filled once earned. */}
+          <Line x1={ROPE.from.x} y1={ROPE.from.y} x2={ROPE.to.x} y2={ROPE.to.y} stroke="rgba(255,255,255,0.9)" strokeWidth={1} strokeDasharray="2 1.4" />
+          {RANK_BADGES.map((b) => {
+            const h = climbHeight(b.at, Math.max(players, 21));
+            return <Circle key={b.key} cx={ROPE.from.x + h * (ROPE.to.x - ROPE.from.x)} cy={ROPE.from.y + h * (ROPE.to.y - ROPE.from.y)} r={1.7} fill={earned.includes(b.key) ? brand.orange : 'none'} stroke="#FFFFFF" strokeWidth={0.8} />;
+          })}
+          {rank === 1 ? <Path d="M21 17 L21 8.5 L28 11 L21 13.6" fill="none" stroke={brand.orange} strokeWidth={1.6} strokeLinejoin="round" /> : null}
+        </Svg>
+        {/* His feet stand on the slope: the foot of the climb is the lower left, the summit the peak. */}
+        <Animated.View style={{ position: 'absolute', left: MOUNTAIN.start.x - MOUNTAIN.man.w / 2, top: MOUNTAIN.start.y - MOUNTAIN.man.h, transform: [{ translateX: x }, { translateY: y }] }}>
+          <View style={{ width: MOUNTAIN.man.w, height: MOUNTAIN.man.h }}>
+            <View style={{ width: 28, height: 34, transform: [{ scale: MOUNTAIN.man.scale }], transformOrigin: 'top left' }}>
+              <Runner pace={burst > 0 ? 'fast' : arriving ? 'normal' : 'easy'} />
+            </View>
+          </View>
+        </Animated.View>
+      </View>
+      <Animated.View style={{ transform: [{ scale: pop }] }}>
+        <Txt variant="title" color="#FFFFFF" style={{ fontFamily: font.display }}>#{rank}</Txt>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
 export function TopBar({ title, logo = false, profile = true, children }: { title?: string; logo?: boolean; profile?: boolean; children?: React.ReactNode }) {
   const { isDark, state } = useApp();
   const { wide } = useLayout();
@@ -451,6 +546,7 @@ export function TopBar({ title, logo = false, profile = true, children }: { titl
           <Txt variant="h3" color="#FFFFFF" style={{ flex: 1, fontFamily: font.display }} accessibilityRole="header" numberOfLines={1}>{title}</Txt>
         )}
         {children}
+        {state.gameRank ? <RankChip rank={state.gameRank.rank} players={state.gameRank.players} /> : null}
         {profile && !wide ? (
           <Pressable
             onPress={() => router.push('/settings')}
@@ -613,12 +709,20 @@ function StopMark({ state, c }: { state: RouteStopData['state']; c: ReturnType<t
  * The learner on the route: a runner at the current stop. Legs bend at the knee and swing from the hip, arms pump
  * the other way, and the body bobs on each stride. Faces along the route. Under Reduce Motion it holds one pose.
  */
-function Runner() {
+export type Pace = 'easy' | 'normal' | 'fast';
+const PACE: Record<Pace, { period: number; reach: number }> = {
+  easy: { period: 960, reach: 0.8 }, // a relaxed jog
+  normal: { period: 640, reach: 1 },
+  fast: { period: 380, reach: 1.25 }, // a sprint: quicker strides, bigger swings
+};
+
+export function Runner({ pace = 'normal' }: { pace?: Pace }) {
   const reduced = useReducedMotion();
-  // One stride every 640 ms. Limbs swing like pendulums (a sine wave), so they slow at each end of the swing and
-  // never stop dead.
-  const clock = useLoopClock(640, reduced);
-  const swing = (amp: number, phase = 0, mid = 0) => wave(clock, (t) => mid + amp * Math.sin(TAU * t + phase), 'deg');
+  // One stride every 640 ms by default. Limbs swing like pendulums (a sine wave), so they slow at each end of the
+  // swing and never stop dead.
+  const clock = useLoopClock(PACE[pace].period, reduced);
+  const reach = PACE[pace].reach;
+  const swing = (amp: number, phase = 0, mid = 0) => wave(clock, (t) => mid + reach * amp * Math.sin(TAU * t + phase), 'deg');
   // Two bobs per stride: up as each foot pushes off.
   const bob = wave(clock, (t) => -1.6 * Math.abs(Math.sin(TAU * t)));
   // The knee bends most while the thigh swings forward (its angle falling, i.e. cos < 0) and straightens as the foot

@@ -86,6 +86,24 @@ Rules the server follows:
 - Only a **first name and last initial** show, never phone numbers. Students can hide themselves in **Settings › Privacy › Show me on leaderboards**: they then still see their own rank, but nobody else sees them. Staff accounts never appear.
 - Students reach a board from the chart button on a game in the Games tab, or from **Leaderboard** on the result screen.
 
+### Rank and badges (the mountain)
+
+With `game_leaderboards` on, the top bar on **Home, Courses and Games** (not Reels) shows each student's **overall rank** as a small man climbing a mountain on a rope. Tapping it opens **My rank**.
+
+- **How the rank is worked out:** every game with a leaderboard counts its best score on a 0–100 scale (a points game is points ÷ max, and a "fewest wins" game is how far under the max the student got), and the scales add up. A student who has played more games can climb higher, and the rank compares everyone who shows on leaderboards. Students who hid themselves still see their own place.
+- **The mountain:** the upper half of the slope is the **top 20**, one step per place, and the summit is **#1**, marked with a flag. The lower half is everyone below 20. With 20 players or fewer the whole slope is shared. The first time the bar shows in a session the man walks up from the foot to his place. When the place improves he climbs on at a brisk pace and the number pops. A place that drops just moves him back, with no sad animation. With Reduce Motion he stands still.
+- **Badges:** reaching a place earns a badge, kept for good even if the place changes. Each badge needs enough players behind it, so it means something:
+
+  | Badge | Place | Fewest players |
+  |---|---|---|
+  | Top 20 | 20 or better | 40 |
+  | Top 10 | 10 or better | 20 |
+  | Top 5 | 5 or better | 10 |
+  | Podium | 3 or better | 6 |
+  | Champion | #1 | 2 |
+
+  A pop-up says "Badge earned: Top 10!" once. **My rank** shows the five badges, locked or earned, and how many places away the next one is. The pegs on the rope in the top bar fill in as badges are earned.
+- The ranking is worked out from every student's best scores and kept for up to a minute, so it can lag a little behind other students' games. It has not been load-tested with very large numbers of students.
 ## Change the topic of an activity
 
 Open the activity and go to **Content for this topic → Write with AI**:
