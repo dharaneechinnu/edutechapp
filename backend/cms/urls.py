@@ -39,6 +39,7 @@ urlpatterns = [
     path("options/", views.Options.as_view()),
     path("quality/", views.QualityView.as_view()),
     path("coach/check/", coach_views.CoachCheckView.as_view()),
+    path("nudges/", coach_views.NudgesView.as_view()),
     path("usage/<str:kind>/<int:pk>/", DeleteImpactView.as_view()),
     path("find/<uuid:uid>/", FindView.as_view()),
     path("uploads/", MediaUploadView.as_view()),

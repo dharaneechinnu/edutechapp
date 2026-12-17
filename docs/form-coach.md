@@ -17,6 +17,18 @@ A **Before you save** box at the top of the editor. It updates a moment after yo
 
 Each finding costs points: to fix 25, to improve 8, looks odd 4, connect 3. The score is a guide, not a gate.
 
+## Worth doing next (dashboard)
+
+With the same flag on, the Dashboard shows a **Worth doing next** card: suggestions the counts above it don't already say. Each line links to the page that helps.
+
+- Drafts that have waited more than 7 days (and the oldest one's title).
+- A language with published items missing a title in it (one line per language).
+- Published activities that are in no section.
+- Published items with no next step (while **Connected learning** is on).
+- AI suggestions waiting for review.
+
+It is read only and refreshes every minute. API: `GET /api/cms/nudges/` (`cms/nudges.py`).
+
 ## For developers
 
 - Rules: `backend/cms/coach.py` (`CHECKS` is the table; a released key is never renamed). Plain rules, no AI call, a fixed number of queries however long the form is.

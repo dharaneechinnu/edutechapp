@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import type { Dashboard as D } from '../api/client'
 import { ConnectedInsights } from '../components/ConnectedInsights'
 import { LineChart } from '../components/LineChart'
+import { TeamNudges } from '../components/TeamNudges'
 import { Counts, Seg, Spinner } from '../components/ui'
 import { useAttention } from '../hooks/useAttention'
 import { useData } from '../hooks/useData'
@@ -87,6 +88,8 @@ export default function Dashboard() {
           )}
         </section>
       ) : null}
+
+      <TeamNudges />
 
       <div className="grid grid-4">
         {tiles.map(({ label, value, sub, icon: Icon }) => (

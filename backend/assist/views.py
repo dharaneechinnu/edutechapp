@@ -37,7 +37,7 @@ class FlagGate:
 
 
 class SuggestIn(serializers.Serializer):
-    kind = serializers.ChoiceField(choices=[k for k, _ in Suggestion.KINDS])
+    kind = serializers.ChoiceField(choices=list(service.TASKS))  # what the AI can be asked for; "notify" is proposed by MCP clients only
     target = serializers.CharField()
 
 

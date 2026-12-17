@@ -4,10 +4,10 @@ A family is a module here with a `TOOLS` dict of `Tool`s. Add the module to `FAM
 `/mcp/` (writers only see write tools). A name used twice would silently hide one tool, so it fails at import instead.
 """
 
-from . import coach_tools, draft_tools, game_tools, read_tools, schema_tools, suggestion_tools
+from . import coach_tools, draft_tools, game_tools, nudge_tools, read_tools, schema_tools, suggestion_tools
 from .base import Tool, ToolError
 
-FAMILIES = (read_tools, suggestion_tools, schema_tools, coach_tools, draft_tools, game_tools)
+FAMILIES = (read_tools, suggestion_tools, schema_tools, coach_tools, draft_tools, game_tools, nudge_tools)
 
 
 def build(families=FAMILIES) -> dict[str, Tool]:

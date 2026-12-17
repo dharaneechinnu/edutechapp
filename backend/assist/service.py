@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from ai_providers.client import AIUnavailable, chat
 from learning import refs
+from content.models import Notification
 from learning.models import ContentLink, LearningPath, PathStep, Subject, Topic
 from learning.serializers import save_link
 from learning.taxonomy import save_meta
@@ -134,6 +135,8 @@ def propose(kind: str, ref: refs.ContentRef | None, payload, user, source="mcp")
     if ref is not None and find_row(ref) is None:
         raise schemas.Invalid("That item no longer exists.")
     cleaned = schemas.clean(kind, payload, ref)
+    if kind == "notify" and Suggestion.objects.filter(kind="notify", status="pending", target_kind=ref.kind, target_uid=ref.uid).exists():
+        raise schemas.Invalid("A notification for this item is already waiting for review.")
     return Suggestion.objects.create(kind=kind, target_kind=ref.kind if ref else "", target_uid=ref.uid if ref else None, payload=cleaned, requested_by=user, source=source)
 
 
@@ -205,7 +208,13 @@ def _apply_duplicate(s, target, p, user):
     return {}  # a warning only: nothing is merged or changed
 
 
-APPLY = {"metadata": _apply_metadata, "links": _apply_links, "path": _apply_path, "duplicate": _apply_duplicate}
+def _apply_notify(s, target, p, user):
+    # Never published here: a person turns it on in Notifications when it should reach learners.
+    n = Notification.objects.create(title=p["title"], sub=p["sub"], icon=p["icon"], link=p["link"], is_published=False)
+    return {"notification": n.pk}
+
+
+APPLY = {"metadata": _apply_metadata, "links": _apply_links, "path": _apply_path, "duplicate": _apply_duplicate, "notify": _apply_notify}
 
 
 def suggestion_out(s: Suggestion) -> dict:

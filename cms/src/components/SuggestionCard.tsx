@@ -15,6 +15,13 @@ function rowsOf(s: SuggestionRow): Row[] {
     const labels: Record<string, string> = { description: 'Description', subject: 'Subject', topic: 'Topic', subtopic: 'Subtopic', tags: 'Tags', objectives: 'Objectives', difficulty: 'Difficulty', minutes: 'Minutes' }
     return Object.keys(labels).filter((k) => p[k] !== undefined).map((k) => ({ key: k, label: labels[k], value: Array.isArray(p[k]) ? (p[k] as string[]).join(', ') : String(p[k]) }))
   }
+  if (s.kind === 'notify') {
+    return [
+      { key: 'title', label: 'Title', value: String(p.title ?? '') },
+      ...(p.sub ? [{ key: 'sub', label: 'Line under it', value: String(p.sub) }] : []),
+      { key: 'link', label: 'Opens', value: String(p.link ?? '') },
+    ]
+  }
   const list = (p[LIST_KEY[s.kind]] as Record<string, unknown>[]) ?? []
   return list.map((x, i) => ({
     key: String(i),
@@ -40,14 +47,16 @@ export function SuggestionCard({ s, readOnly, onDone }: { s: SuggestionRow; read
   const [keep, setKeep] = useState(() => new Set(rows.map((r) => r.key)))
   const [busy, setBusy] = useState(false)
   const all = keep.size === rows.length
-  const title = s.kind === 'path' ? String(s.payload.title ?? 'Learning path') : null
+  const title = s.kind === 'path' ? String(s.payload.title ?? 'Learning path') : s.kind === 'notify' ? 'Learner notification' : null
+  // A notification is accepted or rejected whole: its title, line and link belong together.
+  const whole = s.kind === 'duplicate' || s.kind === 'notify'
 
   const decide = async (action: 'accept' | 'reject') => {
     setBusy(true)
     try {
       const body = action === 'accept' && !all ? { payload: edited(s, keep) } : {}
       const out = await api<SuggestionRow>(`/cms/assist/suggestions/${s.id}/${action}/`, { method: 'POST', body })
-      toast(action === 'reject' ? 'Suggestion rejected' : s.kind === 'path' ? 'Saved as a draft path' : s.kind === 'duplicate' ? 'Noted' : 'Added')
+      toast(action === 'reject' ? 'Suggestion rejected' : s.kind === 'path' ? 'Saved as a draft path' : s.kind === 'notify' ? 'Saved as an unpublished notification' : s.kind === 'duplicate' ? 'Noted' : 'Added')
       onDone(out)
     } catch (e) {
       toast((e as Error).message, 'err')
@@ -68,7 +77,7 @@ export function SuggestionCard({ s, readOnly, onDone }: { s: SuggestionRow; read
       <div className="stack" style={{ gap: 4 }}>
         {rows.map((r) => (
           <label key={r.key} className="row small" style={{ gap: 8, alignItems: 'flex-start' }}>
-            {s.status === 'pending' && !readOnly && s.kind !== 'duplicate' ? (
+            {s.status === 'pending' && !readOnly && !whole ? (
               <input type="checkbox" checked={keep.has(r.key)} onChange={(e) => { const k = new Set(keep); if (e.target.checked) k.add(r.key); else k.delete(r.key); setKeep(k) }} />
             ) : null}
             <span><span className="muted">{r.label}:</span> {r.value}</span>

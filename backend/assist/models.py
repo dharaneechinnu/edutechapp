@@ -9,7 +9,7 @@ class Suggestion(models.Model):
     Nothing reaches students until a person accepts it, and even then a path stays a draft until someone publishes it.
     """
 
-    KINDS = [("metadata", "Subject and tags"), ("links", "Next steps"), ("path", "Learning path"), ("duplicate", "Possible duplicates")]
+    KINDS = [("metadata", "Subject and tags"), ("links", "Next steps"), ("path", "Learning path"), ("duplicate", "Possible duplicates"), ("notify", "Learner notification")]
     STATUS = [("pending", "Waiting for review"), ("accepted", "Accepted"), ("edited", "Accepted with changes"), ("rejected", "Rejected"), ("failed", "Failed")]
     SOURCES = [("cms", "CMS"), ("mcp", "MCP client")]
 
