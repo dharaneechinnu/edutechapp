@@ -85,3 +85,18 @@ class GameScore(models.Model):
     def __str__(self):
         return f"{self.user_id} · {self.exercise_id}: {self.best}"
 
+
+class GameBadge(models.Model):
+    """A rank badge a student has earned (bundles/games.py BADGES). Kept for good: it is never removed when their place
+    changes, so nobody loses something they earned because others played more."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="game_badges", on_delete=models.CASCADE)
+    key = models.CharField(max_length=12)
+    earned = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "key"], name="one_game_badge_per_student")]
+
+    def __str__(self):
+        return f"{self.user_id}: {self.key}"
+

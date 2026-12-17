@@ -10,7 +10,7 @@ from learning.paths import paths_for_app
 from learning.taxonomy import meta_for_app
 from learning.views import links_for_app
 from learning.weak import weak_topics_for_app
-from bundles.games import best_scores
+from bundles.games import best_scores, overall_rank
 from messaging.service import messages_for
 from i18n.lang import request_language
 from i18n.models import Language
@@ -163,5 +163,7 @@ class Bootstrap(APIView):
                 "weakTopics": weak_topics_for_app(request.user),
                 # My best score in each game ({slug: best}), for the Games tab. Old apps ignore the key.
                 "gameScores": best_scores(request.user),
+                # My place by total score across all games (top bar chip); only with the game_leaderboards flag on.
+                "gameRank": overall_rank(request.user) if data["flags"].get("game_leaderboards") else None,
             }
         return Response(data)
