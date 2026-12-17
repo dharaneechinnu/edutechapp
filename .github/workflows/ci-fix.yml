@@ -148,7 +148,7 @@ jobs:
       PR: ${{ needs.gate.outputs.pr }}
       ISSUE: ${{ needs.gate.outputs.issue }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_branch }}
           fetch-depth: 0
