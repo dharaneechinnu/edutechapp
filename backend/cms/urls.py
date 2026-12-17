@@ -11,7 +11,7 @@ from cohorts.cms import CohortViewSet
 from mentor.cms import MentorSettingsView
 from messaging.cms import MessageViewSet
 
-from . import staff, views
+from . import coach_views, staff, views
 from .find import FindView
 from .usage import UsageView as DeleteImpactView
 
@@ -38,6 +38,7 @@ urlpatterns = [
     path("stats/", views.StatsView.as_view()),
     path("options/", views.Options.as_view()),
     path("quality/", views.QualityView.as_view()),
+    path("coach/check/", coach_views.CoachCheckView.as_view()),
     path("usage/<str:kind>/<int:pk>/", DeleteImpactView.as_view()),
     path("find/<uuid:uid>/", FindView.as_view()),
     path("uploads/", MediaUploadView.as_view()),

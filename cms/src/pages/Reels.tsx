@@ -15,6 +15,7 @@ import { useToast } from '../lib/toast'
 import { useCan } from '../session/useSession'
 import { useUrlState } from '../hooks/useUrlState'
 import { useQuality } from '../hooks/useQuality'
+import { FormCoach } from '../components/FormCoach'
 import { NeedsAttention, QualityChip } from '../components/Quality'
 import { useData } from '../hooks/useData'
 import { PageTitle } from '../components/Layout'
@@ -321,6 +322,7 @@ function ReelForm({
       footer={<SaveButtons isNew={isNew} busy={busy} canSave={canSave} onSave={save} onDiscard={discard} publish={{ live: !!saved.is_published, onChange: publish }} noun="reel" />}
       aside={<ReelPreview r={r} courseTitle={opts?.courses.find((c) => c.slug === r.course)?.title ?? r.course_title} />}
     >
+      <FormCoach form="reel" uid={r.uid} draft={{ title: r.title, description: r.description, duration: r.duration, video_url: r.video_url }} />
       {!isNew && issues ? <NeedsAttention issues={issues} self={{ kind: 'reel', id: r.id }} /> : null}
       <FormSection title="Video" desc="Upload the clip or paste a link. Vertical 9:16 fills the phone screen.">
         <VideoField

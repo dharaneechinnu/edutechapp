@@ -15,6 +15,7 @@ import { useToast } from '../lib/toast'
 import { useCan } from '../session/useSession'
 import { useUrlState } from '../hooks/useUrlState'
 import { useQuality } from '../hooks/useQuality'
+import { FormCoach } from '../components/FormCoach'
 import { NeedsAttention, QualityChip } from '../components/Quality'
 import { useData } from '../hooks/useData'
 import { PageTitle } from '../components/Layout'
@@ -411,6 +412,11 @@ function ActivityForm({
       status={savedAt ? `Saved at ${savedAt}` : null}
       footer={<SaveButtons isNew={isNew} busy={busy} canSave={canSave} onSave={save} onDiscard={discard} publish={{ live: !!saved.is_published, onChange: publish }} noun={TYPE_LABEL[type].toLowerCase()} />}
     >
+      <FormCoach
+        form={type === 'custom' ? 'game' : type}
+        uid={e.uid}
+        draft={{ title: e.title, duration: e.video?.duration, video_url: e.video?.video_url, sections: e.note?.sections, takeaway: e.note?.takeaway, questions: e.questions, bundle: e.custom?.bundle, translations: e.translations }}
+      />
       {!isNew && issues ? <NeedsAttention issues={issues} self={{ kind: 'activity', id: e.id }} /> : null}
       <FormSection
         title="Basics"

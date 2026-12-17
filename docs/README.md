@@ -10,6 +10,7 @@ Curiomate is a mobile and web app for people learning to code and starting tech 
 | [In-app messages](in-app-messages.md) | Popups, banners and full pages controlled from the CMS | PR #3 |
 | [Courses, sections and activities](content-structure.md) | Course → section → activity (video, quiz, notes, custom bundle); sections that choose their courses; reel previews; message button picker | Content structure |
 | [Content quality checks](content-quality.md) | What the CMS flags (no video, no cover, empty sections, broken quizzes, missing translations) and where it shows | Content quality |
+| [Form coach](form-coach.md) | The “Before you save” box in editors: what a form is missing, what looks odd, what to connect | Form coach |
 | [Course structure and unlock rules](course-rules.md) | Sections and lessons, "one after another" or "all open", opening dates, finish-first and minimum-score rules | Unlock rules branch |
 | [Interactive activities](interactive-activities.md) | Coding exercises in HTML, CSS and JS, played in the app's WebView | PR #4 |
 | [Custom bundles](custom-bundles.md) | Reusable activity templates (manifest + LMSBridge), the course Activities tab, game scores and leaderboards | — |

@@ -14,6 +14,7 @@ import { useToast } from '../lib/toast'
 import { useCan } from '../session/useSession'
 import { useUrlState } from '../hooks/useUrlState'
 import { useQuality } from '../hooks/useQuality'
+import { FormCoach } from '../components/FormCoach'
 import { NeedsAttention, QualityChip } from '../components/Quality'
 import { useData } from '../hooks/useData'
 import { PageTitle } from '../components/Layout'
@@ -478,6 +479,7 @@ function CourseForm({
         <span className="small muted">{other ? 'Optional · empty fields show English' : 'Required'}</span>
       </div>
       ) : null}
+      <FormCoach form="course" uid={c.uid} draft={{ title: c.title, outcomes: c.outcomes, has_cover: !!c.cover, translations: c.translations }} />
       {!isNew && quality.report ? <NeedsAttention issues={quality.report.items} self={{ kind: 'course', id: initial.id }} /> : null}
       <Seg
         value={tab}
