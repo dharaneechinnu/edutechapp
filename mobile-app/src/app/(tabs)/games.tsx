@@ -36,7 +36,7 @@ export default function Games() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <TopBar title="Games">
+      <TopBar title="Games" rank>
         <IconButton icon="search" label="Search" color="#FFFFFF" bg={onBarBg} onPress={() => router.push('/search')} />
       </TopBar>
       <TabList
