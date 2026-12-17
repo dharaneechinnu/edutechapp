@@ -87,7 +87,9 @@ def _missing_languages(obj, languages):
 def _translation_item(kind, obj, languages, parent=None):
     missing = _missing_languages(obj, languages)
     if missing:
-        return [_item(kind, obj, "not_translated", f"Missing: {', '.join(missing)}.", parent)]
+        item = _item(kind, obj, "not_translated", f"Missing: {', '.join(missing)}.", parent)
+        item["languages"] = missing  # additive: the staff nudges count gaps per language
+        return [item]
     return []
 
 

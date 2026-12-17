@@ -5,6 +5,7 @@ unknown items, relations and taxonomy names are dropped, text is plain and cut t
 thing that is saved. `JSON_SCHEMAS` describes the same shapes for MCP clients and for the model's instructions.
 """
 
+from content.models import Notification
 from learning import refs
 from learning.models import ContentLink, ContentMeta, Subject, Topic
 from learning.taxonomy import tag_name
@@ -116,7 +117,27 @@ def duplicate(p: dict, target=None) -> dict:
     return {"duplicates": out[:MAX_DUPLICATES]}  # an empty list is a fine answer: no duplicates
 
 
-VALIDATORS = {"metadata": metadata, "links": links, "path": path, "duplicate": duplicate}
+ICON_FOR = {"video": "play", "notes": "play", "quiz": "code", "custom": "badge", "reel": "reel", "course": "play", "path": "play"}
+
+
+def notify(p: dict, target=None) -> dict:
+    """A notification about one published item. The link is the item's own app route, never taken from the proposal."""
+    from cms.coach import EMAIL, PHONE
+
+    row = refs.MODELS[target.kind].objects.filter(uid=target.uid).first() if target else None
+    if row is None:
+        raise Invalid("A notification is about one item that exists.")
+    if not row.is_published:
+        raise Invalid("Only a published item can get a notification: learners couldn't open it.")
+    title = text(p.get("title"), 80) or text(f"New: {row.title}", 80)
+    sub = text(p.get("sub"), 120)
+    if EMAIL.search(title + " " + sub) or PHONE.search(title + " " + sub):
+        raise Invalid("A notification must not contain a phone number or email address.")
+    icon = p.get("icon") if p.get("icon") in dict(Notification.ICONS) else ICON_FOR.get(getattr(row, "type", None) or target.kind, "play")
+    return {"title": title, "sub": sub, "icon": icon, "link": refs.app_route(target.kind, row)}
+
+
+VALIDATORS = {"metadata": metadata, "links": links, "path": path, "duplicate": duplicate, "notify": notify}
 
 
 def clean(kind: str, payload, target=None) -> dict:
@@ -165,6 +186,14 @@ JSON_SCHEMAS = {
             "steps": {"type": "array", "maxItems": MAX_PATH_STEPS, "items": {"type": "object", "properties": {"item": _ITEM, "required": {"type": "boolean"}}, "required": ["item"]}},
         },
         "required": ["title", "steps"],
+    },
+    "notify": {
+        "type": "object",
+        "properties": {
+            "title": {"type": "string", "maxLength": 80},
+            "sub": {"type": "string", "maxLength": 120},
+            "icon": {"type": "string", "enum": [i for i, _ in Notification.ICONS]},
+        },
     },
     "duplicate": {
         "type": "object",

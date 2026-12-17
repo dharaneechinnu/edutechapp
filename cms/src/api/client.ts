@@ -554,7 +554,7 @@ export type LearningPathRow = {
   steps?: PathStepRow[]; assignments?: PathAssignmentRow[]; translations?: { language: string; title: string; description: string }[]; problems?: string[]
 }
 
-export type SuggestionKind = 'metadata' | 'links' | 'path' | 'duplicate'
+export type SuggestionKind = 'metadata' | 'links' | 'path' | 'duplicate' | 'notify'
 export type SuggestionRow = {
   id: number; kind: SuggestionKind; target: LinkEnd | null; status: 'pending' | 'accepted' | 'edited' | 'rejected' | 'failed'
   payload: Record<string, unknown>; edited_payload: Record<string, unknown> | null; result: Record<string, unknown>
@@ -579,3 +579,8 @@ export type CoachFinding = { check: string; group: CoachGroup; field: string; me
 /** Advice on a form before it is saved. `enabled` false = the `form_coach` flag is off. */
 export type CoachResult = ({ enabled: true; score: number } & Record<CoachGroup, CoachFinding[]>) | { enabled: false }
 export type CoachForm = 'course' | 'section' | 'video' | 'notes' | 'quiz' | 'game' | 'reel' | 'notification'
+
+/** A suggestion for the content team: something worth doing next. `to` is the CMS page that helps. */
+export type Nudge = { key: string; message: string; count: number; to: string }
+/** `enabled` false = the `form_coach` flag is off. */
+export type NudgesResult = { enabled: false } | { enabled: true; nudges: Nudge[] }

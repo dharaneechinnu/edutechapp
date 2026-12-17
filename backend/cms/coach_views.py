@@ -35,3 +35,14 @@ class CoachCheckView(Staff, APIView):
         data.is_valid(raise_exception=True)
         uid = data.validated_data.get("uid")
         return Response({"enabled": True, **coach.check(data.validated_data["type"], data.validated_data["draft"], uid)})
+
+
+class NudgesView(Staff, APIView):
+    """GET /api/cms/nudges/: suggestions for the content team (cms/nudges.py). Same flag as the form coach."""
+
+    def get(self, request):
+        from . import nudges
+
+        if not enabled():
+            return Response({"enabled": False})
+        return Response({"enabled": True, "nudges": nudges.staff_nudges()})
