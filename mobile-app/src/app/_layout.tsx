@@ -14,6 +14,7 @@ import * as SystemUI from 'expo-system-ui';
 import React, { useEffect } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { BadgeCelebration } from '@/components/BadgeCelebration';
 import { ThemeTransition } from '@/components/ThemeTransition';
 import { Toast } from '@/components/ui';
 import { Sidebar } from '@/layout/Sidebar';
@@ -94,6 +95,7 @@ function Shell() {
       </MentorProvider>
       <ThemeTransition isDark={isDark} bg={colors.bg} />
       <Toast />
+      <BadgeCelebration />
     </View>
   );
 }
