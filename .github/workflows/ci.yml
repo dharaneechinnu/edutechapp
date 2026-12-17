@@ -7,6 +7,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The CI-fix agent starts a run by hand after it pushes a fix (a push made with the workflow token doesn't trigger CI).
+  workflow_dispatch:
 
 permissions:
   contents: read

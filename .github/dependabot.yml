@@ -1,0 +1,79 @@
+# Dependabot: one check a week, few and small PRs. Each PR runs the normal CI; nothing here auto-merges.
+# Groups bundle the safe minor and patch updates into one PR per app. Major versions are left alone, because
+# a major bump of Expo, React Native, Django or Vite is a planned upgrade, not a weekly chore (see CLAUDE.md).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /mobile-app
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Asia/Kolkata
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "Deps (app)"
+    labels: [dependencies]
+    groups:
+      app-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Expo pins the versions that work in Expo Go for each SDK; upgrade these with `npx expo install` instead.
+      - dependency-name: expo
+      - dependency-name: "expo-*"
+      - dependency-name: "@expo/*"
+      - dependency-name: "@expo-google-fonts/*"
+      - dependency-name: react
+      - dependency-name: react-native
+      - dependency-name: "react-native-*"
+      - dependency-name: "@react-native/*"
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: npm
+    directory: /cms
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Asia/Kolkata
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "Deps (CMS)"
+    labels: [dependencies]
+    groups:
+      cms-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Asia/Kolkata
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "Deps (API)"
+    labels: [dependencies]
+    groups:
+      api-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Asia/Kolkata
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: "Deps (CI)"
+    labels: [dependencies]
