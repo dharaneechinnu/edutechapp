@@ -55,6 +55,8 @@ When the assistant can't help, it says so and nothing changes. For example, when
   - Every write previews first: `dry_run` is on unless the call sends `dry_run: false`. The preview includes the [form coach](form-coach.md) advice.
   - Saves go through the same checks as the CMS forms, record the staff member as the creator, and are limited to 30 a minute each.
   - Cover pictures and bundle files are uploaded in the CMS; a tool never takes a file path.
+- **Game tools:** `game_list_bundles` (what each uploaded bundle is, how it scores, what payload it needs), `game_check_bundle` (entry page present, scoring valid), `game_scoring_preview` (how a play scores, what the leaderboard shows, the rank badges) and `game_create_draft` (a game from an existing bundle, as a draft, with the same rules as above). Bundle files are uploaded in the CMS; no tool takes a file path.
+- **Connections:** `coach_connect_suggestions` lists an item's dead ends (not in a section, no next step, nothing links to it) and up to 5 close matches to link to, each with a relation. Pass the ones you agree with to `propose_links`; a person accepts them in the review queue.
 - No tool publishes or deletes anything. Publishing stays a person's action in the CMS.
 - Each staff member can make up to 120 calls a minute. The endpoint is off while the flag is off.
 
