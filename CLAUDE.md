@@ -44,4 +44,6 @@ Design source of truth: **`DESIGN.md`** (the Route Board system). `docs/design.m
 
 Commit style: `Area: what changed` (e.g. `CMS: reel analytics tab`, `App reels: no double tap`). Branches `feature/<slug>`. Don't push, open PRs or merge unless asked. Never force-push `main`.
 
+**Work in this folder only. Never create git worktrees** (no `git worktree add`, no scratch copies of the repo). Make changes here on a `feature/<slug>` branch, and switch back to `main` when the PR is open. If this folder has uncommitted work you did not make, ask before switching branches or stashing it.
+
 PRs to `main` are **squash and merge** only (merge commits and rebase merges are turned off in the repo). `main` is protected: the 3 CI checks in `.github/workflows/ci.yml` (`Backend tests`, `cms checks`, `mobile-app checks`) must pass before anything lands. Once the user asks for a PR, open it and turn on auto-merge with `gh pr merge <n> --auto --squash`: GitHub squash-merges it into `main` by itself when CI is green. If a check fails, fix it on the branch; never bypass protection or merge by hand around a red check.
