@@ -42,6 +42,7 @@ When the assistant can't help, it says so and nothing changes. For example, when
   - `get_content`
   - `list_links`
   - `list_taxonomy`
+  - `field_schema` (what a course, section, video, notes, quiz, game, reel or notification form accepts: required fields, lengths, choices)
   - `quality_report`
   - `list_suggestions`
 - **Content admins and up** also get:
@@ -57,7 +58,8 @@ When the assistant can't help, it says so and nothing changes. For example, when
   - `schemas.py` validates each kind and holds the JSON shapes.
   - `candidates.py` finds similar items with `difflib`, using one query per kind.
   - `service.py` holds suggest, propose, accept and reject.
-  - `views.py` is the CMS API. `mcp.py` is the JSON-RPC handler.
+  - `views.py` is the CMS API. `mcp.py` is the JSON-RPC handler (transport only).
+  - `mcp_tools/` holds the MCP tools, one module per family (`read_tools`, `suggestion_tools`, `schema_tools`). Add a module and list it in `FAMILIES` in `mcp_tools/__init__.py`; a tool name used twice fails at import.
 - CMS API:
   - `POST /api/cms/assist/suggest/ {kind, target}`
   - `GET /api/cms/assist/suggestions/?status=&target=`

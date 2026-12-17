@@ -174,3 +174,42 @@ class MCP(AssistBase):
         with m.patch("assist.mcp.PER_MINUTE", 2):
             codes = [self.rpc("ping", token=tok).status_code for _ in range(3)]
         self.assertEqual(codes, [200, 200, 429])
+
+
+class MCPRegistry(MCP):
+    def test_a_tool_name_used_twice_fails_loudly(self):
+        from assist import mcp_tools
+        from assist.mcp_tools import read_tools
+
+        with self.assertRaises(RuntimeError) as e:
+            mcp_tools.build((read_tools, read_tools))
+        self.assertIn("search_content", str(e.exception))
+
+    def test_every_tool_has_a_schema_and_none_publishes_or_deletes(self):
+        from assist import mcp_tools
+
+        for name, tool in mcp_tools.TOOLS.items():
+            self.assertEqual(tool.schema["type"], "object", name)
+            self.assertTrue(tool.description, name)
+            self.assertNotRegex(name, "publish|delete")
+
+    def test_field_schema_lists_what_a_form_accepts(self):
+        r = self.call("field_schema", {"type": "video"})["structuredContent"]
+        fields = {f["name"]: f for p in r["parts"] for f in p["fields"]}
+        self.assertTrue(fields["title"]["required"])
+        self.assertEqual(fields["title"]["max_length"], 80)
+        self.assertIn("video_url", fields)
+        self.assertNotIn("slug", fields)  # the server makes it
+        self.assertNotIn("uid", fields)
+        self.assertIn("drafts", " ".join(r["notes"]))
+
+    def test_field_schema_covers_every_form_and_refuses_unknown_ones(self):
+        from assist.mcp_tools.schema_tools import FORMS
+
+        for form in FORMS:
+            self.assertFalse(self.call("field_schema", {"type": form})["isError"], form)
+        self.assertTrue(self.call("field_schema", {"type": "nope"})["isError"])
+
+    def test_viewers_can_read_the_schema(self):
+        r = self.rpc("tools/call", {"name": "field_schema", "arguments": {"type": "course"}}, user=self.viewer).json()
+        self.assertFalse(r["result"]["isError"])
