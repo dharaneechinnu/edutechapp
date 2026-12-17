@@ -1,0 +1,217 @@
+# CI-fix agent. When CI fails on one of our own branches (feature/ or agent/), it either:
+#   - fix:  asks Claude for a small fix and pushes it to the same branch (only while the caps below allow), or
+#   - note: posts the failing log and a likely cause on the PR (no AI, always works).
+# It never merges anything. How it works and how to turn it off: docs/ci-fix-agent.md
+name: CI fix agent
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+concurrency:
+  group: ci-fix-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  # Limits on AI fixes, so a free plan's credit lasts the month. Change them here.
+  MONTH_CAP: 8
+  WEEK_CAP: 3
+  PR_CAP: 2
+
+jobs:
+  gate:
+    name: Decide
+    # Only our own branches (never forks, never Dependabot), and only when CI really failed.
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      (github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'workflow_dispatch') &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (startsWith(github.event.workflow_run.head_branch, 'feature/') || startsWith(github.event.workflow_run.head_branch, 'agent/'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: write
+      actions: read
+    outputs:
+      mode: ${{ steps.decide.outputs.mode }}
+      pr: ${{ steps.decide.outputs.pr }}
+      issue: ${{ steps.decide.outputs.issue }}
+      why: ${{ steps.decide.outputs.why }}
+    steps:
+      - id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' || secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+        run: |
+          set -euo pipefail
+          out() { echo "$1" >> "$GITHUB_OUTPUT"; }
+
+          pr=$(gh pr list --repo "$REPO" --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -z "$pr" ]; then out "mode=stop"; exit 0; fi
+          out "pr=$pr"
+
+          # A newer commit already exists: this failure is old news.
+          head=$(gh pr view "$pr" --repo "$REPO" --json headRefOid --jq .headRefOid)
+          if [ "$head" != "$SHA" ]; then out "mode=stop"; exit 0; fi
+
+          comments=$(gh pr view "$pr" --repo "$REPO" --json comments --jq '[.comments[].body]')
+          attempts=$(echo "$comments" | jq '[.[] | select(contains("<!-- ci-fix:attempt -->"))] | length')
+          noted=$(echo "$comments" | jq --arg m "<!-- ci-fix:note:$SHA -->" '[.[] | select(contains($m))] | length')
+
+          # The usage log is one issue with a comment per AI attempt; the caps count its comments.
+          issue=$(gh issue list --repo "$REPO" --state all --search 'in:title "CI-fix agent usage"' --json number --jq '.[0].number // empty')
+          if [ -z "$issue" ]; then
+            url=$(gh issue create --repo "$REPO" --title "CI-fix agent usage (do not close)" \
+              --body "One comment is added here each time the CI-fix agent spends AI credit, so its monthly and weekly limits can be counted. See docs/ci-fix-agent.md.")
+            issue=${url##*/}
+          fi
+          out "issue=$issue"
+          month_start=$(date -u +%Y-%m-01T00:00:00Z)
+          week_start=$(date -u -d "$(date -u +%Y-%m-%d) -$(( $(date -u +%u) - 1 )) days" +%Y-%m-%dT00:00:00Z)
+          month_n=$(gh api "repos/$REPO/issues/$issue/comments?since=$month_start&per_page=100" --jq length)
+          week_n=$(gh api "repos/$REPO/issues/$issue/comments?since=$week_start&per_page=100" --jq length)
+
+          mode=fix; why=""
+          if [ "$HAS_KEY" != "true" ]; then mode=note; why="No AI key is set up for this repo yet"
+          elif [ "$attempts" -ge "$PR_CAP" ]; then mode=note; why="The agent already tried $attempts times on this PR"
+          elif [ "$month_n" -ge "$MONTH_CAP" ]; then mode=note; why="This month's limit of $MONTH_CAP automatic fixes is used up"
+          elif [ "$week_n" -ge "$WEEK_CAP" ]; then mode=note; why="This week's limit of $WEEK_CAP automatic fixes is used up"
+          fi
+          if [ "$mode" = "note" ] && [ "$noted" -gt 0 ]; then mode=stop; fi
+          out "mode=$mode"
+          out "why=$why"
+
+  note:
+    name: Post the failing log
+    needs: gate
+    if: needs.gate.outputs.mode == 'note'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      actions: read
+      contents: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          PR: ${{ needs.gate.outputs.pr }}
+          WHY: ${{ needs.gate.outputs.why }}
+        run: |
+          set -uo pipefail
+          gh run view "$RUN_ID" --repo "$REPO" --log-failed 2>&1 | tail -n 60 | cut -c1-300 > failed.txt || true
+          hints=""
+          grep -qiE "makemigrations|Missing migrations|Migrations for" failed.txt && hints="$hints"$'\n'"- A model changed without a migration. Run \`python manage.py makemigrations\` in \`backend\` and commit the new file."
+          grep -qE "error TS[0-9]+" failed.txt && hints="$hints"$'\n'"- TypeScript errors. Run \`npm run typecheck\` in \`mobile-app\`."
+          grep -qiE "eslint|oxlint|lint" failed.txt && hints="$hints"$'\n'"- Lint errors. Run \`npm run lint\` in the app that failed."
+          grep -qE "^(FAIL|ERROR):|AssertionError|Traceback" failed.txt && hints="$hints"$'\n'"- A backend test failed. Run \`python manage.py test tests\` in \`backend\`."
+          grep -qiE "ERESOLVE|npm ci|Could not resolve" failed.txt && hints="$hints"$'\n'"- Packages did not install. Check the lockfile (the app installs with \`--legacy-peer-deps\`)."
+          {
+            echo "<!-- ci-fix:note:$SHA -->"
+            echo "CI failed on \`${SHA:0:7}\`. $WHY, so no automatic fix was tried."
+            if [ -n "$hints" ]; then echo; echo "Likely cause:$hints"; fi
+            echo
+            echo "<details><summary>Last lines of the failing log</summary>"
+            echo
+            echo '```'
+            cat failed.txt
+            echo '```'
+            echo "</details>"
+          } > body.md
+          gh pr comment "$PR" --repo "$REPO" --body-file body.md
+
+  fix:
+    name: Try a fix
+    needs: gate
+    if: needs.gate.outputs.mode == 'fix'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      PR: ${{ needs.gate.outputs.pr }}
+      ISSUE: ${{ needs.gate.outputs.issue }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_branch }}
+          fetch-depth: 0
+
+      # Count the attempt before the AI runs, so a crash or timeout still uses up a try.
+      - name: Count this attempt
+        run: |
+          gh issue comment "$ISSUE" --repo "$REPO" --body "Attempt on PR #$PR at \`${SHA:0:7}\`."
+          gh pr comment "$PR" --repo "$REPO" --body $'<!-- ci-fix:attempt -->\nCI failed on `'"${SHA:0:7}"$'`. The CI-fix agent is trying a small fix.'
+
+      - name: Get the failing log
+        run: |
+          mkdir -p .ci-fix
+          gh run view "$RUN_ID" --repo "$REPO" --log-failed 2>&1 | tail -n 150 | cut -c1-400 > .ci-fix/failed.log || true
+
+      # Pinned to a commit (this is v1), so an update to the action can't change what runs here.
+      - name: Ask Claude for a fix
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          claude_args: --max-turns 15 --allowedTools "Read,Edit,Write,Glob,Grep"
+          prompt: |
+            CI failed on this branch. The end of the failing log is in .ci-fix/failed.log (read it first).
+
+            Read CLAUDE.md and .claude/rules/engineering.md, then fix only what the failure needs.
+
+            Rules, all of them:
+            - Never edit, delete or skip a test, a lint rule or a type check to get a pass. CLAUDE.md forbids it.
+            - Never touch .github/, .claude/, CLAUDE.md or any lockfile.
+            - Keep the change small: a few files and under 100 changed lines.
+            - Do not run or commit anything. The workflow commits for you and CI checks the result.
+            - If the failure is a real bug in the change (not a mechanical slip such as a lint error, a type
+              error, a missing migration file or a wrong import), or fixing it needs a design decision, change
+              nothing. Write one plain sentence saying why to .ci-fix/why.txt.
+
+      - name: Check and push the fix
+        run: |
+          set -uo pipefail
+          say() { gh pr comment "$PR" --repo "$REPO" --body "$1"; }
+
+          git add -A -- . ':!.github' ':!.claude' ':!CLAUDE.md' ':!.ci-fix'
+          if git diff --cached --quiet; then
+            why=$(head -c 500 .ci-fix/why.txt 2>/dev/null || true)
+            say "The CI-fix agent made no change. ${why:-It could not find a safe small fix.} Please look at the failing log."
+            exit 0
+          fi
+
+          # Guards: refuse anything that weakens a check, deletes a test, or is too big for an automatic fix.
+          lines=$(git diff --cached --numstat | awk '{s+=$1+$2} END {print s+0}')
+          deleted_tests=$(git diff --cached --diff-filter=D --name-only | grep -ciE '(^|/)(tests?|__tests__)/|\.(test|spec)\.' || true)
+          weakening=$(git diff --cached -U0 | grep -E '^\+[^+]' | grep -ciE 'skip|expectedFailure|eslint-disable|ts-ignore|ts-expect-error|noqa|continue-on-error|xit\(|\.only\(' || true)
+          if [ "$lines" -gt 100 ] || [ "$deleted_tests" -gt 0 ] || [ "$weakening" -gt 0 ]; then
+            git reset -q --hard
+            say "The CI-fix agent proposed a change it is not allowed to push on its own ($lines changed lines, $deleted_tests deleted test files, $weakening lines that weaken a check). Nothing was pushed. Please fix this one by hand."
+            exit 0
+          fi
+
+          git -c user.name="ci-fix-agent" -c user.email="ci-fix-agent@users.noreply.github.com" commit -q -m "CI fix: small fix for the failing check
+
+          Made by the CI-fix agent (docs/ci-fix-agent.md)."
+          git push -q origin "HEAD:$BRANCH"
+          # A push made with the workflow token doesn't start CI, so start it by hand on this branch.
+          gh workflow run ci.yml --repo "$REPO" --ref "$BRANCH"
+          say "The CI-fix agent pushed a small fix ($lines changed lines) and started CI again. Please read the change before merging."
