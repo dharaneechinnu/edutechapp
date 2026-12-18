@@ -292,6 +292,7 @@ Stat tiles on Course "About" and Result are borderline cards: 14px radius, 1px l
 ### Navigation
 - **Top bar:** route-green band under the status bar (status icons go light), app name in headline-sm ExtraBold white, controls as 44px pills and circles in 22% black over green.
 - **Tab bar:** Route, Library, Practise (centre), Reels, Me. 62px plus safe area, nav-bg with a 1px top line. 22px Feather icons over 11px bold labels; active tab turns green and gets a 28 x 3px green tab mark at the top edge. Practise is a 52 x 30px route-green rounded block with a white zap. On Reels the bar turns pure black with white icons, labels and tab mark, so it sits under the video like a phone's own reels feed.
+- **Tab bar motion:** each tab icon acts out its tab once when the tab is picked (`components/TabIcon.tsx`), drawn on Feather's 24-unit grid so it looks the same at rest. Route: the arrow swings left about 28 degrees and springs back to point ahead with a small step forward. Courses: a page lifts off the right of the open book and turns over onto the left (360ms), and the book gives a small bounce as it lands. Reels: the film strip rolls up one frame (420ms), the way the feed moves on a swipe. Games: a dart flies into the bullseye (170ms), the rings ripple from the centre out, and the dart fades. The tab mark grows out from the middle on a spring; the icon squeezes to 0.88 under the finger; Practise sinks to 0.92 and its bolt gives a quick jolt on the tap. Only transform and opacity animate (native driver), so nothing shifts. Moves play only on a change of tab, never on a repeat tap, and stop the moment the tab is left. A light selection haptic marks the change on phones. Under Reduce Motion only the colour changes.
 - **In-page tabs (Course):** title-weight labels, active in ink with a 3px green underline on a 1px line-soft rule.
 
 ### LED Board (signature)
@@ -318,7 +319,7 @@ Answer options are 58px, 16px-radius blocks with a 2px border: line at rest, gre
 - **Do** keep every white-text fill at 4.5:1 or better in both themes.
 - **Do** give every tappable thing at least 44pt (buttons 52pt, list and stop rows 64pt, punch rows 48pt), using hitSlop for inline text actions.
 - **Do** use Feather line icons or drawn SVG marks (flame, bus, logo) for every icon.
-- **Do** honour Reduce Motion: skip the board blink, place the runner instantly and hold it still, keep the streak flame still, shorten fades and drop their travel.
+- **Do** honour Reduce Motion: skip the board blink, place the runner instantly and hold it still, keep the streak flame still, keep the tab icons still, shorten fades and drop their travel.
 - **Do** keep Tamil line heights at about 1.4x or more and let text wrap rather than truncate titles to one line on the board.
 
 ### Don't:
