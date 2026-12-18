@@ -22,7 +22,7 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from accounts.roles import can
 
-from . import mcp_tools
+from . import mcp_tools, team
 from .mcp_tools import ToolError
 from .views import enabled
 
@@ -91,12 +91,22 @@ class MCPView(View):
 
         if method == "initialize":
             asked = params.get("protocolVersion")
-            return _result(id_, {"protocolVersion": asked if asked in VERSIONS else LATEST, "capabilities": {"tools": {"listChanged": False}}, "serverInfo": SERVER, "instructions": INSTRUCTIONS})
+            return _result(id_, {"protocolVersion": asked if asked in VERSIONS else LATEST, "capabilities": {"tools": {"listChanged": False}, "prompts": {"listChanged": False}}, "serverInfo": SERVER, "instructions": INSTRUCTIONS})
         if method == "ping":
             return _result(id_, {})
         if method == "tools/list":
             tools = [{"name": n, "description": t.description, "inputSchema": t.schema} for n, t in TOOLS.items() if writer or not t.write]
             return _result(id_, {"tools": tools})
+        if method == "prompts/list":
+            return _result(id_, {"prompts": [{"name": k, "title": r["title"], "description": r["job"], "arguments": [{"name": "brief", "description": "What the team is working on", "required": False}]} for k, r in team.ROLES.items()]})
+        if method == "prompts/get":
+            name, given = params.get("name"), params.get("arguments") or {}
+            if name not in team.ROLES:
+                return _error(id_, -32602, f"Unknown prompt: {name}")
+            brief = given.get("brief", "") if isinstance(given, dict) else ""
+            if not isinstance(brief, str) or len(brief) > 2000:
+                return _error(id_, -32602, "brief must be text up to 2000 characters")
+            return _result(id_, {"description": team.ROLES[name]["job"], "messages": [{"role": "user", "content": {"type": "text", "text": team.role_prompt(name, brief)}}]})
         if method == "tools/call":
             name, args = params.get("name"), params.get("arguments") or {}
             if name not in TOOLS:

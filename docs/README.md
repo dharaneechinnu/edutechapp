@@ -24,6 +24,7 @@ Curiomate is a mobile and web app for people learning to code and starting tech 
 | [Connected learning: next steps](connected-learning.md) | Linking activities, reels and courses in the CMS so the app suggests what to do next; link types, where they show, the flag | Connected learning Phase 1 |
 | [Learning paths](learning-paths.md) | Routes through items from any course, assigned to cohorts; what counts as done; what students see | Connected learning phase 2 |
 | [AI content assistant](ai-content-assistant.md) | AI suggestions for subject and tags, next steps, duplicates and draft paths; the review queue; the `/mcp/` endpoint for AI clients | Connected learning phase 3 |
+| [AI orchestra](ai-orchestra.md) | The content team that an AI client plays through `/mcp/`: roles and prompts, project status, and the programming and soft-skills course packs | Orchestra phase 0 |
 | [GitHub agents](ci-fix-agent.md) | Security settings, weekly Dependabot and the capped CI-fix agent | — |
 | [Connected learning plan](plans/connected-learning/README.md) | Plan for content links, next steps in the app, learning paths, AI-assisted CMS (MCP) and analytics: product spec, technical plan, tracker | Plan (Phase 0) |
 
