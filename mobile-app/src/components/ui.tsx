@@ -645,9 +645,10 @@ export function LiveFlame({ size = 24, kick = 0 }: { size?: number; kick?: numbe
  * The LED destination board: route number in dot-matrix amber, a "next stop" label in the app language over the lesson title.
  * When the destination changes the lettering blinks twice, like an LED panel refreshing (skipped under Reduce Motion).
  */
-export function LedBoard({ code, title, meta, style }: { code: string; title: string; meta?: string; style?: StyleProp<ViewStyle> }) {
+export function LedBoard({ code, title, meta, label, style }: { code: string; title: string; meta?: string; /** Replaces "Next stop", e.g. "Tomorrow starts here". */ label?: string; style?: StyleProp<ViewStyle> }) {
   // The board speaks the app's language only; an untranslated language falls back to English.
-  const nextStop = useT().nextStop;
+  const t = useT();
+  const nextStop = label ?? t.nextStop;
   const reduced = useReducedMotion();
   const blink = useState(() => new Animated.Value(1))[0];
   const first = React.useRef(true);

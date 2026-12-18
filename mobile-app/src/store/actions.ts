@@ -4,7 +4,7 @@ import { api } from '@/api/endpoints';
 import { celebrateBadges } from '@/store/celebrate';
 import { settle } from '@/lib/settle';
 import { useMessages } from '@/messages/MessageHost';
-import { useApp } from './AppStore';
+import { todayOf, useApp } from './AppStore';
 import { useContent } from './ContentStore';
 
 /**
@@ -98,6 +98,8 @@ export function useActions() {
 
       /** Finishing something opened from a course lesson counts that lesson as done. */
       lessonDone(lessonId: string | number | undefined) {
+        // Counts toward today's ticket even in sample mode, where lessons have no server id.
+        update((s) => ({ today: { ...todayOf(s), steps: todayOf(s).steps + 1 } }));
         const id = Number(lessonId);
         if (!Number.isFinite(id) || id <= 0) return;
         fire('lesson_done', id);

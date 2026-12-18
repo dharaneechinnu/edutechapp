@@ -16,6 +16,7 @@ Turn parts of the app on or off for everyone, or for some learners, without ship
 | `learning_paths` | **Learning paths** on Home and the path screen, for paths staff assign in the CMS ([learning paths](learning-paths.md)). The app shows a sample path in sample mode | **Off** on servers until paths are assigned |
 | `ai_suggestions` | Staff only: the CMS **AI suggestions** (Suggest buttons, review page) and the `/mcp/` endpoint ([AI content assistant](ai-content-assistant.md)). Needs an AI provider | **Off** until an admin turns it on |
 | `game_leaderboards` | Ranked best scores for games in the app's Games tab, `/api/games/<id>/leaderboard/`, and the overall rank with badges in the top bar ([custom bundles](custom-bundles.md#scores-and-leaderboards)). Best scores show without it | **Off** until an admin turns it on |
+| `learning_agenda` | Home's **Coming up** (live class, path, finish date), the **Continue** card and next stops on Courses, **Saved** beside Courses, and the daily-goal chip on Reels ([learning agenda](learning-agenda.md)) | On, everyone |
 | `new_practice_ui` | A trial practice layout (not used by the app yet) | Off, 20% rollout |
 
 `python manage.py seed_demo` creates these.

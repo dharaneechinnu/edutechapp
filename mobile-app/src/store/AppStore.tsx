@@ -3,6 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { useColorScheme } from 'react-native';
 import type { GameRank, GameResult } from '@/api/endpoints';
 import { streakDays } from '@/data/content';
+import { dayKey } from '@/lib/progress';
 import { dark, light, type Palette } from '@/theme/tokens';
 
 export type ToastTone = 'success' | 'info' | 'blocked';
@@ -42,7 +43,12 @@ export type AppState = {
   msgSeen: Record<string, number>;
   /** The "swipe up" hint on Reels shows until the learner has swiped once. */
   reelHintSeen: boolean;
+  /** What the learner did today on this phone: steps finished and seconds spent. Resets when the day changes (see `todayOf`). */
+  today: { day: string; steps: number; sec: number };
 };
+
+/** Today's counters, zeroed when the saved ones are from an earlier day. */
+export const todayOf = (s: Pick<AppState, 'today'>) => (s.today.day === dayKey() ? s.today : { day: dayKey(), steps: 0, sec: 0 });
 
 const initial: AppState = {
   hydrated: false,
@@ -72,6 +78,7 @@ const initial: AppState = {
   gameRank: null,
   msgSeen: {},
   reelHintSeen: false,
+  today: { day: '', steps: 0, sec: 0 },
 };
 
 const STORAGE_KEY = 'curiomate:state:v1';
@@ -79,7 +86,7 @@ const STORAGE_KEY = 'curiomate:state:v1';
 const PERSISTED: (keyof AppState)[] = [
   'signedIn', 'onboarded', 'phone', 'name', 'stage', 'interests', 'dailyMin', 'reminder', 'themePref', 'saved', 'liked', 'gameBest', 'gameRank',
   'notesRead', 'downloads', 'notifRead', 'notifOn', 'language', 'privacy', 'freezeOn', 'xp', 'streak', 'msgSeen',
-  'reelHintSeen',
+  'reelHintSeen', 'today',
 ];
 
 type Ctx = {

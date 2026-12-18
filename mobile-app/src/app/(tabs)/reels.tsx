@@ -16,7 +16,9 @@ import type { Reel } from '@/data/content';
 import { useT } from '@/i18n/strings';
 import { useActions } from '@/store/actions';
 import { usePressGuard } from '@/lib/pressGuard';
-import { useApp } from '@/store/AppStore';
+import { nextLesson } from '@/lib/progress';
+import { lessonHref, lessonVerb } from '@/store/lessonRoute';
+import { todayOf, useApp } from '@/store/AppStore';
 import { useContent } from '@/store/ContentStore';
 import { useLayout } from '@/layout/useLayout';
 import { useWatchTracker } from '@/reels/useWatchTracker';
@@ -55,11 +57,21 @@ export default function Reels() {
   const [muted, setMuted] = useState(Platform.OS === 'web');
   const [quizFor, setQuizFor] = useState<Reel | null>(null);
   const [commentsFor, setCommentsFor] = useState<Reel | null>(null);
-  const { reels, patchReel } = useContent();
+  const { reels, patchReel, flag } = useContent();
+  const agenda = flag('learning_agenda', true);
   const listRef = useRef<FlatList<Reel>>(null);
 
   const list = mode === 'all' ? reels : reels.filter((r) => state.saved[`r:${r.id}`]);
   const current = list[active];
+
+  // Time spent watching today, in 5 s steps while a reel plays. It feeds the "Today" chip.
+  const watching = focused && !!current && !quizFor && !commentsFor;
+  useEffect(() => {
+    if (!agenda || !watching) return;
+    const timer = setInterval(() => update((s) => ({ today: { ...todayOf(s), sec: todayOf(s).sec + 5 } })), 5000);
+    return () => clearInterval(timer);
+  }, [agenda, watching, update]);
+  const todayMin = Math.floor(todayOf(state).sec / 60);
 
   // First visit: a "swipe up" hint until the learner swipes once (or for a few seconds).
   const showHint = state.hydrated && !state.reelHintSeen && focused && mode === 'all' && list.length > 1 && height > 0;
@@ -161,6 +173,16 @@ export default function Reels() {
           </Pressable>
         ) : null}
       </View>
+
+      {/* Daily goal: a quiet chip, never a warning. */}
+      {agenda && state.hydrated ? (
+        <View pointerEvents="none" accessible accessibilityLabel={`Today ${todayMin} of ${state.dailyMin} minutes`} style={{ position: 'absolute', top: insets.top + 60, left: 16, minHeight: 36, paddingHorizontal: 12, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(0,0,0,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)' }}>
+          <Txt variant="caption" color="#FFFFFF" style={{ fontFamily: font.bold }}>Today {todayMin} of {state.dailyMin} min</Txt>
+          <View style={{ width: 44, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.3)', overflow: 'hidden' }}>
+            <View style={{ width: `${Math.min(100, (todayMin / Math.max(1, state.dailyMin)) * 100)}%`, height: 4, backgroundColor: '#FFFFFF' }} />
+          </View>
+        </View>
+      ) : null}
 
       <QuizSheet key={quizFor?.id ?? 'none'} reel={quizFor} onClose={() => setQuizFor(null)} />
       {commentsFor ? (
@@ -531,9 +553,14 @@ function QuizSheet({ reel, onClose }: { reel: Reel | null; onClose: () => void }
   const { colors: c, toast } = useApp();
   const t = useT();
   const { answerQuiz } = useActions();
+  const { courses, notes, exercises, flag } = useContent();
   const [pick, setPick] = useState<number | null>(null);
   // One answer per reel: a fast double tap can't send two.
   const sent = useRef(false);
+  // A reel from a course you are on offers that course's next stop once you've answered.
+  const course = reel ? courses.find((x) => x.id === reel.course) : undefined;
+  const up = course && course.done > 0 ? nextLesson(course) : null;
+  const onRoute = flag('learning_agenda', true) && course && up ? { course, lesson: up.lesson } : null;
   if (!reel?.quiz) return <Sheet visible={false} onClose={onClose} label={t.quickCheck} />;
   const { q, options, answer, why } = reel.quiz;
   const answered = pick !== null;
@@ -584,6 +611,21 @@ function QuizSheet({ reel, onClose }: { reel: Reel | null; onClose: () => void }
         </View>
       ) : null}
       {answered ? <NextSteps source={`reel:${reel.id}`} surface="reel" onOpen={onClose} /> : null}
+      {answered && onRoute ? (
+        <View style={{ borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: c.line, gap: 8 }}>
+          <Txt variant="title">Up next on your route</Txt>
+          <Txt variant="small" muted numberOfLines={2}>{lessonVerb[onRoute.lesson.type]}: {onRoute.lesson.title}{onRoute.lesson.meta ? ` · ${onRoute.lesson.meta}` : ''}</Txt>
+          <Button
+            label={onRoute.lesson.meta ? `Go to the lesson · ${onRoute.lesson.meta}` : 'Go to the lesson'}
+            variant="outline"
+            icon="play"
+            onPress={() => {
+              onClose();
+              router.push(lessonHref(onRoute.course, onRoute.lesson, { notes, exercises }) ?? `/course/${onRoute.course.id}`);
+            }}
+          />
+        </View>
+      ) : null}
       <Button
         label={answered ? t.continue : t.skip}
         variant={answered ? 'primary' : 'outline'}
