@@ -7,7 +7,9 @@ import { Button, FadeIn, IconButton, LedBoard, LiveFlame, onBarBg, ProgressBar, 
 import { currentLesson, type Course, type Lesson } from '@/data/content';
 import { useContent } from '@/store/ContentStore';
 import { lessonHref, lessonVerb } from '@/store/lessonRoute';
-import { useApp, useStreak } from '@/store/AppStore';
+import { NextSessionCard } from '@/cohorts/NextSessionCard';
+import { finishLabel, nextLesson } from '@/lib/progress';
+import { todayOf, useApp, useStreak } from '@/store/AppStore';
 import { useLayout } from '@/layout/useLayout';
 import { brand, font, radius, routeCode, ticketFor } from '@/theme/tokens';
 
@@ -78,15 +80,42 @@ export default function Home() {
   const code = focus && now?.number ? `${routeCode(focus.tag)} ${String(now.number).padStart(2, '0')}` : '--';
 
   // Today's ticket: the lesson above, one practice set and one quick read.
-  const practice = exercises.find((e) => e.status !== 'Done') ?? exercises[0];
+  // Prefer a practice set from the course on the board, so Data Science's ticket doesn't ask for C++ pointers.
+  const practice = (focus && exercises.find((e) => e.course === focus.id && e.status !== 'Done')) ?? exercises.find((e) => e.status !== 'Done') ?? exercises[0];
   // The "read a note" step only exists while the Notes flag is on; notes inside courses still open from their lessons.
   const reading = flag('notes', false) ? (notes.find((n) => !state.notesRead[n.id]) ?? notes[0]) : undefined;
   const punches: { key: string; label: string; done: boolean }[] = [];
-  if (focus && next && now?.number) punches.push({ key: 'lesson', label: `${lessonVerb[next.type]}: ${next.title}`, done: next.state === 'done' });
+  // The lesson's step is punched once the learner has finished a lesson today (the board then moves on to the next stop).
+  const finishedToday = todayOf(state).steps > 0;
+  if (focus && next && now?.number) punches.push({ key: 'lesson', label: `${lessonVerb[next.type]}: ${next.title}`, done: finishedToday });
   if (practice) punches.push({ key: 'practise', label: `Practise: ${practice.title}`, done: !!state.practisedToday });
   if (reading) punches.push({ key: 'read', label: `Read: ${reading.title}`, done: !!state.notesRead[reading.id] });
   const punched = punches.filter((p) => p.done).length;
+  // Every step punched: say well done, show where tomorrow starts, and keep one more stop optional.
+  const allDone = punches.length > 0 && punched === punches.length;
+  const agenda = flag('learning_agenda', true);
+  const finish = focus ? finishLabel(focus, state.dailyMin) : null;
   const ticket = ticketFor(focus?.tag ?? 'today');
+
+  // Learning paths a teacher assigned: the next step of the first unfinished one.
+  const pathCard = activePath?.next ? (
+    <Pressable
+      onPress={() => router.push(`/path/${activePath.id}`)}
+      accessibilityRole="button"
+      accessibilityLabel={`Continue your path ${activePath.title}. ${activePath.done} of ${activePath.total} steps done. Next: ${activePath.next.title}`}
+      style={({ pressed }) => ({ marginTop: agenda ? 0 : 18, opacity: pressed ? 0.85 : 1 })}
+    >
+      <View style={{ borderWidth: 1, borderColor: c.line, borderRadius: radius.lg, backgroundColor: c.surface, padding: 14, gap: 8 }}>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Txt variant="caption" muted style={{ fontFamily: font.semibold }}>Your path · {activePath.done} of {activePath.total}</Txt>
+          <Feather name="chevron-right" size={18} color={c.muted} />
+        </Row>
+        <Txt variant="title" numberOfLines={1}>{activePath.title}</Txt>
+        <ProgressBar value={activePath.percent / 100} height={4} track={c.lineSoft} />
+        <Txt variant="small" color={c.primaryText} numberOfLines={1}>Next: {activePath.next.title}</Txt>
+      </View>
+    </Pressable>
+  ) : null;
 
   return (
     <Screen
@@ -115,7 +144,7 @@ export default function Home() {
       </TopBar>
 
       {/* The board */}
-      <LedBoard code={code} title={next && now?.number ? next.title : 'Pick a route to start'} meta={boardMeta} />
+      <LedBoard code={code} title={next && now?.number ? next.title : 'Pick a route to start'} meta={boardMeta} label={allDone ? 'Tomorrow starts here' : undefined} />
 
       <View style={{ paddingHorizontal: 20 }}>
         {focus && now?.number ? (
@@ -132,7 +161,19 @@ export default function Home() {
             <FadeIn delay={40}>
               <RouteLine stops={routeStops} />
             </FadeIn>
-            <Button label={next?.meta ? `Start · ${next.meta}` : 'Start'} icon="play" onPress={() => next && open(focus, next)} style={{ marginTop: 14 }} />
+            {allDone ? (
+              <View style={{ marginTop: 14, gap: 4 }}>
+                <Txt variant="title">Nice work today{state.name ? `, ${state.name}` : ''}.</Txt>
+                <Txt variant="small" muted>Want one more? It&apos;s optional. Tomorrow&apos;s stop is ready whenever you are.</Txt>
+              </View>
+            ) : null}
+            <Button
+              label={allDone ? (next?.meta ? `One more stop · ${next.meta}` : 'One more stop') : next?.meta ? `Start · ${next.meta}` : 'Start'}
+              icon="play"
+              variant={allDone ? 'outline' : 'primary'}
+              onPress={() => next && open(focus, next)}
+              style={{ marginTop: allDone ? 10 : 14 }}
+            />
           </>
         ) : (
           <View style={{ marginTop: 18, gap: 12 }}>
@@ -140,6 +181,28 @@ export default function Home() {
             <Button label="Browse courses" icon="book-open" onPress={() => router.navigate('/courses')} />
           </View>
         )}
+
+        {/* Coming up: the live class, the teacher's path and the finish line, so the learner sees what is ahead. */}
+        {agenda ? (
+          <FadeIn delay={60}>
+            <SectionHeader title="Coming up" />
+            <View style={{ gap: 10 }}>
+              <NextSessionCard />
+              {pathCard}
+              {focus && finish ? (
+                <Row style={{ minHeight: 56, paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.lineSoft, justifyContent: 'space-between' }}>
+                  <View style={{ flex: 1 }}>
+                    <Txt variant="title">Finish by {finish}</Txt>
+                    <Txt variant="caption" muted>At {state.dailyMin} min a day you reach {focus.certificate ? 'the certificate' : 'the last stop'}</Txt>
+                  </View>
+                  <Pressable onPress={() => router.push('/settings')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Change your daily goal" style={{ minHeight: 44, justifyContent: 'center' }}>
+                    <Txt variant="title" color={c.primaryText} style={{ fontSize: 14 }}>Change</Txt>
+                  </Pressable>
+                </Row>
+              ) : null}
+            </View>
+          </FadeIn>
+        ) : null}
 
         {/* Today's ticket */}
         {punches.length ? (
@@ -167,33 +230,8 @@ export default function Home() {
           </FadeIn>
         ) : null}
 
-        {/* This week: no chart until there is real activity to draw. */}
-        <Row style={{ marginTop: 14, justifyContent: 'space-between' }}>
-          <Txt variant="small" muted style={{ flex: 1 }}>Your week chart appears after your first lesson.</Txt>
-          <Pressable onPress={() => router.push('/streak')} hitSlop={10} accessibilityRole="button" accessibilityLabel={`${state.xp} XP, open activity`} style={{ minHeight: 44, justifyContent: 'center' }}>
-            <Txt variant="title" color={c.primaryText} style={{ fontSize: 14 }}>{state.xp} XP</Txt>
-          </Pressable>
-        </Row>
-
-        {/* Learning paths a teacher assigned: the next step of the first unfinished one. */}
-        {activePath?.next ? (
-          <Pressable
-            onPress={() => router.push(`/path/${activePath.id}`)}
-            accessibilityRole="button"
-            accessibilityLabel={`Continue your path ${activePath.title}. ${activePath.done} of ${activePath.total} steps done. Next: ${activePath.next.title}`}
-            style={({ pressed }) => ({ marginTop: 18, opacity: pressed ? 0.85 : 1 })}
-          >
-            <View style={{ borderWidth: 1, borderColor: c.line, borderRadius: radius.lg, backgroundColor: c.surface, padding: 14, gap: 8 }}>
-              <Row style={{ justifyContent: 'space-between' }}>
-                <Txt variant="caption" muted style={{ fontFamily: font.semibold }}>Your path · {activePath.done} of {activePath.total}</Txt>
-                <Feather name="chevron-right" size={18} color={c.muted} />
-              </Row>
-              <Txt variant="title" numberOfLines={1}>{activePath.title}</Txt>
-              <ProgressBar value={activePath.percent / 100} height={4} track={c.lineSoft} />
-              <Txt variant="small" color={c.primaryText} numberOfLines={1}>Next: {activePath.next.title}</Txt>
-            </View>
-          </Pressable>
-        ) : null}
+        {/* Without the agenda flag the path card keeps its old place under the ticket. */}
+        {agenda ? null : pathCard}
 
         {/* Other routes */}
         {others.length ? (
@@ -203,6 +241,7 @@ export default function Home() {
               {others.map((course) => {
                 const t = ticketFor(course.tag);
                 const at = course.done ? Math.min(course.done + 1, course.lessons) : 0;
+                const upNext = agenda && at ? nextLesson(course)?.lesson : undefined;
                 return (
                   <Pressable
                     key={course.id}
@@ -216,7 +255,7 @@ export default function Home() {
                     </View>
                     <View style={{ flex: 1 }}>
                       <Txt variant="title" numberOfLines={1}>{course.title}</Txt>
-                      <Txt variant="caption" muted>{at ? `Stop ${at} of ${course.lessons}` : `${course.lessons} stops · ${course.level}`}</Txt>
+                      <Txt variant="caption" muted numberOfLines={1}>{upNext ? `Next: ${upNext.title}${upNext.meta ? ` · ${upNext.meta}` : ''}` : at ? `Stop ${at} of ${course.lessons}` : `${course.lessons} stops · ${course.level}`}</Txt>
                     </View>
                     <Feather name="chevron-right" size={18} color={c.muted} />
                   </Pressable>
