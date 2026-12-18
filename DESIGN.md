@@ -291,7 +291,7 @@ Stat tiles on Course "About" and Result are borderline cards: 14px radius, 1px l
 
 ### Navigation
 - **Top bar:** route-green band under the status bar (status icons go light), app name in headline-sm ExtraBold white, controls as 44px pills and circles in 22% black over green.
-- **Tab bar:** Route, Library, Practise (centre), Reels, Me. 62px plus safe area, nav-bg with a 1px top line. 22px Feather icons over 11px bold labels; active tab turns green and gets a 28 x 3px green tab mark at the top edge. Practise is a 52 x 30px route-green rounded block with a white zap. On Reels the bar turns pure black with white icons, labels and tab mark, so it sits under the video like a phone's own reels feed.
+- **Tab bar:** Home, Courses, Practise (centre), Reels, Games. 62px plus safe area, nav-bg with a 1px top line. 22px Feather icons over 11px bold labels; active tab turns green and gets a 28 x 3px green tab mark at the top edge. Practise is a 52 x 30px route-green rounded block with a white zap. On Reels the bar turns pure black with white icons, labels and tab mark, so it sits under the video like a phone's own reels feed. A tap moves the tab mark across in 320ms (ease-out, no bounce), fades a 56 x 32px pill in behind the icon and fills it, then plays one short icon animation (500 to 800ms): Home's arrow launches, the book flips, the film strip tilts and a play mark pops in, the Games target grows while an arrow lands in it. Selected icons are filled, so selection never relies on colour alone. Reduce Motion shows the selected look with no movement. Wide windows use the sidebar and hide the bar.
 - **In-page tabs (Course):** title-weight labels, active in ink with a 3px green underline on a 1px line-soft rule.
 
 ### LED Board (signature)

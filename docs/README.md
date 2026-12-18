@@ -23,6 +23,7 @@ Curiomate is a mobile and web app for people learning to code and starting tech 
 | [Test server](test-server.md) | Put the backend, CMS and portal on your own server with one script, and build the Android app against it | Staging server PR |
 | [Connected learning: next steps](connected-learning.md) | Linking activities, reels and courses in the CMS so the app suggests what to do next; link types, where they show, the flag | Connected learning Phase 1 |
 | [Learning paths](learning-paths.md) | Routes through items from any course, assigned to cohorts; what counts as done; what students see | Connected learning phase 2 |
+| [Learning agenda](learning-agenda.md) | Home's "Coming up", Continue and next stops on Courses, Saved beside Courses, the daily-goal chip on Reels and the animated bottom bar; the `learning_agenda` flag | Learning agenda PR |
 | [AI content assistant](ai-content-assistant.md) | AI suggestions for subject and tags, next steps, duplicates and draft paths; the review queue; the `/mcp/` endpoint for AI clients | Connected learning phase 3 |
 | [GitHub agents](ci-fix-agent.md) | Security settings, weekly Dependabot and the capped CI-fix agent | — |
 | [Connected learning plan](plans/connected-learning/README.md) | Plan for content links, next steps in the app, learning paths, AI-assisted CMS (MCP) and analytics: product spec, technical plan, tracker | Plan (Phase 0) |
