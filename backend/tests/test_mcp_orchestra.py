@@ -66,7 +66,8 @@ class Orchestra(Drafts):
         p = self.ok("course_plan_from_pack", {"pack": "software-developer", "topic": "Python basics", "level": "Beginner", "sections": 3})
         self.assertEqual((p["course"]["title"], p["course"]["tag"], len(p["sections"])), ("Python basics", "Programming", 3))
         self.assertEqual([x["type"] for x in p["sections"][0]["lessons"]], ["video", "notes", "quiz", "custom", "quiz"])
-        self.assertEqual(p["sections"][0]["unlock_rule"]["required_min_score"], 70)
+        self.assertIsNone(p["sections"][0]["unlock_rule"])
+        self.assertEqual(p["sections"][1]["unlock_rule"], {"on_lesson": "2.1", "required_activity": "1.checkpoint", "required_min_score": 70})
         self.assertEqual(p["course"]["hours"], "1h 54m")
         self.assertFalse(Activity.objects.exists())
 

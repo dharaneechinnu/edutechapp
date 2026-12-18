@@ -38,7 +38,7 @@ A skill pack is a house recipe for one kind of course. The two packs today:
 Tools (all read-only, nothing is saved):
 
 - `skill_pack_list` and `skill_pack_get`: the recipe, quality rules, safety rules and which tracks the catalogue is still missing.
-- `course_plan_from_pack`: an empty course plan from a topic, level and number of sections (1 to 8), with the lesson slots, unlock rules and hours added up. The AI fills it in with the draft tools, `dry_run` first.
+- `course_plan_from_pack`: an empty course plan from a topic, level and number of sections (1 to 8), with the lesson slots, unlock rules and hours added up. For programming, the first lesson of each later section is gated on the previous section's checkpoint quiz at 70%. The AI fills it in with the draft tools, `dry_run` first.
 - `lesson_lint`: checks one draft video, notes or quiz against its pack. It returns **must fix** (no link, no takeaway, a question with no reason) and **should improve** (a video over 10 minutes, no code sample, a scenario that is too short).
 
 Soft skills have no spoken or written submission yet, so practice is a scenario quiz, a checklist and a daily habit. Teacher-graded practice is a later phase.
@@ -47,10 +47,16 @@ Soft skills have no spoken or written submission yet, so practice is a scenario 
 
 Anything the AI makes is a draft. Open it in the CMS, read it as a student would, fix it and publish it yourself. Check code samples by running them, and check every scenario for age fit.
 
+## What a person still does
+
+When the AI has finished, the course is a set of drafts. A person adds the **cover picture** (uploaded in the CMS) and **publishes** the course, its sections and its lessons. `coach_pending_course` lists exactly what is left.
+
+Unlock rules from the AI follow the CMS rule: a lesson can need another lesson in its own section or in another section of the same course, and a rule that would make two lessons wait for each other is refused.
+
 ## For developers
 
 - Roles and capabilities: `backend/assist/team.py`. Prompts are served by `prompts/list` and `prompts/get` in `assist/mcp.py`.
 - Packs: `backend/assist/skill_packs.py` (plain data, changed through a pull request).
 - Tools: `assist/mcp_tools/skill_tools.py` and `team_tools.py`, listed in `FAMILIES`.
-- Tests: `tests/test_mcp_orchestra.py`. One test fails if a role names a tool that doesn't exist, and one fails if a tool with "publish" in its name appears before the approval step is built.
+- Tests: `tests/test_mcp_orchestra.py` (roles, status, packs) and `tests/test_mcp_flow.py` (the whole flow over JSON-RPC, for a programming and a soft-skills course, ending as drafts). One test fails if a role names a tool that doesn't exist, and one fails if a tool with "publish" in its name appears before the approval step is built.
 - Next: the publish request with an approval sheet, reel and media tools, game and notification planning. See the plan.

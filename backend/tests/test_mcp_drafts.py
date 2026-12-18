@@ -164,7 +164,10 @@ class Sections(Drafts):
         self.assertEqual(p.required_item.activity, self.v)
         self.assertIsNotNone(p.available_from)
         self.assertIn("minimum score only works on a quiz", self.err("section_set_unlock_rule", {"section": s, "activity": item, "required_min_score": 60}))
-        self.ok("section_set_unlock_rule", {"section": s, "activity": f"activity:{self.v.uid}", "required_activity": f"activity:{self.q.uid}", "required_min_score": 60, "dry_run": False})
+        v = f"activity:{self.v.uid}"
+        self.assertIn("loop", self.err("section_set_unlock_rule", {"section": s, "activity": v, "required_activity": item, "required_min_score": 60, "dry_run": False}))  # the quiz already needs the video
+        self.ok("section_set_unlock_rule", {"section": s, "activity": item, "required_activity": None, "dry_run": False})
+        self.ok("section_set_unlock_rule", {"section": s, "activity": v, "required_activity": item, "required_min_score": 60, "dry_run": False})
         self.assertEqual(SectionActivity.objects.get(activity=self.v).required_min_score, 60)
         self.assertIn("needs required_activity", self.err("section_set_unlock_rule", {"section": s, "activity": item, "required_activity": None, "required_min_score": 50}))
         self.assertIn("date and time", self.err("section_set_unlock_rule", {"section": s, "activity": item, "available_from": "tomorrow"}))
