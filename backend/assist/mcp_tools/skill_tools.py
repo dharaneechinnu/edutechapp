@@ -48,7 +48,8 @@ def course_plan_from_pack(args, user):
         lessons = [{"slot": f"{n}.{i}", **step, "title": None} for i, step in enumerate(p["lesson_recipe"], 1)]
         lessons.append({"slot": f"{n}.checkpoint", "type": end["type"], "minutes": end["minutes"], "purpose": end["purpose"], "title": None})
         minutes += sum(x["minutes"] for x in lessons)
-        rule = {"after_section": n, "required_min_score": end["unlock_min_score"]} if end.get("unlock_min_score") else None
+        # The gate sits on the first lesson of the next section and needs the previous checkpoint quiz (a score rule needs a quiz).
+        rule = {"on_lesson": f"{n}.1", "required_activity": f"{n - 1}.checkpoint", "required_min_score": end["unlock_min_score"]} if n > 1 and end.get("unlock_min_score") else None
         sections.append({"section": n, "title": None, "lessons": lessons, "unlock_rule": rule})
     hours = f"{minutes // 60}h {minutes % 60}m"
     return {

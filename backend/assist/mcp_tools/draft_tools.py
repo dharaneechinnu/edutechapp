@@ -1,7 +1,7 @@
 """Tools that build content as drafts: video, quiz, section and course. See drafts.py for the rules they all follow."""
 
 from django.db import transaction
-from django.db.models import Max
+from django.db.models import Max, Q
 
 from cms import coach, quality
 from cms.serializers import ActivityCms, CourseCms, SectionCms
@@ -178,9 +178,16 @@ def section_set_unlock_rule(args, user):
             change["required_item"] = None
         else:
             other = _activity({"x": need}, "x")
-            req = SectionActivity.objects.filter(module=section, activity=other).first()
+            # Same rule as the CMS: a lesson in this section, or in any section that shares a course with it.
+            courses = section.module_courses.values_list("course_id", flat=True)
+            req = SectionActivity.objects.filter(activity=other).filter(Q(module=section) | Q(module__module_courses__course__in=courses)).distinct().first()
             if req is None or req.pk == p.pk:
-                raise ToolError("required_activity must be a different activity in the same section.")
+                raise ToolError("required_activity must be a different activity in this section or in a section of the same course.")
+            link, hops = req, 0
+            while link is not None and hops < 50:  # a lesson can't need one that needs it back
+                if link.required_item_id == p.pk:
+                    raise ToolError("That would be a loop: that activity already needs this one.")
+                link, hops = link.required_item, hops + 1
             change["required_item"] = req
             change["_quiz"] = other.type == "quiz"
     if "required_min_score" in args:
